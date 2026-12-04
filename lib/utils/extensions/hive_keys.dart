@@ -1,0 +1,30 @@
+import 'dart:core';
+
+/// Centralised Hive identifiers.
+///
+/// The `*Box` values name the Hive boxes themselves; every other value is a
+/// key *within* a box. Per-language translation maps are stored under the raw
+/// language code (e.g. 'en', 'hi') and so need no constant here.
+class HiveKeys {
+  HiveKeys._();
+
+  //Box name
+  static const String themeBox = 'theme_box';
+  static const String languageBox = 'language_box';
+  static const String settingsBox = 'settings_box';
+
+  // theme box key
+  static const String currentTheme = 'current_theme';
+
+  static const String currentLanguageData = 'current_language_data';
+
+  static const String currentLanguageKey = 'current_language';
+  static const String isRTLKey = 'is_rtl';
+  static const String languageVersionKey = 'language_version';
+
+  static const String authBox = 'auth_box';
+  static const String isAuthenticated = 'is_authenticated';
+  static const String userDetails = 'user_details';
+  static const String jwtToken = 'jwt_token';
+  static const String isUserFirstTime = 'is_user_first_time';
+}

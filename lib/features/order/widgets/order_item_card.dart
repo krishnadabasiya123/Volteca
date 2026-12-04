@@ -1,0 +1,207 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:get/get.dart';
+import 'package:voltaca/commons/widgets/custom_images_widget.dart';
+import 'package:voltaca/commons/widgets/custom_text_widget.dart';
+import 'package:voltaca/core/app/all_import_files.dart';
+import 'package:voltaca/core/theme/theme_context.dart';
+import 'package:voltaca/features/order/models/order_detail_item.dart';
+import 'package:voltaca/utils/extensions/responsive_size.dart';
+
+/// Displays an order line item with rate/total, delete action, and a Deliver button.
+class OrderItemCard extends StatelessWidget {
+  const OrderItemCard({
+    required this.item,
+    required this.onDelete,
+    required this.onDeliver,
+    super.key,
+  });
+
+  final OrderItemModel item;
+  final VoidCallback onDelete;
+  final VoidCallback onDeliver;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = context.isDark;
+
+    return Container(
+      padding: EdgeInsets.all(14.rw(context)),
+      decoration: BoxDecoration(
+        color: context.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: context.border.withValues(alpha: isDark ? 0.30 : 0.60),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // 1. Product Header + Edit / Delete Icons
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 44.rw(context),
+                height: 44.rw(context),
+                padding: EdgeInsets.all(10.rw(context)),
+                decoration: BoxDecoration(
+                  color: context.primary.withValues(alpha: isDark ? 0.20 : 0.10),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: CustomImage(AppImage.product, color: context.primary),
+              ),
+              10.rwSizedBox(context),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    CustomText(
+                      item.name,
+                      fontSize: 13.5.rf(context),
+                      fontWeight: FontWeight.w500,
+                      color: context.textPrimary,
+                      maxLines: 2,
+                      height: 1.25,
+                    ),
+                    3.rhSizedBox(context),
+                    CustomText(
+                      '${item.sku}  •  ${OrderItemModel.formatAmount(item.unitPrice)} / ${item.unitName}',
+                      fontSize: 11.5.rf(context),
+                      fontWeight: FontWeight.w500,
+                      color: context.textSecondary.withValues(alpha: 0.8),
+                      maxLines: 1,
+                    ),
+                  ],
+                ),
+              ),
+              8.rwSizedBox(context),
+              _SmallIconBtn(
+                iconPath: AppImage.delete,
+                color: context.error,
+                onTap: onDelete,
+              ),
+            ],
+          ),
+
+          10.rhSizedBox(context),
+
+          // 2. Ordered Qty Breakdown & Line Total
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              CustomText(
+                '${item.orderedQty} ${item.unitName} × ${OrderItemModel.formatAmount(item.unitPrice)}',
+                fontSize: 12.5.rf(context),
+                fontWeight: FontWeight.w500,
+                color: context.textSecondary,
+              ),
+              CustomText(
+                OrderItemModel.formatAmount(item.lineTotal),
+                fontSize: 15.5.rf(context),
+                fontWeight: FontWeight.w500,
+                color: context.primary,
+              ),
+            ],
+          ),
+
+          12.rhSizedBox(context),
+
+          // 4. Deliver Button / Completed Badge
+          if (!item.isFullyDelivered)
+            GestureDetector(
+              onTap: () {
+                HapticFeedback.lightImpact();
+                onDeliver();
+              },
+              behavior: HitTestBehavior.opaque,
+              child: Container(
+                height: 38.rh(context),
+                decoration: BoxDecoration(
+                  color: context.success.withValues(alpha: isDark ? 0.20 : 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: context.success.withValues(alpha: 0.35)),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.local_shipping_outlined, size: 17.rh(context), color: context.success),
+                    6.rwSizedBox(context),
+                    CustomText(
+                      '${AppLabels.deliverQty.tr} (${item.pendingQty} ${item.unitName} ${AppLabels.left.tr})',
+                      fontSize: 12.5.rf(context),
+                      fontWeight: FontWeight.w600,
+                      color: context.success,
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            Container(
+              height: 36.rh(context),
+              decoration: BoxDecoration(
+                color: context.success.withValues(alpha: isDark ? 0.16 : 0.08),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.check_circle_outline_rounded, size: 16.rh(context), color: context.success),
+                  6.rwSizedBox(context),
+                  CustomText(
+                    '${AppLabels.all.tr} ${item.orderedQty} ${item.unitName} ${AppLabels.delivered.tr}',
+                    fontSize: 12.rf(context),
+                    fontWeight: FontWeight.w600,
+                    color: context.success,
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SmallIconBtn extends StatelessWidget {
+  const _SmallIconBtn({
+    required this.iconPath,
+    required this.color,
+    required this.onTap,
+  });
+
+  final String iconPath;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = context.isDark;
+
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.lightImpact();
+        onTap();
+      },
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        width: 32.rw(context),
+        height: 32.rw(context),
+        padding: EdgeInsets.all(7.rw(context)),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: isDark ? 0.18 : 0.10),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: CustomImage(iconPath, color: color),
+      ),
+    );
+  }
+}

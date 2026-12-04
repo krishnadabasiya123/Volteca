@@ -1,0 +1,23 @@
+class AppImage {
+  static const _image = 'assets/images';
+  static const String noDataFound = '$_image/no_data_found.svg';
+  static const String noInternet = '$_image/no_internet.svg';
+  static const String generalError = '$_image/general_error.svg';
+  static const String splashLogo = '$_image/download.png';
+  static const String placeHolderImage = '$_image/download.png';
+  static const String home = '$_image/home.svg';
+  static const String sale = '$_image/sales.svg';
+  static const String report = '$_image/report.svg';
+  static const String settings = '$_image/settings.svg';
+
+  static const String customer = '$_image/customers.svg';
+  static const String company = '$_image/company.svg';
+  static const String product = '$_image/product.svg';
+  static const String milestone = '$_image/milestone.svg';
+
+  static const String quotation = '$_image/quotation.svg';
+  static const String order = '$_image/order.svg';
+
+  static const String edit = '$_image/edit.svg';
+  static const String delete = '$_image/delete.svg';
+}

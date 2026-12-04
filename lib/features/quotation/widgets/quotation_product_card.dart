@@ -1,0 +1,166 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:get/get.dart';
+import 'package:voltaca/commons/widgets/custom_images_widget.dart';
+import 'package:voltaca/commons/widgets/custom_text_widget.dart';
+import 'package:voltaca/core/app/all_import_files.dart';
+import 'package:voltaca/core/theme/theme_context.dart';
+import 'package:voltaca/utils/extensions/responsive_size.dart';
+
+/// Clean product row card for displaying a selected quotation or order item.
+class QuotationProductCard extends StatelessWidget {
+  const QuotationProductCard({
+    required this.name,
+    required this.image,
+    required this.unitName,
+    required this.unitPrice,
+    required this.totalQty,
+    required this.totalPrice,
+    required this.accentColor,
+    super.key,
+    this.isGrouped = false,
+    this.onRemove,
+  });
+
+  final String name;
+  final String image;
+  final String unitName;
+  final String unitPrice;
+  final num totalQty;
+  final String totalPrice;
+  final Color accentColor;
+  final bool isGrouped;
+  final VoidCallback? onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = context.isDark;
+
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Product Header Row
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Product Image Box
+            Container(
+              width: 48.rw(context),
+              height: 48.rw(context),
+              padding: EdgeInsets.all(10.rw(context)),
+              decoration: BoxDecoration(
+                color: accentColor.withValues(alpha: isDark ? 0.20 : 0.10),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: CustomImage(
+                image,
+                color: image.endsWith('.svg') ? accentColor : null,
+              ),
+            ),
+            12.rwSizedBox(context),
+
+            // Product Name & Unit Rate
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  CustomText(
+                    name,
+                    fontSize: 13.5.rf(context),
+                    fontWeight: FontWeight.w500,
+                    color: context.textPrimary,
+                    maxLines: 2,
+                    height: 1.25,
+                  ),
+                  4.rhSizedBox(context),
+                  CustomText(
+                    '$unitName  •  $unitPrice',
+                    fontSize: 12.rf(context),
+                    fontWeight: FontWeight.w500,
+                    color: context.textSecondary,
+                    maxLines: 1,
+                  ),
+                ],
+              ),
+            ),
+            8.rwSizedBox(context),
+
+            // Subtle Remove Icon
+            GestureDetector(
+              onTap: () {
+                HapticFeedback.lightImpact();
+                onRemove?.call();
+              },
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                padding: EdgeInsets.all(4.rw(context)),
+                child: Icon(
+                  Icons.close_rounded,
+                  size: 18.rh(context),
+                  color: context.textHint,
+                ),
+              ),
+            ),
+          ],
+        ),
+
+        10.rhSizedBox(context),
+
+        // Bottom Row: Total Qty Badge & Line Total
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: 10.rw(context),
+                vertical: 5.rh(context),
+              ),
+              decoration: BoxDecoration(
+                color: context.primary.withValues(alpha: isDark ? 0.20 : 0.08),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: CustomText(
+                '${AppLabels.qty.tr}: $totalQty $unitName',
+                fontSize: 12.rf(context),
+                fontWeight: FontWeight.w500,
+                color: context.primary,
+              ),
+            ),
+            CustomText(
+              totalPrice,
+              fontSize: 15.rf(context),
+              fontWeight: FontWeight.w500,
+              color: context.primary,
+            ),
+          ],
+        ),
+      ],
+    );
+
+    if (isGrouped) {
+      return Padding(
+        padding: EdgeInsets.all(12.rw(context)),
+        child: content,
+      );
+    }
+
+    return Container(
+      padding: EdgeInsets.all(12.rw(context)),
+      decoration: BoxDecoration(
+        color: context.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: context.border.withValues(alpha: isDark ? 0.30 : 0.60),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: content,
+    );
+  }
+}

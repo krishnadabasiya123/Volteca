@@ -1,0 +1,175 @@
+import 'package:voltaca/core/api/api_config.dart';
+import 'package:voltaca/core/app/all_import_files.dart';
+import 'package:voltaca/features/product/models/product.dart';
+import 'package:voltaca/features/product/repositories/product_repository.dart';
+
+sealed class GetProductState extends Equatable {
+  const GetProductState();
+
+  @override
+  List<Object?> get props => [];
+}
+
+final class GetProductInitial extends GetProductState {
+  @override
+  List<Object?> get props => [];
+}
+
+final class GetProductLoading extends GetProductState {
+  @override
+  List<Object?> get props => [];
+}
+
+class GetProductSucess extends GetProductState {
+  GetProductSucess({
+    required this.products,
+    required this.total,
+    required this.searchQuery,
+    this.categoryId = const [],
+    this.brandId = const [],
+    this.isError = false,
+    this.isLoading = false,
+    this.exception,
+  });
+  final List<Product> products;
+  final int total;
+  final String searchQuery;
+  List<int> categoryId;
+  List<int> brandId;
+  final bool isLoading;
+  final bool isError;
+  final ApiException? exception;
+
+  GetProductSucess copyWith({
+    List<Product>? products,
+    int? total,
+    String? searchQuery,
+    List<int>? categoryId,
+    List<int>? brandId,
+    bool? isLoading,
+    bool? isError,
+    ApiException? Function()? exception,
+  }) {
+    return GetProductSucess(
+      products: products ?? this.products,
+      total: total ?? this.total,
+      searchQuery: searchQuery ?? this.searchQuery,
+      categoryId: categoryId ?? this.categoryId,
+      brandId: brandId ?? this.brandId,
+      isLoading: isLoading ?? this.isLoading,
+      isError: isError ?? this.isError,
+      exception: exception != null ? exception() : this.exception,
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+    products,
+    categoryId,
+    brandId,
+    searchQuery,
+    total,
+    isLoading,
+    isError,
+    exception,
+  ];
+}
+
+class GetProductFailure extends GetProductState {
+  const GetProductFailure({required this.exception});
+  final ApiException exception;
+
+  @override
+  List<Object?> get props => [exception];
+}
+
+class GetProductCubit extends Cubit<GetProductState> {
+  GetProductCubit() : super(GetProductInitial());
+
+  final _productRepository = ProductRepository();
+
+  Future<void> getProducts({List<int> categoryId = const [], List<int> brandId = const [], String search = ''}) async {
+    emit(GetProductLoading());
+
+    try {
+      final value = await _productRepository.getProducts(limit: apiCallLimit, categoryId: categoryId, search: search, brandId: brandId);
+
+      emit(
+        GetProductSucess(products: value['products'] as List<Product>, total: value['total'] as int, searchQuery: search, categoryId: categoryId, brandId: brandId),
+      );
+    } catch (e) {
+      if (e is ApiException) {
+        emit(GetProductFailure(exception: e));
+      } else {
+        emit(
+          GetProductFailure(
+            exception: ApiException(errorMessageKey: e.toString()),
+          ),
+        );
+      }
+    }
+  }
+
+  bool isLoading() {
+    if (state is GetProductSucess) {
+      final currentState = state as GetProductSucess;
+      return currentState.isLoading;
+    }
+    return false;
+  }
+
+  Future<void> fetchMoreProducts() async {
+    if (state is GetProductSucess) {
+      final currentState = state as GetProductSucess;
+      if (currentState.isLoading) return;
+
+      emit(
+        currentState.copyWith(isLoading: true, isError: false),
+      );
+      try {
+        final value = await _productRepository.getProducts(
+          limit: apiCallLimit,
+          offset: currentState.products.length,
+          categoryId: currentState.categoryId,
+          brandId: currentState.brandId,
+          search: currentState.searchQuery,
+        );
+        final newProducts = value['products'] as List<Product>;
+        emit(
+          currentState.copyWith(
+            products: [...currentState.products, ...newProducts],
+            total: value['total'] as int,
+            isLoading: false,
+            isError: false,
+          ),
+        );
+      } catch (e) {
+        if (e is ApiException) {
+          emit(
+            currentState.copyWith(
+              isError: true,
+              isLoading: false,
+              exception: () => e,
+            ),
+          );
+        } else {
+          emit(
+            currentState.copyWith(
+              isError: true,
+              isLoading: false,
+              exception: () => ApiException(errorMessageKey: e.toString()),
+            ),
+          );
+        }
+      }
+    }
+  }
+
+  bool hasMoreProducts() {
+    if (state is GetProductSucess) {
+      final s = state as GetProductSucess;
+      return s.total > s.products.length;
+    }
+    return false;
+  }
+}

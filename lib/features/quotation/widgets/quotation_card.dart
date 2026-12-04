@@ -1,0 +1,326 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:get/get.dart';
+import 'package:voltaca/commons/widgets/custom_images_widget.dart';
+import 'package:voltaca/commons/widgets/custom_text_widget.dart';
+import 'package:voltaca/core/app/all_import_files.dart';
+import 'package:voltaca/core/theme/theme_context.dart';
+import 'package:voltaca/utils/extensions/responsive_size.dart';
+
+/// Reusable expandable card for Quotations and Orders.
+class QuotationCard extends StatefulWidget {
+  const QuotationCard({
+    required this.referenceNo,
+    required this.customerName,
+    required this.amount,
+    required this.status,
+    required this.date,
+    super.key,
+    this.accentColor = Colors.orange,
+    this.statusColor,
+    this.iconPath = AppImage.quotation,
+    this.initiallyExpanded = false,
+    this.onView,
+    this.onShare,
+    this.onDelete,
+    this.onStatusTap,
+  });
+
+  final String referenceNo;
+  final String customerName;
+  final String amount;
+  final String status;
+  final String date;
+  final Color accentColor;
+  final Color? statusColor;
+  final String iconPath;
+  final bool initiallyExpanded;
+  final VoidCallback? onView;
+  final VoidCallback? onShare;
+  final VoidCallback? onDelete;
+  final VoidCallback? onStatusTap;
+
+  @override
+  State<QuotationCard> createState() => _QuotationCardState();
+}
+
+class _QuotationCardState extends State<QuotationCard> {
+  late bool _isExpanded;
+
+  @override
+  void initState() {
+    super.initState();
+    _isExpanded = widget.initiallyExpanded;
+  }
+
+  void _toggleExpand() {
+    HapticFeedback.selectionClick();
+    setState(() => _isExpanded = !_isExpanded);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    final accent = widget.accentColor;
+    final badgeColor = widget.statusColor ?? context.success;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: context.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: context.border.withValues(alpha: isDark ? 0.32 : 0.65),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(15),
+        child: Container(
+          padding: EdgeInsets.all(12.rw(context)),
+          decoration: BoxDecoration(
+            border: Border(
+              left: BorderSide(color: accent, width: 3.5),
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Tap card header/body to open Quotation Detail
+              GestureDetector(
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  widget.onView?.call();
+                },
+                behavior: HitTestBehavior.opaque,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Top Row: Icon + Ref & Customer + Total + Expand Toggle
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: CustomText(
+                                      widget.referenceNo,
+                                      fontSize: 14.5.rf(context),
+                                      fontWeight: FontWeight.w500,
+                                      color: context.textPrimary,
+                                      maxLines: 1,
+                                    ),
+                                  ),
+                                  8.rwSizedBox(context),
+                                  CustomText(
+                                    widget.amount,
+                                    fontSize: 14.5.rf(context),
+                                    fontWeight: FontWeight.w500,
+                                    color: context.textPrimary,
+                                  ),
+                                ],
+                              ),
+                              3.rhSizedBox(context),
+                              CustomText(
+                                widget.customerName,
+                                fontSize: 12.5.rf(context),
+                                fontWeight: FontWeight.w500,
+                                color: context.textSecondary.withValues(alpha: 0.8),
+                                maxLines: 1,
+                              ),
+                            ],
+                          ),
+                        ),
+                        10.rwSizedBox(context),
+                        GestureDetector(
+                          onTap: _toggleExpand,
+                          behavior: HitTestBehavior.opaque,
+                          child: Container(
+                            width: 30.rw(context),
+                            height: 30.rw(context),
+                            decoration: BoxDecoration(
+                              color: isDark ? Colors.white.withValues(alpha: 0.06) : const Color(0xFFF1F5F9),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            alignment: Alignment.center,
+                            child: AnimatedRotation(
+                              turns: _isExpanded ? 0.5 : 0,
+                              duration: const Duration(milliseconds: 240),
+                              curve: Curves.easeOutCubic,
+                              child: Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                                size: 20.rh(context),
+                                color: context.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    10.rhSizedBox(context),
+
+                    // Status Pill & Date Row
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        GestureDetector(
+                          onTap: widget.onStatusTap != null
+                              ? () {
+                                  HapticFeedback.lightImpact();
+                                  widget.onStatusTap?.call();
+                                }
+                              : null,
+                          behavior: HitTestBehavior.opaque,
+                          child: Container(
+                            padding: EdgeInsets.symmetric(horizontal: 10.rw(context), vertical: 4.rh(context)),
+                            decoration: BoxDecoration(
+                              color: badgeColor.withValues(alpha: isDark ? 0.20 : 0.10),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: badgeColor.withValues(alpha: 0.30)),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                CustomText(
+                                  widget.status,
+                                  fontSize: 11.5.rf(context),
+                                  fontWeight: FontWeight.w600,
+                                  color: badgeColor,
+                                ),
+                                if (widget.onStatusTap != null) ...[
+                                  3.rwSizedBox(context),
+                                  Icon(Icons.keyboard_arrow_down_rounded, size: 15.rh(context), color: badgeColor),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                        CustomText(
+                          widget.date,
+                          fontSize: 11.5.rf(context),
+                          fontWeight: FontWeight.w500,
+                          color: context.textHint,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+
+              // Animated Expandable Action Row: Share | View | Delete
+              AnimatedSize(
+                duration: const Duration(milliseconds: 260),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topCenter,
+                child: _isExpanded
+                    ? Column(
+                        children: [
+                          10.rhSizedBox(context),
+                          Divider(
+                            height: 1,
+                            color: context.border.withValues(alpha: isDark ? 0.28 : 0.55),
+                          ),
+                          10.rhSizedBox(context),
+                          Row(
+                            children: [
+                              _SquareActionButton(
+                                icon: Icons.share_outlined,
+                                color: context.success,
+                                onTap: widget.onShare,
+                              ),
+                              8.rwSizedBox(context),
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () {
+                                    HapticFeedback.lightImpact();
+                                    widget.onView?.call();
+                                  },
+                                  behavior: HitTestBehavior.opaque,
+                                  child: Container(
+                                    height: 36.rh(context),
+                                    decoration: BoxDecoration(
+                                      color: accent.withValues(alpha: isDark ? 0.18 : 0.10),
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(color: accent.withValues(alpha: 0.30)),
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        CustomText(
+                                          AppLabels.convertToOrder.tr,
+                                          fontSize: 13.rf(context),
+                                          fontWeight: FontWeight.w600,
+                                          color: accent,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              8.rwSizedBox(context),
+                              _SquareActionButton(
+                                iconPath: AppImage.delete,
+                                color: context.error,
+                                onTap: widget.onDelete,
+                              ),
+                            ],
+                          ),
+                        ],
+                      )
+                    : const SizedBox.shrink(),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SquareActionButton extends StatelessWidget {
+  const _SquareActionButton({
+    required this.color,
+    required this.onTap,
+    this.icon,
+    this.iconPath,
+  });
+
+  final IconData? icon;
+  final String? iconPath;
+  final Color color;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = context.isDark;
+
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.lightImpact();
+        onTap?.call();
+      },
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        width: 36.rh(context),
+        height: 36.rh(context),
+        padding: EdgeInsets.all(8.rw(context)),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: isDark ? 0.18 : 0.10),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: color.withValues(alpha: 0.30)),
+        ),
+        alignment: Alignment.center,
+        child: iconPath != null ? CustomImage(iconPath!, color: color) : Icon(icon, size: 17.rh(context), color: color),
+      ),
+    );
+  }
+}
