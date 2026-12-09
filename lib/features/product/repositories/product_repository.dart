@@ -1,9 +1,12 @@
+import 'dart:developer';
+
 import 'package:voltaca/core/api/api_config.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/features/product/models/product.dart';
+import 'package:voltaca/features/product/repositories/update_quotation_cart_repository.dart';
 
 class ProductRepository {
-  Future<Map<String, dynamic>> getProducts({required int limit, int? offset = 0, List<int> categoryId = const [], List<int> brandId = const [], String search = ''}) async {
+  Future<Map<String, dynamic>> getProducts({required int limit, int? customerId, int? offset = 0, List<int> categoryId = const [], List<int> brandId = const [], String search = ''}) async {
     try {
       final body = <String, dynamic>{
         'limit': apiCallLimit,
@@ -22,10 +25,17 @@ class ProductRepository {
         throw ApiException(errorMessageKey: response['message'] as String);
       }
 
+      final currentCart = customerId != null ? HiveUtils.instance.getQuotationCart(customerId: customerId) : null;
+      log('currentCart ${currentCart?.toJson()}');
       final products = (response['data'] as List).map((e) => Product.fromJson(e as Map<String, dynamic>)).toList();
 
+      final updatedProducts = await updateQuotationCartDetailsInProduct(
+        cart: currentCart,
+        products: products,
+      );
+
       return {
-        'products': products,
+        'products': updatedProducts,
         'total': response['total'] as int,
       };
     } on ApiException catch (_) {

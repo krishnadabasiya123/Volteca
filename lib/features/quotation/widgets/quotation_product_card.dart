@@ -20,6 +20,8 @@ class QuotationProductCard extends StatelessWidget {
     super.key,
     this.isGrouped = false,
     this.onRemove,
+    this.onQtyTap,
+    this.isSyncWithServer = false,
   });
 
   final String name;
@@ -31,6 +33,8 @@ class QuotationProductCard extends StatelessWidget {
   final Color accentColor;
   final bool isGrouped;
   final VoidCallback? onRemove;
+  final VoidCallback? onQtyTap;
+  final bool isSyncWithServer;
 
   @override
   Widget build(BuildContext context) {
@@ -107,32 +111,38 @@ class QuotationProductCard extends StatelessWidget {
         10.rhSizedBox(context),
 
         // Bottom Row: Total Qty Badge & Line Total
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Container(
-              padding: EdgeInsets.symmetric(
-                horizontal: 10.rw(context),
-                vertical: 5.rh(context),
+        GestureDetector(
+          onTap: () {
+            HapticFeedback.lightImpact();
+            onQtyTap?.call();
+          },
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: 10.rw(context),
+                  vertical: 5.rh(context),
+                ),
+                decoration: BoxDecoration(
+                  color: context.primary.withValues(alpha: isDark ? 0.20 : 0.08),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: CustomText(
+                  '${AppLabels.qty.tr}: $totalQty $unitName',
+                  fontSize: 12.rf(context),
+                  fontWeight: FontWeight.w500,
+                  color: context.primary,
+                ),
               ),
-              decoration: BoxDecoration(
-                color: context.primary.withValues(alpha: isDark ? 0.20 : 0.08),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: CustomText(
-                '${AppLabels.qty.tr}: $totalQty $unitName',
-                fontSize: 12.rf(context),
+              CustomText(
+                totalPrice,
+                fontSize: 15.rf(context),
                 fontWeight: FontWeight.w500,
                 color: context.primary,
               ),
-            ),
-            CustomText(
-              totalPrice,
-              fontSize: 15.rf(context),
-              fontWeight: FontWeight.w500,
-              color: context.primary,
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );

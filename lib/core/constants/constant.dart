@@ -5,4 +5,4 @@ String databaseUrl = '$baseUrl/api';
 
 const appName = 'Voltaca-Tally';
 
-const apiCallLimit = 5;
+const apiCallLimit = 3;

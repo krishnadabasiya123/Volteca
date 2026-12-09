@@ -40,7 +40,6 @@ class ChangePasswordCubit extends Cubit<ChangePasswordState> {
 
   Future<void> changePassword({required String currentPassword, required String confirmPassword, required String newPassword}) async {
     emit(ChangePasswordLoading());
-    await Future.delayed(const Duration(seconds: 5));
     try {
       final message = await _repository.changePassword(currentPassword: currentPassword, confirmPassword: confirmPassword, newPassword: newPassword);
 

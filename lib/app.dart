@@ -14,6 +14,12 @@ import 'package:voltaca/core/routes/app_pages.dart';
 import 'package:voltaca/core/theme/app_theme.dart';
 import 'package:voltaca/features/auth/cubits/auth_cubit.dart';
 import 'package:voltaca/features/auth/repositories/auth_repository.dart';
+import 'package:voltaca/features/customer/cubits/get_customer_cubit.dart';
+import 'package:voltaca/features/order/cubits/cart/get_order_cart_cubit.dart';
+import 'package:voltaca/features/product/cubits/get_product_cubit.dart';
+import 'package:voltaca/features/quotation/cubits/Cart/get_quotation_cart_cubit.dart';
+import 'package:voltaca/features/quotation/cubits/Cart/set_quotation_cart_cubit.dart';
+import 'package:voltaca/features/quotation/cubits/get_quotation_cubit.dart';
 
 Future<Widget> initializeApp() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -47,6 +53,24 @@ class MyApp extends StatelessWidget {
         ),
         BlocProvider<UserDetailsCubit>(
           create: (context) => UserDetailsCubit(),
+        ),
+        BlocProvider<GetCustomersCubit>(
+          create: (context) => GetCustomersCubit(),
+        ),
+        BlocProvider<SetQuotationCartCubit>(
+          create: (context) => SetQuotationCartCubit(),
+        ),
+        BlocProvider<GetQuotationCartCubit>(
+          create: (context) => GetQuotationCartCubit(),
+        ),
+        BlocProvider<GetOrderCartCubit>(
+          create: (context) => GetOrderCartCubit(),
+        ),
+        BlocProvider<GetQuotationCubit>(
+          create: (context) => GetQuotationCubit(),
+        ),
+        BlocProvider<GetProductCubit>(
+          create: (context) => GetProductCubit(),
         ),
       ],
       child: Builder(

@@ -216,5 +216,8 @@
  "descriptionLbl": "વર્ણન",
  "specificationsLbl": "વિગતો",
  "activeLbl": "સક્રિય",
- "inactiveLbl": "નિષ્ક્રિય"
+ "inactiveLbl": "નિષ્ક્રિય",
+ "withDiscountLbl": "ડિસ્કાઉન્ટ સાથે",
+ "withoutDiscountLbl": "ડિસ્કાઉન્ટ વગર",
+ "preparingFileLbl": "ફાઇલ તૈયાર થઈ રહી છે..."
 }

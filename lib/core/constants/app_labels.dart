@@ -67,6 +67,8 @@ class AppLabels {
   // Customer Screen
   static const String customer = 'customerLbl';
   static const String addCustomer = 'addCustomerLbl';
+  static const String editCustomer = 'editCustomerLbl';
+
   static const String searchCustomerHint = 'searchCustomerHintLbl';
   static const String activeCustomers = 'activeCustomersLbl';
   static const String call = 'callLbl';
@@ -132,6 +134,7 @@ class AppLabels {
   static const String pincode = 'pincodeLbl';
   static const String pincodeHint = 'pincodeHintLbl';
   static const String saveCustomer = 'saveCustomerLbl';
+  static const String updateCustomer = 'updateCustomerLbl';
   static const String basicInfo = 'basicInfoLbl';
   static const String addressInfo = 'addressInfoLbl';
 
@@ -169,6 +172,7 @@ class AppLabels {
   static const String subtotal = 'subtotalLbl';
   static const String totalAmount = 'totalAmountLbl';
   static const String createQuotation = 'createQuotationLbl';
+  static const String updateQuotation = 'updateQuotationLbl';
   static const String noProductsSelected = 'noProductsSelectedLbl';
   static const String noProductsSelectedDesc = 'noProductsSelectedDescLbl';
   static const String grandTotal = 'grandTotalLbl';
@@ -279,4 +283,50 @@ class AppLabels {
   static const String specifications = 'specificationsLbl';
   static const String active = 'activeLbl';
   static const String inactive = 'inactiveLbl';
+  static const String noCustomerFound = 'noCustomerFoundLbl';
+  static const String countryHint = 'countryHintLbl';
+  static const String stateHint = 'stateHintLbl';
+  static const String searchCountry = 'searchCountryLbl';
+  static const String noCountryDataFoundForSearch = 'noCountryDataFoundForSearchLbl';
+  static const String noCountryFound = 'noCountryFoundLbl';
+  static const String pleaseWait = 'pleaseWaitLbl';
+
+  static const String errorOccured = 'errorOccurLbl';
+  static const String retryLbl = 'retryLbl';
+  static const String searchState = 'searchStateLbl';
+
+  static const String noStateDataFoundForSearch = 'noStateDataFoundForSearchLbl';
+  static const String noStateFound = 'noStateFoundLbl';
+
+  static const String pleaseSelectDistrictFirst = 'pleaseSelectDistrictFirstLbl';
+
+  static const String searchCity = 'searchCityLbl';
+  static const String noCityDataFoundForSearch = 'noCityDataFoundForSearchLbl';
+  static const String noCityFound = 'noCityFoundLbl';
+
+  static const String pleaseSelectStateFirst = 'pleaseSelectStateFirstLbl';
+
+  static const String pleaseSelectCustomer = 'pleaseSelectCustomerLbl';
+  static const String updateQuantity = 'updateQuantityLbl';
+  static const String addQuantity = 'addQuantityLbl';
+  static const String remove = 'removeLbl';
+  static const String done = 'doneLbl';
+
+  // Quotation Status
+  static const String hold = 'holdLbl';
+  static const String inProgress = 'inProgressLbl';
+  static const String partialOrder = 'partialOrderLbl';
+
+  static const String noQuotationFound = 'noQuotationFoundLbl';
+  static const String originalPrice = 'originalPriceLbl';
+  static const String discountPrice = 'discountPriceLbl';
+  static const String quotationName = 'quotationNameLbl';
+  static const String plsSelectAtLeaseOneProduct = 'plsSelectAtLeaseOneProductLbl';
+  static const String removeItemConfirmFromQuotation = 'removeItemConfirmFromQuotationLbl';
+  static const String itemRemovedSuccessfully = 'itemRemovedSuccessfullyLbl';
+  static const String viewPdf = 'viewPfdLbl';
+  static const String withDiscount = 'withDiscountLbl';
+  static const String withoutDiscount = 'withoutDiscountLbl';
+  static const String selectOption = 'selectOptionLbl';
+  static const String preparingFile = 'preparingFileLbl';
 }

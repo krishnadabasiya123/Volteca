@@ -27,4 +27,12 @@ class HiveKeys {
   static const String userDetails = 'user_details';
   static const String jwtToken = 'jwt_token';
   static const String isUserFirstTime = 'is_user_first_time';
+
+  static const int quotationCartVersion = 1;
+
+  static String get quotationCartBox => 'quotation_cart_box_v$quotationCartVersion';
+
+  static const int orderCartVersion = 1;
+
+  static String get orderCartBox => 'order_cart_box_v$orderCartVersion';
 }

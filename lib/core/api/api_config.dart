@@ -436,8 +436,10 @@ class Api {
       if (e.response?.statusCode == 401) {
         _handleSessionTimeout(url, message);
       }
+      final isNoInternet = e.type == DioExceptionType.connectionError || e.type == DioExceptionType.connectionTimeout || e.error is SocketException;
       throw ApiException(
-        errorMessageKey: e.error is SocketException ? 'noInternetFoundLbl' : 'somethingWentWrongLbl',
+        errorMessageKey: isNoInternet ? 'noInternetFoundLbl' : 'somethingWentWrongLbl',
+        type: isNoInternet ? CustomErrorType.noInternet : CustomErrorType.generalError,
       );
     } on ApiException catch (e) {
       throw ApiException(errorMessageKey: e.errorMessageKey);

@@ -15,32 +15,60 @@ import 'package:voltaca/commons/widgets/theme_toggle_widget.dart';
 import 'package:voltaca/core/api/api_config.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
+import 'package:voltaca/features/customer/models/customer_model.dart';
+import 'package:voltaca/features/order/cubits/cart/get_order_cart_cubit.dart';
 import 'package:voltaca/features/product/cubits/get_product_cubit.dart';
+import 'package:voltaca/features/product/models/product.dart';
 import 'package:voltaca/features/product/widgets/product_card.dart';
 import 'package:voltaca/features/product/widgets/product_filter_bottom_sheet.dart';
+import 'package:voltaca/features/quotation/cubits/Cart/get_quotation_cart_cubit.dart';
+import 'package:voltaca/features/quotation/cubits/Cart/set_quotation_cart_cubit.dart';
+import 'package:voltaca/features/quotation/widgets/quotation_cart_bottom_bar.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 import 'package:voltaca/utils/extensions/scroll_extensions.dart';
 import 'package:voltaca/utils/extensions/search_extensions.dart';
 
 class ProductScreen extends StatefulWidget {
   const ProductScreen({
+    this.customer,
     super.key,
     this.showAddButton = true,
+    this.isFromQuotation = false,
+    this.isFromOrder = false,
+    this.disabledProductIds = const <int>{},
   });
 
   final bool showAddButton;
+  final bool isFromQuotation;
+  final bool isFromOrder;
+  final CustomerModel? customer;
+  final Set<int> disabledProductIds;
 
   @override
   State<ProductScreen> createState() => _ProductScreenState();
 
   static Widget route() {
+    final args = (Get.arguments as Map<String, dynamic>?) ?? {};
+    final isFromQuotation = args['isFromQuotation'] as bool? ?? false;
+    final isFromOrder = args['isFromOrder'] as bool? ?? false;
+    final customer = args['customer'] as CustomerModel?;
+    final disabledProductIds = (args['disabledProductIds'] as Iterable?)?.cast<int>().toSet() ?? <int>{};
+
     return MultiBlocProvider(
       providers: [
-        BlocProvider<GetProductCubit>(
-          create: (context) => GetProductCubit(),
+        // BlocProvider<GetProductCubit>(
+        //   create: (context) => GetProductCubit(),
+        // ),
+        BlocProvider<SetQuotationCartCubit>(
+          create: (context) => SetQuotationCartCubit(),
         ),
       ],
-      child: const ProductScreen(),
+      child: ProductScreen(
+        customer: customer,
+        isFromQuotation: isFromQuotation,
+        isFromOrder: isFromOrder,
+        disabledProductIds: disabledProductIds,
+      ),
     );
   }
 }
@@ -49,6 +77,7 @@ class _ProductScreenState extends State<ProductScreen> {
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final FocusNode _searchFocusNode = FocusNode();
+  CustomerModel? customer;
 
   late final bool _showAddButton;
   bool _isFilterApplied = false;
@@ -69,18 +98,16 @@ class _ProductScreenState extends State<ProductScreen> {
     _showAddButton = args is Map && args['showAddButton'] is bool ? args['showAddButton'] as bool : widget.showAddButton;
   }
 
-  Future<void> refresh({int? branchId}) async {
-    if (branchId != null) {
-      setState(() {
-        _isFilterApplied = false;
-        selectedCategoryIds = [];
-        selectedBrandIds = [];
-      });
-      _searchFocusNode.unfocus();
-      _searchController.clear();
+  Future<void> refresh() async {
+    setState(() {
+      _isFilterApplied = false;
+      selectedCategoryIds = [];
+      selectedBrandIds = [];
+    });
+    _searchFocusNode.unfocus();
+    _searchController.clear();
 
-      await fetchProducts();
-    }
+    await fetchProducts();
   }
 
   void _onScroll() {
@@ -109,9 +136,20 @@ class _ProductScreenState extends State<ProductScreen> {
           categoryId: selectedCategoryIds,
           brandId: selectedBrandIds,
           search: _searchController.text.trim(),
+          customerId: widget.customer?.id,
         );
       } catch (e) {
         log('error fetchProducts $e');
+      }
+      // log('getAllQuotationCarts ${HiveUtils.instance.getAllQuotationCarts()}');
+      if (widget.isFromQuotation) {
+        context.read<GetQuotationCartCubit>().getQuotationCart(
+          customerId: widget.customer!.id,
+        );
+      } else if (widget.isFromOrder) {
+        context.read<GetOrderCartCubit>().getOrderCart(
+          customerId: widget.customer!.id,
+        );
       }
     }
   }
@@ -191,6 +229,57 @@ class _ProductScreenState extends State<ProductScreen> {
               child: _buildProductList(),
             ),
           ),
+          if (widget.customer != null && (widget.isFromQuotation || widget.isFromOrder))
+            Builder(
+              builder: (context) {
+                final productState = context.watch<GetProductCubit>().state;
+                if (productState is! GetProductSucess) {
+                  return const SizedBox.shrink();
+                }
+
+                if (widget.isFromQuotation) {
+                  final cartState = context.watch<GetQuotationCartCubit>().state;
+                  if (cartState is! GetQuotationCartSuccess || cartState.cart.customerId != widget.customer!.id) {
+                    return const SizedBox.shrink();
+                  }
+
+                  final cartProducts = cartState.cart.products;
+                  final productIds = cartProducts.map((e) => e.productId).toList();
+                  final products = context.read<GetProductCubit>().getProductsForCart(productIds: productIds);
+
+                  return QuotationCartBottomBar(
+                    itemCount: cartProducts.length,
+                    onTapCart: () {},
+                    onDone: () {
+                      Get.back<List<Product>>(result: products);
+                    },
+                    onDelete: () {},
+                  );
+                }
+
+                if (widget.isFromOrder) {
+                  final orderCartState = context.watch<GetOrderCartCubit>().state;
+                  if (orderCartState is! GetOrderCartSuccess || orderCartState.cart.customerId != widget.customer!.id) {
+                    return const SizedBox.shrink();
+                  }
+
+                  final orderProducts = orderCartState.cart.products;
+                  final productIds = orderProducts.map((e) => e.productId).toList();
+                  final products = context.read<GetProductCubit>().getProductsForCart(productIds: productIds);
+
+                  return QuotationCartBottomBar(
+                    itemCount: orderProducts.length,
+                    onTapCart: () {},
+                    onDone: () {
+                      Get.back<List<Product>>(result: products);
+                    },
+                    onDelete: () {},
+                  );
+                }
+
+                return const SizedBox.shrink();
+              },
+            ),
         ],
       ),
     );
@@ -203,6 +292,13 @@ class _ProductScreenState extends State<ProductScreen> {
         if (state is GetProductSucess) {
           if (state.isError) {
             context.showSnack(state.exception?.errorMessageKey.tr ?? 'error', type: AppSnackType.error);
+          }
+          if (state.isLoading) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (_scrollController.hasClients) {
+                _scrollController.animateTo(_scrollController.position.maxScrollExtent + 50, duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
+              }
+            });
           }
         }
       },
@@ -230,35 +326,54 @@ class _ProductScreenState extends State<ProductScreen> {
               retry: ErrorRetry(onRetry: fetchProducts),
             );
           }
-          return GridView.builder(
-            physics: const BouncingScrollPhysics(),
-            itemCount: products.length,
-            padding: EdgeInsets.only(
-              bottom: 5.rh(context),
-            ),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: crossAxisCount,
-              mainAxisExtent: 250.rh(context),
-              crossAxisSpacing: 8.rw(context),
-              mainAxisSpacing: 8.rh(context),
-            ),
-            itemBuilder: (context, index) {
-              final product = products[index];
-              return ProductCard(
-                product: product,
-                index: index,
-                showAddButton: _showAddButton,
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  Get.toNamed<void>(
-                    Routes.productDetailScreen,
-                    arguments: {
-                      'product': product,
-                    },
+          return RefreshIndicator(
+            onRefresh: refresh,
+            child: GridView.builder(
+              controller: _scrollController,
+              physics: const BouncingScrollPhysics(),
+              itemCount: products.length + (state.isLoading ? crossAxisCount : 0),
+              padding: EdgeInsets.only(
+                bottom: 5.rh(context),
+              ),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: crossAxisCount,
+                mainAxisExtent: 250.rh(context),
+                crossAxisSpacing: 8.rw(context),
+                mainAxisSpacing: 8.rh(context),
+              ),
+              itemBuilder: (context, index) {
+                if (index >= products.length) {
+                  return Skeletonizer(
+                    child: ProductCard(
+                      product: Product.empty(),
+                      index: index,
+                      showAddButton: _showAddButton,
+                    ),
                   );
-                },
-              );
-            },
+                }
+                final product = products[index];
+                final isAlreadyAdded = widget.disabledProductIds.contains(product.id);
+                return ProductCard(
+                  product: product,
+                  index: index,
+                  showAddButton: _showAddButton,
+                  customer: widget.customer,
+                  isFromQuotation: widget.isFromQuotation,
+                  disableProduct: isAlreadyAdded,
+
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    Get.toNamed<void>(
+                      Routes.productDetailScreen,
+                      arguments: {
+                        'product': product,
+                        'customer': widget.customer,
+                      },
+                    );
+                  },
+                );
+              },
+            ),
           );
         }
         return const SizedBox.shrink();
@@ -270,9 +385,8 @@ class _ProductScreenState extends State<ProductScreen> {
     return Skeletonizer(
       child: GridView.builder(
         physics: const NeverScrollableScrollPhysics(),
-        itemCount: crossAxisCount * 3,
         padding: EdgeInsets.only(
-          bottom: 5.rh(context),
+          bottom: 100.rh(context),
         ),
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: crossAxisCount,
@@ -280,102 +394,12 @@ class _ProductScreenState extends State<ProductScreen> {
           crossAxisSpacing: 8.rw(context),
           mainAxisSpacing: 8.rh(context),
         ),
+        itemCount: crossAxisCount * 4,
         itemBuilder: (context, index) {
-          return Container(
-            decoration: BoxDecoration(
-              color: context.scheme.surface,
-              borderRadius: BorderRadius.circular(12.rh(context)),
-              border: Border.all(
-                color: context.scheme.primary.withValues(alpha: 0.2),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // IMAGE Section — matches ProductCard inset rounded container
-                Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(6.rw(context), 6.rh(context), 6.rw(context), 0),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(10.rh(context)),
-                      child: Skeleton.leaf(
-                        child: Container(
-                          width: double.infinity,
-                          height: double.infinity,
-                          color: context.scheme.surfaceContainerHighest,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-
-                // CONTENT Section — Name, Category, Price (+ Unit), Add button
-                Padding(
-                  padding: EdgeInsets.fromLTRB(9.rw(context), 7.rh(context), 9.rw(context), 8.rh(context)),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text(
-                        'Sample Product Name',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                          height: 1.25,
-                        ),
-                        maxLines: 2,
-                      ),
-                      2.rhSizedBox(context),
-                      const Text(
-                        'Electronics',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w400,
-                        ),
-                        maxLines: 1,
-                      ),
-                      5.rhSizedBox(context),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            '₹1,500',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                            ),
-                            maxLines: 1,
-                          ),
-                          Skeleton.leaf(
-                            child: Container(
-                              width: 36.rw(context),
-                              height: 17.rh(context),
-                              decoration: BoxDecoration(
-                                color: context.scheme.surfaceContainerHighest,
-                                borderRadius: BorderRadius.circular(6.rh(context)),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (_showAddButton) ...[
-                        6.rhSizedBox(context),
-                        Skeleton.leaf(
-                          child: Container(
-                            width: double.infinity,
-                            height: 30,
-                            decoration: BoxDecoration(
-                              color: context.scheme.surfaceContainerHighest,
-                              borderRadius: BorderRadius.circular(10.rh(context)),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
+          return ProductCard(
+            product: Product.empty(),
+            index: index,
+            showAddButton: _showAddButton,
           );
         },
       ),

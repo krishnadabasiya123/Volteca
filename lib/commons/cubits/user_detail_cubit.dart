@@ -53,7 +53,6 @@ class UserDetailsCubit extends Cubit<UserDetailsState> {
 
   Future<void> getProfile() async {
     emit(const UserDetailsInProgress());
-    await Future.delayed(const Duration(seconds: 8));
 
     try {
       if (isClosed) return;

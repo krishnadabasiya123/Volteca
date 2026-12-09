@@ -1,0 +1,32 @@
+[
+ {
+  "customers": [
+   {
+    "customerId": 101,
+    "products": [
+     {
+      "productId": 55,
+      "qty": 1
+     },
+     {
+      "productId": 56,
+      "qty": 2
+     }
+    ]
+   },
+   {
+    "customerId": 102,
+    "products": [
+     {
+      "productId": 55,
+      "qty": 1
+     },
+     {
+      "productId": 56,
+      "qty": 2
+     }
+    ]
+   }
+  ]
+ }
+]

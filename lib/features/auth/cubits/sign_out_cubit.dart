@@ -36,7 +36,6 @@ class SignOutCubit extends Cubit<SignOutState> {
 
   Future<void> logout() async {
     emit(const SignOutProgress());
-    await Future.delayed(const Duration(seconds: 10));
     try {
       await _authRepository.logout();
 

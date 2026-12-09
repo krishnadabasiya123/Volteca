@@ -2,6 +2,7 @@ import 'package:voltaca/core/api/api_config.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/features/product/models/product.dart';
 import 'package:voltaca/features/product/repositories/product_repository.dart';
+import 'package:voltaca/features/quotation/models/cart/quotation_cart.dart';
 
 sealed class GetProductState extends Equatable {
   const GetProductState();
@@ -25,6 +26,7 @@ class GetProductSucess extends GetProductState {
     required this.products,
     required this.total,
     required this.searchQuery,
+    this.customerId,
     this.categoryId = const [],
     this.brandId = const [],
     this.isError = false,
@@ -39,6 +41,7 @@ class GetProductSucess extends GetProductState {
   final bool isLoading;
   final bool isError;
   final ApiException? exception;
+  final int? customerId;
 
   GetProductSucess copyWith({
     List<Product>? products,
@@ -48,6 +51,7 @@ class GetProductSucess extends GetProductState {
     List<int>? brandId,
     bool? isLoading,
     bool? isError,
+    int? customerId,
     ApiException? Function()? exception,
   }) {
     return GetProductSucess(
@@ -59,6 +63,7 @@ class GetProductSucess extends GetProductState {
       isLoading: isLoading ?? this.isLoading,
       isError: isError ?? this.isError,
       exception: exception != null ? exception() : this.exception,
+      customerId: customerId ?? this.customerId,
     );
   }
 
@@ -72,6 +77,7 @@ class GetProductSucess extends GetProductState {
     isLoading,
     isError,
     exception,
+    customerId,
   ];
 }
 
@@ -88,14 +94,14 @@ class GetProductCubit extends Cubit<GetProductState> {
 
   final _productRepository = ProductRepository();
 
-  Future<void> getProducts({List<int> categoryId = const [], List<int> brandId = const [], String search = ''}) async {
+  Future<void> getProducts({int? customerId, List<int> categoryId = const [], List<int> brandId = const [], String search = ''}) async {
     emit(GetProductLoading());
 
     try {
-      final value = await _productRepository.getProducts(limit: apiCallLimit, categoryId: categoryId, search: search, brandId: brandId);
+      final value = await _productRepository.getProducts(limit: apiCallLimit, categoryId: categoryId, search: search, brandId: brandId, customerId: customerId);
 
       emit(
-        GetProductSucess(products: value['products'] as List<Product>, total: value['total'] as int, searchQuery: search, categoryId: categoryId, brandId: brandId),
+        GetProductSucess(products: value['products'] as List<Product>, total: value['total'] as int, searchQuery: search, categoryId: categoryId, brandId: brandId, customerId: customerId),
       );
     } catch (e) {
       if (e is ApiException) {
@@ -133,6 +139,7 @@ class GetProductCubit extends Cubit<GetProductState> {
           categoryId: currentState.categoryId,
           brandId: currentState.brandId,
           search: currentState.searchQuery,
+          customerId: currentState.customerId,
         );
         final newProducts = value['products'] as List<Product>;
         emit(
@@ -165,11 +172,67 @@ class GetProductCubit extends Cubit<GetProductState> {
     }
   }
 
+  void updateQuotationCartProductQtyLocally({
+    required int customerId,
+    required QuotationCartProduct item,
+  }) {
+    if (state is! GetProductSucess || isClosed) return;
+
+    final currentState = state as GetProductSucess;
+    if (currentState.customerId != customerId) return;
+
+    final index = currentState.products.indexWhere((e) => e.id == item.productId);
+    if (index == -1) return;
+
+    final updatedProducts = List<Product>.from(currentState.products);
+    updatedProducts[index] = updatedProducts[index].copyWith(
+      quotationCartQty: item.qty <= 0 ? 0 : item.qty,
+      sellPrice: item.sellPrice,
+      discount: item.discount,
+    );
+
+    emit(currentState.copyWith(products: updatedProducts));
+  }
+
+  void removeProductQuotationQty({
+    required int customerId,
+    required int productId,
+  }) {
+    if (state is! GetProductSucess || isClosed) return;
+
+    final currentState = state as GetProductSucess;
+    if (currentState.customerId != customerId) return;
+
+    final index = currentState.products.indexWhere((e) => e.id == productId);
+    if (index == -1) return;
+
+    final updatedProducts = List<Product>.from(currentState.products);
+    updatedProducts[index] = updatedProducts[index].copyWith(quotationCartQty: 0, sellPrice: 0, discount: 0);
+
+    emit(currentState.copyWith(products: updatedProducts));
+  }
+
   bool hasMoreProducts() {
     if (state is GetProductSucess) {
       final s = state as GetProductSucess;
       return s.total > s.products.length;
     }
     return false;
+  }
+
+  List<Product> getProductsForCart({required List<int> productIds}) {
+    if (state is GetProductSucess) {
+      final idSet = productIds.toSet();
+      return (state as GetProductSucess).products.where((e) => idSet.contains(e.id)).toList();
+    }
+    return const [];
+  }
+
+  Future<void> clearAllQuotationDetails({required int customerId}) async {
+    if (state is! GetProductSucess || isClosed) return;
+    final currentState = state as GetProductSucess;
+    if (currentState.customerId != customerId) return;
+    final updatedProducts = currentState.products.map((e) => e.copyWith(quotationCartQty: 0, sellPrice: 0, discount: 0)).toList();
+    emit(currentState.copyWith(products: updatedProducts));
   }
 }

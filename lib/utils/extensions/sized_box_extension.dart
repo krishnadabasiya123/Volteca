@@ -6,4 +6,8 @@ extension NumSizedBoxExtension on num {
 
   /// Returns a responsive width-based [SizedBox] using rw(context)
   SizedBox rwSizedBox(BuildContext context) => SizedBox(width: rw(context));
+
+  String formatAmount({int fractionDigits = 2}) {
+    return toStringAsFixed(fractionDigits).replaceFirst(RegExp(r'\.?0+$'), '');
+  }
 }

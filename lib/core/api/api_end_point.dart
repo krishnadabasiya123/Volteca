@@ -44,6 +44,20 @@ class Apis {
   static final String getBrands = employeeApi('getBrands');
   static final String getCategories = employeeApi('getCategories');
   static final String getProducts = employeeApi('getProducts');
+  static final String getCustomers = employeeApi('getCustomers');
+  static final String getCountry = employeeApi('getCountry');
+  static final String getState = employeeApi('getState');
+  static final String getCities = employeeApi('getCities');
+  static final String addCustomer = employeeApi('add_customer');
+  static final String updateCustomer = employeeApi('update_customer');
+  static final String getQuotation = employeeApi('getQuotationList');
+  static final String addQuotation = employeeApi('addQuotation');
+  static final String deleteQuotationItem = employeeApi('deleteQuotationItem');
+  static final String getQuotationProducts = employeeApi('getQuotationProducts');
+  static final String updateQuotation = employeeApi('editQuotationItem');
+  static final String updateAddProductQuotation = employeeApi('addQuotationItem');
+  static final String changeQuotationStatus = employeeApi('updateQuotationStatus');
+  static final String downloadQuotationPdf = employeeApi('downloadQuotationPdf');
 
   // Common API builder
   static String api(String url, {String? version = 'v1'}) {

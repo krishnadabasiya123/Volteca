@@ -2,30 +2,41 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:voltaca/commons/widgets/app_scaffold.dart';
+import 'package:voltaca/commons/widgets/app_snackbar.dart';
 import 'package:voltaca/commons/widgets/custom_appbar.dart';
 import 'package:voltaca/commons/widgets/custom_button.dart';
-import 'package:voltaca/commons/widgets/custom_images_widget.dart';
 import 'package:voltaca/commons/widgets/custom_text_widget.dart';
 import 'package:voltaca/commons/widgets/custom_textformfiled_widget.dart';
 import 'package:voltaca/commons/widgets/theme_toggle_widget.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
+import 'package:voltaca/features/customer/models/customer_model.dart';
 import 'package:voltaca/features/product/models/product.dart';
 import 'package:voltaca/features/product/widgets/empty_products_card.dart';
 import 'package:voltaca/features/quotation/widgets/quotation_product_card.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 
 class AddOrderScreen extends StatefulWidget {
-  const AddOrderScreen({super.key});
+  const AddOrderScreen({super.key, this.isEdit = false});
+
+  final bool isEdit;
 
   @override
   State<AddOrderScreen> createState() => _AddOrderScreenState();
+
+  static Widget route() {
+    final args = Get.arguments as Map<String, dynamic>?;
+    final isEdit = args?['isEdit'] as bool? ?? false;
+    return AddOrderScreen(isEdit: isEdit);
+  }
 }
 
 class _AddOrderScreenState extends State<AddOrderScreen> {
   int _step = 0; // 0 = Make Sales Order, 1 = Review & Place Order
   final TextEditingController _extraChargesController = TextEditingController();
   final List<Product> _dummyItems = [];
+
+  CustomerModel? customerModel;
 
   @override
   void dispose() {
@@ -160,66 +171,102 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
           children: [
             // Customer Selector Card
             GestureDetector(
-              onTap: () {
-                HapticFeedback.lightImpact();
-                Get.toNamed<void>(Routes.customerScreen);
-              },
+              onTap: widget.isEdit
+                  ? null
+                  : () async {
+                      final value = await Get.toNamed<dynamic>(Routes.customerScreen, arguments: {'isFromOrderScreen': true}, preventDuplicates: false);
+                      if (value is CustomerModel) {
+                        setState(() {
+                          customerModel = value;
+                        });
+                      }
+                    },
               behavior: HitTestBehavior.opaque,
               child: Container(
-                padding: EdgeInsets.all(12.rw(context)),
+                padding: EdgeInsets.all(14.rw(context)),
                 decoration: BoxDecoration(
                   color: context.card,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: context.success, width: 1.2),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: context.primary.withValues(alpha: isDark ? 0.35 : 0.25),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
                 ),
                 child: Row(
                   children: [
-                    Container(
-                      width: 40.rw(context),
-                      height: 40.rw(context),
-                      padding: EdgeInsets.all(9.rw(context)),
-                      decoration: BoxDecoration(
-                        color: context.success.withValues(alpha: isDark ? 0.20 : 0.12),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: CustomImage(AppImage.customer, color: context.success),
-                    ),
-                    10.rwSizedBox(context),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          CustomText(
-                            '${AppLabels.selectCustomer.tr.toUpperCase()} *',
-                            fontSize: 10.rf(context),
-                            fontWeight: FontWeight.w500,
-                            color: context.textHint,
-                          ),
-                          2.rhSizedBox(context),
-                          CustomText(
-                            'Reliance Infra Contractors',
-                            fontSize: 13.5.rf(context),
-                            fontWeight: FontWeight.w500,
-                            color: context.textPrimary,
-                            maxLines: 1,
-                          ),
+                          if (customerModel == null || customerModel!.name.isEmpty) ...[
+                            CustomText(
+                              AppLabels.selectCustomer.tr,
+                              fontSize: 14.5.rf(context),
+                              fontWeight: FontWeight.w500,
+                              color: context.textPrimary,
+                              maxLines: 1,
+                            ),
+                          ] else ...[
+                            CustomText(
+                              customerModel!.name,
+                              fontSize: 14.5.rf(context),
+                              fontWeight: FontWeight.w500,
+                              color: context.textPrimary,
+                              maxLines: 1,
+                            ),
+                            3.rhSizedBox(context),
+                            CustomText(
+                              '${customerModel!.countryCode} ${customerModel!.phone}',
+                              fontSize: 12.rf(context),
+                              fontWeight: FontWeight.w400,
+                              color: context.textSecondary,
+                              maxLines: 1,
+                            ),
+                          ],
+
+                          // CustomText(
+                          //   'Kutch Engineering Works',
+                          //   fontSize: 14.5.rf(context),
+                          //   fontWeight: FontWeight.w500,
+                          //   color: context.textPrimary,
+                          //   maxLines: 1,
+                          // ),
+                          // 3.rhSizedBox(context),
+                          // CustomText(
+                          //   '+91 98251 22334  •  Bhuj, Gujarat',
+                          //   fontSize: 12.rf(context),
+                          //   fontWeight: FontWeight.w400,
+                          //   color: context.textSecondary,
+                          //   maxLines: 1,
+                          // ),
                         ],
                       ),
                     ),
-                    8.rwSizedBox(context),
-                    Container(
-                      padding: EdgeInsets.symmetric(horizontal: 10.rw(context), vertical: 5.rh(context)),
-                      decoration: BoxDecoration(
-                        color: context.primary.withValues(alpha: isDark ? 0.20 : 0.10),
-                        borderRadius: BorderRadius.circular(8),
+                    if (!widget.isEdit) ...[
+                      8.rwSizedBox(context),
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 10.rw(context),
+                          vertical: 5.rh(context),
+                        ),
+                        decoration: BoxDecoration(
+                          color: context.primary.withValues(alpha: isDark ? 0.20 : 0.08),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: CustomText(
+                          AppLabels.change.tr,
+                          fontSize: 11.5.rf(context),
+                          fontWeight: FontWeight.w600,
+                          color: context.primary,
+                        ),
                       ),
-                      child: CustomText(
-                        AppLabels.change.tr,
-                        fontSize: 11.5.rf(context),
-                        fontWeight: FontWeight.w600,
-                        color: context.primary,
-                      ),
-                    ),
+                    ],
                   ],
                 ),
               ),
@@ -240,7 +287,17 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
                 GestureDetector(
                   onTap: () {
                     HapticFeedback.lightImpact();
-                    Get.toNamed<void>(Routes.productScreen);
+                    if (customerModel == null) {
+                      context.showSnack(AppLabels.pleaseSelectCustomer.tr);
+                      return;
+                    }
+                    Get.toNamed<dynamic>(
+                      Routes.productScreen,
+                      arguments: {
+                        'isFromOrder': true,
+                        'customer': customerModel,
+                      },
+                    );
                   },
                   behavior: HitTestBehavior.opaque,
                   child: Container(
@@ -273,10 +330,10 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
             if (_dummyItems.isEmpty)
               EmptyProductsCard(
                 description: AppLabels.noOrderProductsSelectedDesc.tr,
-                onAddTap: () {
-                  HapticFeedback.lightImpact();
-                  Get.toNamed<void>(Routes.productScreen);
-                },
+                // onAddTap: () {
+                //   HapticFeedback.lightImpact();
+                //   Get.toNamed<void>(Routes.productScreen);
+                // },
               )
             else
               Container(

@@ -17,6 +17,7 @@ import 'package:voltaca/features/profile/screens/profile_screen.dart';
 import 'package:voltaca/features/quotation/screens/add_quotation_screen.dart';
 import 'package:voltaca/features/quotation/screens/quotation_detail_screen.dart';
 import 'package:voltaca/features/quotation/screens/quotation_screen.dart';
+import 'package:voltaca/features/quotation/widgets/view_quotation_pdf_screen.dart';
 import 'package:voltaca/features/sales/screens/sales_screen.dart';
 import 'package:voltaca/splash_screen.dart';
 
@@ -51,11 +52,11 @@ class AppPages {
       ),
       GetPage<dynamic>(
         name: Routes.customerScreen,
-        page: CustomerScreen.new,
+        page: CustomerScreen.route,
       ),
       GetPage<dynamic>(
         name: Routes.addCustomerScreen,
-        page: AddCustomerScreen.new,
+        page: AddCustomerScreen.route,
       ),
       GetPage<dynamic>(
         name: Routes.settingsScreen,
@@ -75,7 +76,7 @@ class AppPages {
       ),
       GetPage<dynamic>(
         name: Routes.addQuotationScreen,
-        page: AddQuotationScreen.new,
+        page: AddQuotationScreen.route,
       ),
       GetPage<dynamic>(
         name: Routes.salesScreen,
@@ -100,6 +101,10 @@ class AppPages {
       GetPage<dynamic>(
         name: Routes.productDetailScreen,
         page: ProductDetailScreen.route,
+      ),
+      GetPage<dynamic>(
+        name: Routes.viewQuotationPdfScreen,
+        page: ViewQuotationPdfScreen.route,
       ),
     ];
   }

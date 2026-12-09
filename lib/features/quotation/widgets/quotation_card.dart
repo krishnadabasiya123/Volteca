@@ -1,44 +1,36 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 import 'package:voltaca/commons/widgets/custom_images_widget.dart';
 import 'package:voltaca/commons/widgets/custom_text_widget.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
+import 'package:voltaca/features/quotation/models/cart/quotation.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 
 /// Reusable expandable card for Quotations and Orders.
 class QuotationCard extends StatefulWidget {
   const QuotationCard({
-    required this.referenceNo,
-    required this.customerName,
-    required this.amount,
-    required this.status,
-    required this.date,
+    required this.quotation,
+    this.date,
     super.key,
-    this.accentColor = Colors.orange,
-    this.statusColor,
-    this.iconPath = AppImage.quotation,
     this.initiallyExpanded = false,
     this.onView,
     this.onShare,
     this.onDelete,
     this.onStatusTap,
+    this.onViewPdf,
   });
 
-  final String referenceNo;
-  final String customerName;
-  final String amount;
-  final String status;
-  final String date;
-  final Color accentColor;
-  final Color? statusColor;
-  final String iconPath;
+  final Quotation quotation;
+  final String? date;
   final bool initiallyExpanded;
   final VoidCallback? onView;
   final VoidCallback? onShare;
   final VoidCallback? onDelete;
   final VoidCallback? onStatusTap;
+  final VoidCallback? onViewPdf;
 
   @override
   State<QuotationCard> createState() => _QuotationCardState();
@@ -61,8 +53,8 @@ class _QuotationCardState extends State<QuotationCard> {
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDark;
-    final accent = widget.accentColor;
-    final badgeColor = widget.statusColor ?? context.success;
+    final quotation = widget.quotation;
+    final accent = context.primary;
 
     return Container(
       decoration: BoxDecoration(
@@ -110,33 +102,34 @@ class _QuotationCardState extends State<QuotationCard> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
+                                mainAxisAlignment: .center,
                                 children: [
                                   Expanded(
                                     child: CustomText(
-                                      widget.referenceNo,
-                                      fontSize: 14.5.rf(context),
+                                      quotation.quotationName,
+                                      fontSize: 15.rf(context),
                                       fontWeight: FontWeight.w500,
                                       color: context.textPrimary,
-                                      maxLines: 1,
+                                      maxLines: 2,
                                     ),
                                   ),
-                                  8.rwSizedBox(context),
-                                  CustomText(
-                                    widget.amount,
-                                    fontSize: 14.5.rf(context),
-                                    fontWeight: FontWeight.w500,
-                                    color: context.textPrimary,
-                                  ),
+                                  // 8.rwSizedBox(context),
+                                  // CustomText(
+                                  //   '₹${quotation.grandTotal}',
+                                  //   fontSize: 14.5.rf(context),
+                                  //   fontWeight: FontWeight.w500,
+                                  //   color: context.textPrimary,
+                                  // ),
                                 ],
                               ),
-                              3.rhSizedBox(context),
-                              CustomText(
-                                widget.customerName,
-                                fontSize: 12.5.rf(context),
-                                fontWeight: FontWeight.w500,
-                                color: context.textSecondary.withValues(alpha: 0.8),
-                                maxLines: 1,
-                              ),
+                              // 3.rhSizedBox(context),
+                              // CustomText(
+                              //   quotation.quotationName,
+                              //   fontSize: 12.5.rf(context),
+                              //   fontWeight: FontWeight.w500,
+                              //   color: context.textSecondary.withValues(alpha: 0.8),
+                              //   maxLines: 1,
+                              // ),
                             ],
                           ),
                         ),
@@ -157,7 +150,7 @@ class _QuotationCardState extends State<QuotationCard> {
                               duration: const Duration(milliseconds: 240),
                               curve: Curves.easeOutCubic,
                               child: Icon(
-                                Icons.keyboard_arrow_down_rounded,
+                                Icons.more_horiz,
                                 size: 20.rh(context),
                                 color: context.textSecondary,
                               ),
@@ -183,31 +176,31 @@ class _QuotationCardState extends State<QuotationCard> {
                           child: Container(
                             padding: EdgeInsets.symmetric(horizontal: 10.rw(context), vertical: 4.rh(context)),
                             decoration: BoxDecoration(
-                              color: badgeColor.withValues(alpha: isDark ? 0.20 : 0.10),
+                              color: context.primary.withValues(alpha: isDark ? 0.20 : 0.10),
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: badgeColor.withValues(alpha: 0.30)),
+                              border: Border.all(color: context.primary.withValues(alpha: 0.30)),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 CustomText(
-                                  widget.status,
+                                  quotation.quotationStatus.label,
                                   fontSize: 11.5.rf(context),
                                   fontWeight: FontWeight.w600,
-                                  color: badgeColor,
+                                  color: context.primary,
                                 ),
                                 if (widget.onStatusTap != null) ...[
                                   3.rwSizedBox(context),
-                                  Icon(Icons.keyboard_arrow_down_rounded, size: 15.rh(context), color: badgeColor),
+                                  Icon(Icons.keyboard_arrow_down_rounded, size: 15.rh(context), color: context.primary),
                                 ],
                               ],
                             ),
                           ),
                         ),
                         CustomText(
-                          widget.date,
-                          fontSize: 11.5.rf(context),
-                          fontWeight: FontWeight.w500,
+                          '₹${quotation.grandTotal}',
+                          fontSize: 16.rf(context),
+                          fontWeight: FontWeight.w600,
                           color: context.textHint,
                         ),
                       ],
@@ -217,34 +210,23 @@ class _QuotationCardState extends State<QuotationCard> {
               ),
 
               // Animated Expandable Action Row: Share | View | Delete
-              AnimatedSize(
-                duration: const Duration(milliseconds: 260),
-                curve: Curves.easeOutCubic,
-                alignment: Alignment.topCenter,
-                child: _isExpanded
-                    ? Column(
-                        children: [
-                          10.rhSizedBox(context),
-                          Divider(
-                            height: 1,
-                            color: context.border.withValues(alpha: isDark ? 0.28 : 0.55),
-                          ),
-                          10.rhSizedBox(context),
-                          Row(
-                            children: [
-                              _SquareActionButton(
-                                icon: Icons.share_outlined,
-                                color: context.success,
-                                onTap: widget.onShare,
-                              ),
-                              8.rwSizedBox(context),
-                              Expanded(
-                                child: GestureDetector(
-                                  onTap: () {
-                                    HapticFeedback.lightImpact();
-                                    widget.onView?.call();
-                                  },
-                                  behavior: HitTestBehavior.opaque,
+              Skeleton.ignore(
+                child: AnimatedSize(
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.topCenter,
+                  child: _isExpanded
+                      ? Column(
+                          children: [
+                            10.rhSizedBox(context),
+                            Divider(
+                              height: 1,
+                              color: context.border.withValues(alpha: isDark ? 0.28 : 0.55),
+                            ),
+                            10.rhSizedBox(context),
+                            Row(
+                              children: [
+                                Expanded(
                                   child: Container(
                                     height: 36.rh(context),
                                     decoration: BoxDecoration(
@@ -265,18 +247,41 @@ class _QuotationCardState extends State<QuotationCard> {
                                     ),
                                   ),
                                 ),
-                              ),
-                              8.rwSizedBox(context),
-                              _SquareActionButton(
-                                iconPath: AppImage.delete,
-                                color: context.error,
-                                onTap: widget.onDelete,
-                              ),
-                            ],
-                          ),
-                        ],
-                      )
-                    : const SizedBox.shrink(),
+                                8.rwSizedBox(context),
+                                Expanded(
+                                  child: GestureDetector(
+                                    onTap: () {
+                                      HapticFeedback.lightImpact();
+                                      widget.onViewPdf?.call();
+                                    },
+                                    behavior: HitTestBehavior.opaque,
+                                    child: Container(
+                                      height: 36.rh(context),
+                                      decoration: BoxDecoration(
+                                        color: accent.withValues(alpha: isDark ? 0.18 : 0.10),
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(color: accent.withValues(alpha: 0.30)),
+                                      ),
+                                      child: Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          CustomText(
+                                            AppLabels.viewPdf.tr,
+                                            fontSize: 13.rf(context),
+                                            fontWeight: FontWeight.w600,
+                                            color: accent,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        )
+                      : const SizedBox.shrink(),
+                ),
               ),
             ],
           ),

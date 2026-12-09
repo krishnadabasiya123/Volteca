@@ -44,7 +44,6 @@ class GetBrandCubit extends Cubit<GetBrandState> {
 
   Future<void> getBrand() async {
     emit(GetBrandLoading());
-    await Future.delayed(const Duration(seconds: 5));
     try {
       final brands = await _brandRepository.getBrands();
       emit(GetBrandSuccess(brands: brands));

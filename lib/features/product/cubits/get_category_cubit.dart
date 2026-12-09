@@ -44,7 +44,6 @@ class GetCategoryCubit extends Cubit<GetCategoryState> {
 
   Future<void> getCategories() async {
     emit(GetCategoryLoading());
-    await Future.delayed(const Duration(seconds: 5));
 
     try {
       final categories = await _categoryRepository.getCategories();

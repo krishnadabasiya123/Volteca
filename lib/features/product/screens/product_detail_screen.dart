@@ -9,15 +9,17 @@ import 'package:voltaca/commons/widgets/custom_text_widget.dart';
 import 'package:voltaca/commons/widgets/theme_toggle_widget.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
+import 'package:voltaca/features/customer/models/customer_model.dart';
 import 'package:voltaca/features/order/models/order_detail_item.dart';
 import 'package:voltaca/features/product/models/product.dart';
-import 'package:voltaca/features/product/widgets/product_qty_sheet.dart';
+import 'package:voltaca/features/product/widgets/quotation_cart_sheet.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 
 class ProductDetailScreen extends StatefulWidget {
-  const ProductDetailScreen({required this.product, super.key});
+  const ProductDetailScreen({required this.product, super.key, this.customer});
 
   final Product product;
+  final CustomerModel? customer;
 
   @override
   State<ProductDetailScreen> createState() => _ProductDetailScreenState();
@@ -25,7 +27,8 @@ class ProductDetailScreen extends StatefulWidget {
   static Widget route() {
     final args = Get.arguments as Map<String, dynamic>;
     final product = args['product'] as Product;
-    return ProductDetailScreen(product: product);
+    final customer = args['customer'] as CustomerModel?;
+    return ProductDetailScreen(product: product, customer: customer);
   }
 }
 
@@ -37,7 +40,19 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     return unit.isNotEmpty && unit.toLowerCase() != 'null';
   }
 
-  bool get _isActive => _product.status == 1;
+  List<(String, String)> get _specificationRows {
+    final code = _product.productCode.trim();
+    final categoryName = _product.category.name.trim();
+    final brandName = _product.brand.name.trim();
+    return [
+      if (code.isNotEmpty) (AppLabels.productCode.tr, code),
+      if (categoryName.isNotEmpty) (AppLabels.category.tr, categoryName),
+      if (brandName.isNotEmpty) (AppLabels.brand.tr, brandName),
+      if (_hasUnit) (AppLabels.unit.tr, _product.unit.trim()),
+    ];
+  }
+
+  bool get _hasPricing => _product.sellPrice > 0;
 
   @override
   Widget build(BuildContext context) {
@@ -59,10 +74,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             _buildImageSection(),
             14.rhSizedBox(context),
             _buildHeaderCard(),
-            12.rhSizedBox(context),
-            _buildPricingCard(),
-            12.rhSizedBox(context),
-            _buildSpecificationsCard(),
+            if (_hasPricing) ...[
+              12.rhSizedBox(context),
+              _buildPricingCard(),
+            ],
+            if (_specificationRows.isNotEmpty) ...[
+              12.rhSizedBox(context),
+              _buildSpecificationsCard(),
+            ],
             if (_product.description.trim().isNotEmpty) ...[
               12.rhSizedBox(context),
               _buildDescriptionCard(),
@@ -86,7 +105,15 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           borderRadius: BorderRadius.circular(14),
           onPressed: () {
             HapticFeedback.lightImpact();
-            showProductQtySheet(context, product: _product);
+            if (widget.customer == null) return;
+            showQuotationQtySheet(
+              context,
+              product: _product,
+              customerId: widget.customer!.id,
+              initialQty: _product.quotationCartQty,
+              actionOnSuccess: (item) {},
+              actionOnRemove: (productId) {},
+            );
           },
         ),
       ),
@@ -95,10 +122,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   Widget _buildImageSection() {
     final isDark = context.isDark;
-    final rawImage = _product.image.trim();
-    final hasValidImage = rawImage.isNotEmpty && rawImage != '[]' && rawImage != 'null';
-    final displayImage = hasValidImage ? rawImage : AppImage.product;
-    final isSvg = displayImage.toLowerCase().endsWith('.svg');
 
     return Container(
       height: 210.rh(context),
@@ -111,35 +134,25 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       ),
       clipBehavior: Clip.antiAlias,
       alignment: Alignment.center,
-      child: hasValidImage && !isSvg
-          ? CustomImage(
-              displayImage,
-              width: double.infinity,
-              height: double.infinity,
-              fit: BoxFit.cover,
-            )
-          : Container(
-              width: 88.rw(context),
-              height: 88.rw(context),
-              padding: EdgeInsets.all(20.rw(context)),
-              decoration: BoxDecoration(
-                color: context.primary.withValues(alpha: isDark ? 0.18 : 0.10),
-                shape: BoxShape.circle,
-              ),
-              child: CustomImage(
-                displayImage,
-                color: isSvg ? context.primary : null,
-              ),
-            ),
+      child: CustomImage(
+        _product.image,
+        width: double.infinity,
+        height: double.infinity,
+        fit: BoxFit.fill,
+      ),
     );
   }
 
   Widget _buildHeaderCard() {
     final isDark = context.isDark;
     final code = _product.productCode.trim();
+    final name = _product.name.trim();
     final categoryName = _product.category.name.trim();
     final brandName = _product.brand.name.trim();
-    final statusColor = _isActive ? context.success : context.textSecondary;
+
+    if (code.isEmpty && name.isEmpty && categoryName.isEmpty && brandName.isEmpty) {
+      return const SizedBox.shrink();
+    }
 
     return Container(
       padding: EdgeInsets.all(14.rw(context)),
@@ -147,74 +160,35 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              if (code.isNotEmpty)
-                Flexible(
-                  child: Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 8.rw(context),
-                      vertical: 4.rh(context),
-                    ),
-                    decoration: BoxDecoration(
-                      color: context.scheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.45 : 0.65),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: CustomText(
-                      code,
-                      fontSize: 11.rf(context),
-                      fontWeight: FontWeight.w500,
-                      color: context.textSecondary,
-                      maxLines: 1,
-                    ),
-                  ),
-                )
-              else
-                const SizedBox.shrink(),
-              8.rwSizedBox(context),
-              Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: 9.rw(context),
-                  vertical: 4.rh(context),
-                ),
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: isDark ? 0.18 : 0.10),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: statusColor,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    5.rwSizedBox(context),
-                    CustomText(
-                      _isActive ? AppLabels.active.tr : AppLabels.inactive.tr,
-                      fontSize: 11.rf(context),
-                      fontWeight: FontWeight.w500,
-                      color: statusColor,
-                    ),
-                  ],
-                ),
+          if (code.isNotEmpty) ...[
+            Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: 8.rw(context),
+                vertical: 4.rh(context),
               ),
-            ],
-          ),
-          10.rhSizedBox(context),
-          CustomText(
-            _product.name,
-            fontSize: 17.rf(context),
-            fontWeight: FontWeight.w500,
-            color: context.textPrimary,
-            height: 1.3,
-          ),
+              decoration: BoxDecoration(
+                color: context.scheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.45 : 0.65),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: CustomText(
+                code,
+                fontSize: 11.rf(context),
+                fontWeight: FontWeight.w500,
+                color: context.textSecondary,
+                maxLines: 1,
+              ),
+            ),
+            if (name.isNotEmpty || categoryName.isNotEmpty || brandName.isNotEmpty) 10.rhSizedBox(context),
+          ],
+          if (name.isNotEmpty)
+            CustomText(
+              name,
+              fontSize: 17.rf(context),
+              fontWeight: FontWeight.w500,
+              color: context.textPrimary,
+            ),
           if (categoryName.isNotEmpty || brandName.isNotEmpty) ...[
-            10.rhSizedBox(context),
+            if (name.isNotEmpty) 10.rhSizedBox(context),
             Wrap(
               spacing: 8.rw(context),
               runSpacing: 6.rh(context),
@@ -231,94 +205,56 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   Widget _buildPricingCard() {
     final isDark = context.isDark;
+    final hasSellPrice = _product.sellPrice > 0;
 
     return Container(
       padding: EdgeInsets.all(14.rw(context)),
       decoration: _cardDecoration(),
       child: Row(
         children: [
-          Expanded(
-            child: Container(
-              padding: EdgeInsets.symmetric(
-                horizontal: 12.rw(context),
-                vertical: 10.rh(context),
-              ),
-              decoration: BoxDecoration(
-                color: context.primary.withValues(alpha: isDark ? 0.16 : 0.07),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: context.primary.withValues(alpha: 0.22),
+          if (hasSellPrice)
+            Expanded(
+              child: Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: 12.rw(context),
+                  vertical: 10.rh(context),
+                ),
+                decoration: BoxDecoration(
+                  color: context.primary.withValues(alpha: isDark ? 0.16 : 0.07),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: context.primary.withValues(alpha: 0.22),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    CustomText(
+                      AppLabels.sellPrice.tr,
+                      fontSize: 11.5.rf(context),
+                      fontWeight: FontWeight.w400,
+                      color: context.textSecondary,
+                    ),
+                    4.rhSizedBox(context),
+                    CustomText(
+                      OrderItemModel.formatAmount(_product.sellPrice),
+                      fontSize: 18.rf(context),
+                      fontWeight: FontWeight.w500,
+                      color: context.primary,
+                      maxLines: 1,
+                    ),
+                  ],
                 ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  CustomText(
-                    AppLabels.sellPrice.tr,
-                    fontSize: 11.5.rf(context),
-                    fontWeight: FontWeight.w400,
-                    color: context.textSecondary,
-                  ),
-                  4.rhSizedBox(context),
-                  CustomText(
-                    OrderItemModel.formatAmount(_product.sellPrice),
-                    fontSize: 18.rf(context),
-                    fontWeight: FontWeight.w500,
-                    color: context.primary,
-                    maxLines: 1,
-                  ),
-                ],
-              ),
             ),
-          ),
-          10.rwSizedBox(context),
-          Expanded(
-            child: Container(
-              padding: EdgeInsets.symmetric(
-                horizontal: 12.rw(context),
-                vertical: 10.rh(context),
-              ),
-              decoration: BoxDecoration(
-                color: context.scheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.30 : 0.45),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: context.border.withValues(alpha: isDark ? 0.30 : 0.45),
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  CustomText(
-                    AppLabels.purchasePrice.tr,
-                    fontSize: 11.5.rf(context),
-                    fontWeight: FontWeight.w400,
-                    color: context.textSecondary,
-                  ),
-                  4.rhSizedBox(context),
-                  CustomText(
-                    OrderItemModel.formatAmount(_product.purchasePrice),
-                    fontSize: 18.rf(context),
-                    fontWeight: FontWeight.w500,
-                    color: context.textPrimary,
-                    maxLines: 1,
-                  ),
-                ],
-              ),
-            ),
-          ),
+          if (hasSellPrice) 10.rwSizedBox(context),
         ],
       ),
     );
   }
 
   Widget _buildSpecificationsCard() {
-    final rows = [
-      (AppLabels.productCode.tr, _product.productCode.trim().isNotEmpty ? _product.productCode.trim() : '—'),
-      (AppLabels.category.tr, _product.category.name.trim().isNotEmpty ? _product.category.name.trim() : '—'),
-      (AppLabels.brand.tr, _product.brand.name.trim().isNotEmpty ? _product.brand.name.trim() : '—'),
-      (AppLabels.unit.tr, _hasUnit ? _product.unit.trim() : '—'),
-      (AppLabels.status.tr, _isActive ? AppLabels.active.tr : AppLabels.inactive.tr),
-    ];
+    final rows = _specificationRows;
 
     return Container(
       padding: EdgeInsets.all(14.rw(context)),

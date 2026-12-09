@@ -9,13 +9,11 @@ import 'package:voltaca/utils/extensions/responsive_size.dart';
 /// Empty state card shown when no products have been selected yet.
 class EmptyProductsCard extends StatelessWidget {
   const EmptyProductsCard({
-    required this.onAddTap,
     super.key,
     this.title,
     this.description,
   });
 
-  final VoidCallback onAddTap;
   final String? title;
   final String? description;
 

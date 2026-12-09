@@ -109,42 +109,28 @@ class CustomerCard extends StatelessWidget {
             10.rhSizedBox(context),
 
             // Address Row
-            _InfoRow(
-              icon: Icons.location_on_rounded,
-              iconColor: const Color(0xFFEF4444),
-              iconBgColor: const Color(0xFFEF4444).withValues(alpha: isDark ? 0.16 : 0.10),
-              text: customer.address,
-              maxLines: 2,
-            ),
+            if (customer.address.isNotEmpty) ...[
+              _InfoRow(
+                icon: Icons.location_on_rounded,
+                iconColor: const Color(0xFFEF4444),
+                iconBgColor: const Color(0xFFEF4444).withValues(alpha: isDark ? 0.16 : 0.10),
+                text: customer.address,
+                maxLines: 2,
+              ),
 
-            8.rhSizedBox(context),
+              8.rhSizedBox(context),
+            ],
 
             // Phone Row + Optional Direct Call Trigger
-            Row(
-              children: [
-                Expanded(
-                  child: _InfoRow(
-                    icon: Icons.phone_rounded,
-                    iconColor: const Color(0xFF16A34A),
-                    iconBgColor: const Color(0xFF16A34A).withValues(alpha: isDark ? 0.16 : 0.10),
-                    text: customer.phone,
-                    maxLines: 1,
-                  ),
-                ),
-                // if (onCall != null) ...[
-                //   8.rwSizedBox(context),
-                //   _ActionIconButton(
-                //     onTap: onCall!,
-                //     bgColor: const Color(0xFF16A34A).withValues(alpha: isDark ? 0.18 : 0.11),
-                //     child: Icon(
-                //       Icons.call_rounded,
-                //       size: 15.rh(context),
-                //       color: isDark ? const Color(0xFF4ADE80) : const Color(0xFF15803D),
-                //     ),
-                //   ),
-                // ],
-              ],
-            ),
+            if (customer.phone.isNotEmpty) ...[
+              _InfoRow(
+                icon: Icons.phone_rounded,
+                iconColor: const Color(0xFF16A34A),
+                iconBgColor: const Color(0xFF16A34A).withValues(alpha: isDark ? 0.16 : 0.10),
+                text: customer.countryCode.isNotEmpty ? '${customer.countryCode} ${customer.phone}' : customer.phone,
+                maxLines: 1,
+              ),
+            ],
           ],
         ),
       ),

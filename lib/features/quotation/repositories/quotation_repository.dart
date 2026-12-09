@@ -1,3 +1,221 @@
+import 'dart:developer';
+
+import 'package:dio/dio.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:voltaca/core/api/api_config.dart';
+import 'package:voltaca/core/app/all_import_files.dart';
+import 'package:voltaca/features/product/models/product.dart';
+import 'package:voltaca/features/quotation/models/cart/quotation.dart';
+import 'package:voltaca/features/quotation/models/enums/quotation_pdf_type.dart';
+import 'package:voltaca/features/quotation/models/enums/quotation_status.dart';
+
 class QuotationRepository {
-  // Add your repository methods here
+  Future<Map<String, dynamic>> getQuotations({required int limit, required String companyId, int? offset = 0, String search = ''}) async {
+    try {
+      final body = <String, dynamic>{'limit': apiCallLimit, 'offset': offset, if (search.isNotEmpty) 'search': search, 'company_id': companyId};
+
+      final response = await Api.instance.post(
+        url: Apis.getQuotation,
+        useAuthToken: true,
+        parameter: body,
+      );
+      if (response['error'] == true) {
+        throw ApiException(errorMessageKey: response['message']?.toString() ?? 'Error');
+      }
+      return {
+        'quotations': (response['data'] as List).map((e) => Quotation.fromJson(e as Map<String, dynamic>)).toList(),
+        'total': response['total'] as int,
+      };
+    } on ApiException catch (_) {
+      rethrow;
+    } catch (e) {
+      throw ApiException(errorMessageKey: e.toString());
+    }
+  }
+
+  Future<Map<String, dynamic>> createQuotation({required String quotationName, required int customerId, required List<Map<String, dynamic>> items, required String companyId}) async {
+    try {
+      final body = <String, dynamic>{
+        'name': quotationName,
+        'customer_id': customerId,
+        'company_id': companyId,
+        'items': items,
+      };
+      final response = await Api.instance.post(
+        url: Apis.addQuotation,
+        useAuthToken: true,
+        parameter: body,
+      );
+      if (response['error'] as bool) {
+        throw ApiException(errorMessageKey: response['message']?.toString() ?? 'Error');
+      }
+      return {'quotation': Quotation.fromJson(response['data'] as Map<String, dynamic>), 'message': response['message'] as String};
+    } on ApiException catch (_) {
+      rethrow;
+    } catch (e, st) {
+      log(e.toString(), stackTrace: st);
+      throw ApiException(errorMessageKey: e.toString());
+    }
+  }
+
+  Future<Map<String, dynamic>> deleteQuotationItem({
+    required int quotationId,
+    required int productId,
+  }) async {
+    try {
+      final body = <String, dynamic>{'quotation_id': quotationId, 'product_id': productId};
+      final response = await Api.instance.post(
+        url: Apis.deleteQuotationItem,
+        useAuthToken: true,
+        parameter: body,
+      );
+      if (response['error'] as bool) {
+        throw ApiException(errorMessageKey: response['message']?.toString() ?? 'Error');
+      }
+      return {'message': response['message'] as String};
+    } on ApiException catch (_) {
+      rethrow;
+    } catch (e, st) {
+      log(e.toString(), stackTrace: st);
+      throw ApiException(errorMessageKey: e.toString());
+    }
+  }
+
+  Future<List<Product>> getProductsByIds({
+    required int quotationId,
+  }) async {
+    try {
+      final body = <String, dynamic>{'quotation_id': quotationId};
+      final response = await Api.instance.post(
+        url: Apis.getQuotationProducts,
+        useAuthToken: true,
+        parameter: body,
+      );
+      if (response['error'] as bool) {
+        throw ApiException(errorMessageKey: response['message']?.toString() ?? 'Error');
+      }
+      return (response['data'] as List).map((e) {
+        final product = Product.fromJson(e as Map<String, dynamic>);
+        return product.copyWith(
+          isSyncWithServer: true,
+          quotationCartQty: product.quantity,
+          sellPrice: product.sellPrice,
+          discount: product.discount,
+        );
+      }).toList();
+    } on ApiException catch (_) {
+      rethrow;
+    } catch (e, st) {
+      log(e.toString(), stackTrace: st);
+      throw ApiException(errorMessageKey: e.toString());
+    }
+  }
+
+  Future<Map<String, dynamic>> updateQuotation({required int quotationId, required int productId, required num qty, required num discount, required num sellingPrice}) async {
+    final body = <String, dynamic>{'quotation_id': quotationId, 'product_id': productId, 'quantity': qty, 'discount_percentage': discount, 'selling_price': sellingPrice};
+    try {
+      final response = await Api.instance.post(
+        url: Apis.updateQuotation,
+        useAuthToken: true,
+        parameter: body,
+      );
+      if (response['error'] as bool) {
+        throw ApiException(errorMessageKey: response['message']?.toString() ?? 'Error');
+      }
+      return {'message': response['message'] as String, 'quotation': Quotation.fromJson(response['data'] as Map<String, dynamic>)};
+    } on ApiException catch (_) {
+      rethrow;
+    } catch (e, st) {
+      log(e.toString(), stackTrace: st);
+      throw ApiException(errorMessageKey: e.toString());
+    }
+  }
+
+  Future<Map<String, dynamic>> updateAddProductQuotation({required int quotationId, required int customerId, required List<Map<String, dynamic>> items}) async {
+    try {
+      final body = <String, dynamic>{
+        'quotation_id': quotationId,
+        'customer_id': customerId,
+        'items': items,
+      };
+      final response = await Api.instance.post(
+        url: Apis.updateAddProductQuotation,
+        useAuthToken: true,
+        parameter: body,
+      );
+      if (response['error'] as bool) {
+        throw ApiException(errorMessageKey: response['message']?.toString() ?? 'Error');
+      }
+      // final products = (response['data'] as List).map((e) {
+      //   final product = Product.fromJson(e as Map<String, dynamic>);
+      //   return product.copyWith(
+      //     isSyncWithServer: true,
+      //     quotationCartQty: product.quantity,
+      //     discount: product.discount,
+      //     sellPrice: product.sellPrice,
+      //   );
+      // }).toList();
+
+      return {
+        'quotation': Quotation.fromJson(response['data'] as Map<String, dynamic>),
+        'message': response['message']?.toString() ?? '',
+      };
+    } on ApiException catch (_) {
+      rethrow;
+    } catch (e, st) {
+      log(e.toString(), stackTrace: st);
+      throw ApiException(errorMessageKey: e.toString());
+    }
+  }
+
+  Future<Map<String, dynamic>> updateQuotationStatus({required int quotationId, required QuotationStatus status}) async {
+    final body = <String, dynamic>{'id': quotationId, 'quotation_status': status.key};
+    try {
+      final response = await Api.instance.post(
+        url: Apis.changeQuotationStatus,
+        useAuthToken: true,
+        parameter: body,
+      );
+      if (response['error'] as bool) {
+        throw ApiException(errorMessageKey: response['message']?.toString() ?? 'Error');
+      }
+      return {
+        'message': response['message'] as String,
+        'quotation': Quotation.fromJson(response['data'] as Map<String, dynamic>),
+      };
+    } on ApiException catch (_) {
+      rethrow;
+    } catch (e, st) {
+      log(e.toString(), stackTrace: st);
+      throw ApiException(errorMessageKey: e.toString());
+    }
+  }
+
+  Future<String> downloadQuotationPdf({
+    required int quotationId,
+    required QuotationPdfType type,
+    required CancelToken cancelToken,
+    required void Function(double percentage) onProgress,
+  }) async {
+    try {
+      final tempDir = await getTemporaryDirectory();
+      final savePath = '${tempDir.path}/quotation_${quotationId}_${type.key}.pdf';
+      final url = '${Apis.downloadQuotationPdf}?id=$quotationId&type=${type.key}';
+
+      await Api.instance.download(
+        url: url,
+        cancelToken: cancelToken,
+        savePath: savePath,
+        useAuthToken: true,
+        updateDownloadedPercentage: onProgress,
+      );
+
+      return savePath;
+    } on ApiException catch (_) {
+      rethrow;
+    } catch (e, st) {
+      log(e.toString(), stackTrace: st);
+      throw ApiException(errorMessageKey: e.toString());
+    }
+  }
 }

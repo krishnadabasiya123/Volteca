@@ -1,70 +1,131 @@
-import 'package:flutter/material.dart';
+import 'package:equatable/equatable.dart';
 
-/// Customer entity model with id, name, address, phone and styling attributes.
-class CustomerModel {
-  final String id;
-  final String name;
-  final String address;
-  final String phone;
-  final Color? avatarColor;
-  final bool isActive;
-
+class CustomerModel extends Equatable {
   const CustomerModel({
     required this.id,
+    required this.uuid,
+    required this.companyId,
     required this.name,
-    required this.address,
+    required this.countryCode,
     required this.phone,
-    this.avatarColor,
-    this.isActive = true,
+    required this.email,
+    required this.address,
+    required this.pincode,
+    required this.countryId,
+    required this.stateId,
+    required this.cityId,
   });
 
-  CustomerModel copyWith({
-    String? id,
-    String? name,
-    String? address,
-    String? phone,
-    Color? avatarColor,
-    bool? isActive,
-  }) {
-    return CustomerModel(
-      id: id ?? this.id,
-      name: name ?? this.name,
-      address: address ?? this.address,
-      phone: phone ?? this.phone,
-      avatarColor: avatarColor ?? this.avatarColor,
-      isActive: isActive ?? this.isActive,
+  factory CustomerModel.empty() {
+    return const CustomerModel(
+      id: 0,
+      uuid: '',
+      companyId: 0,
+      name: 'test test',
+      countryCode: '91',
+      phone: '123456789',
+      email: 'testtest@gmail.com',
+      address: 'testing pursoper add this',
+      pincode: '',
+      countryId: -1,
+      stateId: -1,
+      cityId: -1,
     );
   }
 
-  /// Dummy list of customers matching design
-  static List<CustomerModel> get dummyCustomers => [
-    const CustomerModel(
-      id: '1',
-      name: 'Kutch Engineering Works',
-      address: 'Plot 14, GIDC Estate, Mirzapar Road, Bhuj, Gujarat 370001',
-      phone: '+91 98251 22334',
-      avatarColor: Color(0xFFE0E7FF),
-    ),
-    const CustomerModel(
-      id: '2',
-      name: 'Reliance Infra Contractors',
-      address: 'Port Road, Mundra SEZ, Kutch, Gujarat 370421',
-      phone: '+91 98795 66778',
-      avatarColor: Color(0xFFD1FAE5),
-    ),
-    const CustomerModel(
-      id: '3',
-      name: 'Mehta Electricals & Automation',
-      address: '22, Relief Road, Near Lal Darwaja, Ahmedabad 380001',
-      phone: '+91 94262 11990',
-      avatarColor: Color(0xFFF3E8FF),
-    ),
-    const CustomerModel(
-      id: '4',
-      name: 'Saurashtra Buildcon Pvt. Ltd.',
-      address: 'Shop 8, Kalawad Road, Rajkot, Gujarat 360005',
-      phone: '+91 98242 77889',
-      avatarColor: Color(0xFFFFE4E6),
-    ),
+  factory CustomerModel.fromJson(Map<String, dynamic> json) {
+    return CustomerModel(
+      id: json['id'] as int? ?? 0,
+      uuid: json['uuid']?.toString() ?? '',
+      companyId: json['company_id'] as int? ?? 0,
+      name: json['name']?.toString() ?? '',
+      countryCode: json['country_code']?.toString() ?? '',
+      phone: json['phone']?.toString() ?? '',
+      email: json['email']?.toString() ?? '',
+      address: json['address']?.toString() ?? '',
+      pincode: json['pincode']?.toString() ?? '',
+      countryId: int.tryParse(json['country_id']?.toString() ?? '') ?? -1,
+      stateId: int.tryParse(json['state_id']?.toString() ?? '') ?? -1,
+      cityId: int.tryParse(json['city_id']?.toString() ?? '') ?? -1,
+    );
+  }
+
+  final int id;
+  final String uuid;
+  final int companyId;
+  final String name;
+  final String countryCode;
+  final String phone;
+  final String email;
+  final String address;
+  final String pincode;
+  final int countryId;
+  final int stateId;
+  final int cityId;
+
+  CustomerModel copyWith({
+    int? id,
+    String? uuid,
+    int? companyId,
+    String? name,
+    String? countryCode,
+    String? phone,
+    String? email,
+    String? address,
+    String? pincode,
+    int? countryId,
+    int? stateId,
+    int? cityId,
+  }) {
+    return CustomerModel(
+      id: id ?? this.id,
+      uuid: uuid ?? this.uuid,
+      companyId: companyId ?? this.companyId,
+      name: name ?? this.name,
+      countryCode: countryCode ?? this.countryCode,
+      phone: phone ?? this.phone,
+      email: email ?? this.email,
+      address: address ?? this.address,
+      pincode: pincode ?? this.pincode,
+      countryId: countryId ?? this.countryId,
+      stateId: stateId ?? this.stateId,
+      cityId: cityId ?? this.cityId,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'uuid': uuid,
+    'company_id': companyId,
+    'name': name,
+    'country_code': countryCode,
+    'phone': phone,
+    'email': email,
+    'address': address,
+    'pincode': pincode,
+    'country_id': countryId,
+    'state_id': stateId,
+    'city_id': cityId,
+  };
+
+  @override
+  String toString() {
+    return '$id, $uuid, $companyId, $name, $countryCode, $phone, $email, $address, $pincode, $countryId, $stateId, $cityId ';
+  }
+
+  @override
+  List<Object?> get props => [
+    id,
+    uuid,
+    companyId,
+    name,
+    countryCode,
+    phone,
+    email,
+    address,
+    pincode,
+    countryId,
+    stateId,
+    cityId,
   ];
 }

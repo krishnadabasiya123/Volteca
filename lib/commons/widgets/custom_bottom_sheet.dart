@@ -272,17 +272,13 @@ Future<T?> showCustomBottomSheet<T>({
               );
             }
 
-            if (isFixedAction) {
-              return PopScope(
-                canPop: !currentlyLoading,
-                child: AbsorbPointer(
-                  absorbing: currentlyLoading,
-                  child: Padding(
+            final sheetBody = isFixedAction
+                ? Padding(
                     padding: EdgeInsets.fromLTRB(
                       20.rw(innerContext),
                       12.rh(innerContext),
                       20.rw(innerContext),
-                      (20 + innerContext.bottomPadding).rh(innerContext),
+                      (20 + innerContext.bottomPadding).rh(innerContext) + innerContext.viewInsetsBottom,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -297,21 +293,8 @@ Future<T?> showCustomBottomSheet<T>({
                         ],
                       ],
                     ),
-                  ),
-                ),
-              );
-            }
-
-            return PopScope(
-              canPop: !currentlyLoading,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onVerticalDragStart: currentlyLoading ? (_) {} : null,
-                onVerticalDragUpdate: currentlyLoading ? (_) {} : null,
-                onVerticalDragEnd: currentlyLoading ? (_) {} : null,
-                child: AbsorbPointer(
-                  absorbing: currentlyLoading,
-                  child: Padding(
+                  )
+                : Padding(
                     padding: EdgeInsets.only(
                       bottom: innerContext.viewInsetsBottom,
                     ),
@@ -340,7 +323,18 @@ Future<T?> showCustomBottomSheet<T>({
                         ),
                       ),
                     ),
-                  ),
+                  );
+
+            return PopScope(
+              canPop: !currentlyLoading,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onVerticalDragStart: currentlyLoading ? (_) {} : null,
+                onVerticalDragUpdate: currentlyLoading ? (_) {} : null,
+                onVerticalDragEnd: currentlyLoading ? (_) {} : null,
+                child: AbsorbPointer(
+                  absorbing: currentlyLoading,
+                  child: sheetBody,
                 ),
               ),
             );

@@ -1,7 +1,10 @@
+import 'dart:convert';
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
+import 'package:voltaca/features/order/models/Cart/order_cart.dart';
+import 'package:voltaca/features/quotation/models/cart/quotation_cart.dart';
 
 class HiveUtils {
   HiveUtils._();
@@ -11,6 +14,8 @@ class HiveUtils {
   late final Box<dynamic> _languageBox;
   late final Box<dynamic> _settingsBox;
   late final Box<dynamic> _authBox;
+  late final Box<dynamic> _quotationCartBox;
+  late final Box<dynamic> _orderCartBox;
 
   bool _initialised = false;
 
@@ -25,12 +30,16 @@ class HiveUtils {
       Hive.openBox<dynamic>(HiveKeys.languageBox),
       Hive.openBox<dynamic>(HiveKeys.settingsBox),
       Hive.openBox<dynamic>(HiveKeys.authBox),
+      Hive.openBox<dynamic>(HiveKeys.quotationCartBox),
+      Hive.openBox<dynamic>(HiveKeys.orderCartBox),
     ]);
 
     _themeBox = boxes[0];
     _languageBox = boxes[1];
     _settingsBox = boxes[2];
     _authBox = boxes[3];
+    _quotationCartBox = boxes[4];
+    _orderCartBox = boxes[5];
 
     _initialised = true;
     log('HiveUtils: all boxes opened and cached.');
@@ -126,6 +135,90 @@ class HiveUtils {
     final dynamic data = _authBox.get(HiveKeys.userDetails);
     if (data is Map) return Map<String, dynamic>.from(data);
     return <String, dynamic>{};
+  }
+
+  // Quotation cart
+
+  Future<void> setQuotationCart({
+    required int customerId,
+    required List<QuotationCartProduct> products,
+  }) async {
+    final key = customerId.toString();
+    if (products.isEmpty) {
+      await _quotationCartBox.delete(key);
+      return;
+    }
+    final customer = QuotationCartCustomer(customerId: customerId, products: products);
+    await _quotationCartBox.put(key, jsonEncode(customer.toJson()));
+  }
+
+  /// Ek customer nu quotation cart (na hoy to null).
+  QuotationCartCustomer? getQuotationCart({required int customerId}) {
+    final raw = _quotationCartBox.get(customerId.toString());
+    if (raw is! String) return null;
+    return QuotationCartCustomer.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+  }
+
+  /// Badha customers na quotation carts.
+  List<QuotationCartCustomer> getAllQuotationCarts() {
+    return _quotationCartBox.values.whereType<String>().map((s) => QuotationCartCustomer.fromJson(jsonDecode(s) as Map<String, dynamic>)).toList();
+  }
+
+  /// Ek customer na cart mathi badhi products remove karva.
+  Future<void> clearQuotationCart({required int customerId}) => _quotationCartBox.delete(customerId.toString());
+
+  /// Ek customer na cart mathi ek specific product remove karva.
+  Future<void> removeProductFromQuotationCart({
+    required int customerId,
+    required int productId,
+  }) async {
+    final cart = getQuotationCart(customerId: customerId);
+    if (cart == null) return;
+
+    final updatedProducts = cart.products.where((p) => p.productId != productId).toList();
+    await setQuotationCart(customerId: customerId, products: updatedProducts);
+  }
+
+  // Order cart
+
+  Future<void> setOrderCart({
+    required int customerId,
+    required List<OrderCartProduct> products,
+  }) async {
+    final key = customerId.toString();
+    if (products.isEmpty) {
+      await _orderCartBox.delete(key);
+      return;
+    }
+    final customer = OrderCartCustomer(customerId: customerId, products: products);
+    await _orderCartBox.put(key, jsonEncode(customer.toJson()));
+  }
+
+  /// Ek customer nu order cart (na hoy to null).
+  OrderCartCustomer? getOrderCart({required int customerId}) {
+    final raw = _orderCartBox.get(customerId.toString());
+    if (raw is! String) return null;
+    return OrderCartCustomer.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+  }
+
+  /// Badha customers na order carts.
+  List<OrderCartCustomer> getAllOrdrerCarts() {
+    return _orderCartBox.values.whereType<String>().map((s) => OrderCartCustomer.fromJson(jsonDecode(s) as Map<String, dynamic>)).toList();
+  }
+
+  /// Ek customer na cart mathi badhi products remove karva.
+  Future<void> clearOrderCart({required int customerId}) => _orderCartBox.delete(customerId.toString());
+
+  /// Ek customer na cart mathi ek specific product remove karva.
+  Future<void> removeProductFromOrderCart({
+    required int customerId,
+    required int productId,
+  }) async {
+    final cart = getOrderCart(customerId: customerId);
+    if (cart == null) return;
+
+    final updatedProducts = cart.products.where((p) => p.productId != productId).toList();
+    await setOrderCart(customerId: customerId, products: updatedProducts);
   }
 
   Future<void> clearAuth() => Future.wait([

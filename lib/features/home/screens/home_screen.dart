@@ -10,7 +10,6 @@ import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
 import 'package:voltaca/features/company/models/company.dart';
 import 'package:voltaca/features/home/widgets/active_workspace_card.dart';
-import 'package:voltaca/features/home/widgets/select_company_bottom_sheet.dart';
 import 'package:voltaca/features/home/widgets/setup_menu_card.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 
@@ -29,7 +28,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  CompanyModel _selectedCompany = CompanyModel.dummyCompanies.first;
+  final CompanyModel _selectedCompany = CompanyModel.dummyCompanies.first;
   String username = 'Test User';
 
   @override
@@ -67,54 +66,54 @@ class _HomeScreenState extends State<HomeScreen> {
                         maxLines: 1,
                       ),
                       6.rhSizedBox(context),
-                      GestureDetector(
-                        onTap: () async {
-                          final result = await showCompanyBottomSheet(
-                            context,
-                            selectedCompany: _selectedCompany,
-                          );
-                          if (result != null && mounted) {
-                            setState(() {
-                              _selectedCompany = result;
-                            });
-                          }
-                        },
-                        behavior: HitTestBehavior.opaque,
-                        child: Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 12.rw(context),
-                            vertical: 6.rh(context),
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.26),
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              ConstrainedBox(
-                                constraints: BoxConstraints(maxWidth: 180.rw(context)),
-                                child: CustomText(
-                                  _selectedCompany.name,
-                                  fontSize: 12.rf(context),
-                                  fontWeight: FontWeight.w500,
-                                  maxLines: 1,
-                                  color: Colors.white,
-                                ),
-                              ),
-                              4.rwSizedBox(context),
-                              Icon(
-                                Icons.keyboard_arrow_down_rounded,
-                                size: 20.rh(context),
-                                color: Colors.white,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
+                      // GestureDetector(
+                      //   onTap: () async {
+                      //     final result = await showCompanyBottomSheet(
+                      //       context,
+                      //       selectedCompany: _selectedCompany,
+                      //     );
+                      //     if (result != null && mounted) {
+                      //       setState(() {
+                      //         _selectedCompany = result;
+                      //       });
+                      //     }
+                      //   },
+                      //   behavior: HitTestBehavior.opaque,
+                      //   child: Container(
+                      //     padding: EdgeInsets.symmetric(
+                      //       horizontal: 12.rw(context),
+                      //       vertical: 6.rh(context),
+                      //     ),
+                      //     decoration: BoxDecoration(
+                      //       color: Colors.white.withValues(alpha: 0.15),
+                      //       borderRadius: BorderRadius.circular(12),
+                      //       border: Border.all(
+                      //         color: Colors.white.withValues(alpha: 0.26),
+                      //       ),
+                      //     ),
+                      //     child: Row(
+                      //       mainAxisSize: MainAxisSize.min,
+                      //       children: [
+                      //         ConstrainedBox(
+                      //           constraints: BoxConstraints(maxWidth: 180.rw(context)),
+                      //           child: CustomText(
+                      //             _selectedCompany.name,
+                      //             fontSize: 12.rf(context),
+                      //             fontWeight: FontWeight.w500,
+                      //             maxLines: 1,
+                      //             color: Colors.white,
+                      //           ),
+                      //         ),
+                      //         4.rwSizedBox(context),
+                      //         Icon(
+                      //           Icons.keyboard_arrow_down_rounded,
+                      //           size: 20.rh(context),
+                      //           color: Colors.white,
+                      //         ),
+                      //       ],
+                      //     ),
+                      //   ),
+                      // ),
                     ],
                   ),
                 );
