@@ -360,7 +360,7 @@ class _EditOrderItemSheetBodyState extends State<_EditOrderItemSheetBody> {
   void initState() {
     super.initState();
     _qtyController.text = widget.item.qty.toInt().toString();
-    _priceController.text = widget.item.price.toInt().toString();
+    _priceController.text = widget.item.mainPrice.toInt().toString();
   }
 
   @override

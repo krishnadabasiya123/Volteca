@@ -75,7 +75,7 @@ class OrderItemCard extends StatelessWidget {
                     ),
                     3.rhSizedBox(context),
                     CustomText(
-                      '•  $currencySymbol${item.price.formatAmount()} / ${item.unit}',
+                      '•  $currencySymbol${item.effectivePrice.formatAmount()} / ${item.unit}',
                       fontSize: 11.5.rf(context),
                       fontWeight: FontWeight.w500,
                       color: context.textSecondary.withValues(alpha: 0.8),
@@ -110,7 +110,7 @@ class OrderItemCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               CustomText(
-                '${item.qty.formatAmount()} ${item.unit} × $currencySymbol${item.price.formatAmount()}',
+                '${item.qty.formatAmount()} ${item.unit} × $currencySymbol${item.effectivePrice.formatAmount()}',
                 fontSize: 12.5.rf(context),
                 fontWeight: FontWeight.w500,
                 color: context.textSecondary,

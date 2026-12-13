@@ -531,7 +531,7 @@ class _OrderQtySheetState extends State<_OrderQtySheet> {
                         8.rwSizedBox(context),
                         Flexible(
                           child: CustomText(
-                            'Same as original ($currencySymbol${product.actualProductPrice.formatAmount()})',
+                            '${AppLabels.sameAsActualPrice.tr} ($currencySymbol${product.actualProductPrice.formatAmount()})',
                             fontSize: 12.5.rf(context),
                             fontWeight: FontWeight.w500,
                             color: context.textSecondary,

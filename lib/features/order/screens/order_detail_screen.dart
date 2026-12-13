@@ -13,17 +13,31 @@ import 'package:voltaca/features/order/cubits/order_detail_cubit.dart';
 import 'package:voltaca/features/order/models/order.dart';
 import 'package:voltaca/features/order/widgets/order_delivery_sheet.dart';
 import 'package:voltaca/features/order/widgets/order_item_card.dart';
+import 'package:voltaca/features/order/widgets/order_item_edit_sheet.dart';
 import 'package:voltaca/features/product/widgets/order_remove_dialogue.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 import 'package:voltaca/utils/ui_utils.dart';
 
-class OrderDetailScreen extends StatelessWidget {
+class OrderDetailScreen extends StatefulWidget {
   const OrderDetailScreen({super.key, this.order});
 
   final OrderModel? order;
 
+  @override
+  State<OrderDetailScreen> createState() => _OrderDetailScreenState();
+}
+
+class _OrderDetailScreenState extends State<OrderDetailScreen> {
+  late final OrderModel _resolvedOrder;
+
+  @override
+  void initState() {
+    super.initState();
+    _resolvedOrder = _resolveOrder();
+  }
+
   OrderModel _resolveOrder() {
-    if (order != null) return order!;
+    if (widget.order != null) return widget.order!;
     final args = Get.arguments;
     if (args is OrderModel) return args;
     if (args is Map && args['order'] is OrderModel) {
@@ -34,10 +48,9 @@ class OrderDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final resolvedOrder = _resolveOrder();
     return BlocProvider<OrderDetailCubit>(
-      create: (_) => OrderDetailCubit(order: resolvedOrder),
-      child: _OrderDetailView(initialOrder: resolvedOrder),
+      create: (_) => OrderDetailCubit(order: _resolvedOrder),
+      child: _OrderDetailView(initialOrder: _resolvedOrder),
     );
   }
 }
@@ -89,12 +102,42 @@ class _OrderDetailView extends StatelessWidget {
                     _buildCustomerInfoCard(context, state, isDark),
                     10.rhSizedBox(context),
 
-                    // 2. Items Header
-                    CustomText(
-                      '${AppLabels.orderItems.tr} (${state.items.length})',
-                      fontSize: 15.rf(context),
-                      fontWeight: FontWeight.w500,
-                      color: context.textPrimary,
+                    // 2. Items Header + Add Product Option
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        CustomText(
+                          '${AppLabels.orderItems.tr} (${state.items.length})',
+                          fontSize: 15.rf(context),
+                          fontWeight: FontWeight.w500,
+                          color: context.textPrimary,
+                        ),
+                        if (currentOrder.isEditOrder)
+                          GestureDetector(
+                            onTap: HapticFeedback.lightImpact,
+                            behavior: HitTestBehavior.opaque,
+                            child: Container(
+                              padding: EdgeInsets.symmetric(horizontal: 10.rw(context), vertical: 5.rh(context)),
+                              decoration: BoxDecoration(
+                                color: context.primary.withValues(alpha: isDark ? 0.20 : 0.10),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.add_rounded, size: 15.rh(context), color: context.primary),
+                                  4.rwSizedBox(context),
+                                  CustomText(
+                                    AppLabels.addProduct.tr,
+                                    fontSize: 12.rf(context),
+                                    fontWeight: FontWeight.w600,
+                                    color: context.primary,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                     10.rhSizedBox(context),
 
@@ -146,7 +189,13 @@ class _OrderDetailView extends StatelessWidget {
                                   }
                                 : null,
                             onDeliver: () => _handleDeliver(context, index, item),
-                            onEdit: currentOrder.isEditOrder ? () {} : null,
+                            onEdit: currentOrder.isEditOrder
+                                ? () => showOrderItemEditSheet(
+                                    context,
+                                    orderId: currentOrder.id,
+                                    item: item,
+                                  )
+                                : null,
                           );
                         },
                       ),

@@ -1,4 +1,4 @@
-import 'package:equatable/equatable.dart';
+import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/features/customer/models/customer_model.dart';
 import 'package:voltaca/features/order/models/enums/order_status.dart';
 import 'package:voltaca/features/product/models/product.dart';
@@ -135,8 +135,6 @@ class OrderModel extends Equatable {
     if (dt == null) return '';
     return '${dt.day.toString().padLeft(2, '0')} ${_months[dt.month - 1]} ${dt.year}';
   }
-
- 
 
   String get itemsPreviewText {
     return items.map((e) => e.productName.trim()).where((name) => name.isNotEmpty).join(', ');
@@ -307,9 +305,11 @@ class OrderItemModel extends Equatable {
     required this.deliveredQty,
     required this.pendingQty,
     required this.returnedQty,
-    required this.price,
+    required this.mainPrice,
+    required this.sellingPrice,
     required this.netAmount,
     required this.status,
+    required this.discountPercentage,
   });
 
   factory OrderItemModel.empty() {
@@ -329,9 +329,11 @@ class OrderItemModel extends Equatable {
       deliveredQty: 0,
       pendingQty: 0,
       returnedQty: 0,
-      price: 0,
+      mainPrice: 0,
+      sellingPrice: 0,
       netAmount: 0,
       status: '',
+      discountPercentage: 0,
     );
   }
 
@@ -352,9 +354,11 @@ class OrderItemModel extends Equatable {
       deliveredQty: json['delivered_qty'] as num? ?? 0,
       pendingQty: json['pending_qty'] as num? ?? 0,
       returnedQty: json['returned_qty'] as num? ?? 0,
-      price: json['price'] as num? ?? 0,
+      mainPrice: json['actual_price'] as num? ?? 0,
+      sellingPrice: json['selling_price'] as num? ?? 0,
       netAmount: json['net_amount'] as num? ?? 0,
       status: json['status']?.toString() ?? '',
+      discountPercentage: json['discount_percentage'] as num? ?? 0,
     );
   }
 
@@ -373,7 +377,9 @@ class OrderItemModel extends Equatable {
   final num deliveredQty;
   final num pendingQty;
   final num returnedQty;
-  final num price;
+  final num mainPrice;
+  final num sellingPrice;
+  final num discountPercentage;
   final String status;
   final num netAmount;
 
@@ -395,9 +401,11 @@ class OrderItemModel extends Equatable {
     num? deliveredQty,
     num? pendingQty,
     num? returnedQty,
-    num? price,
+    num? mainPrice,
+    num? sellingPrice,
     num? netAmount,
     String? status,
+    num? discountPercentage,
   }) {
     return OrderItemModel(
       id: id ?? this.id,
@@ -415,9 +423,11 @@ class OrderItemModel extends Equatable {
       deliveredQty: deliveredQty ?? this.deliveredQty,
       pendingQty: pendingQty ?? this.pendingQty,
       returnedQty: returnedQty ?? this.returnedQty,
-      price: price ?? this.price,
+      mainPrice: mainPrice ?? this.mainPrice,
+      sellingPrice: sellingPrice ?? this.sellingPrice,
       netAmount: netAmount ?? this.netAmount,
       status: status ?? this.status,
+      discountPercentage: discountPercentage ?? this.discountPercentage,
     );
   }
 
@@ -437,14 +447,16 @@ class OrderItemModel extends Equatable {
     'delivered_qty': deliveredQty,
     'pending_qty': pendingQty,
     'returned_qty': returnedQty,
-    'price': price,
+    'mainprice': mainPrice,
+    'sellingprice': sellingPrice,
     'netAmount': netAmount,
     'status': status,
+    'discount_percentage': discountPercentage,
   };
 
   @override
   String toString() {
-    return '$id, $uuid, $employeeOrderId, $productId, $productName, $product, $productStockId, $unitId, $unit, $baseUnit, $conversionRate, $qty, $deliveredQty, $pendingQty, $returnedQty, $price, $netAmount, $status';
+    return '$id, $uuid, $employeeOrderId, $productId, $productName, $product, $productStockId, $unitId, $unit, $baseUnit, $conversionRate, $qty, $deliveredQty, $pendingQty, $returnedQty, $mainPrice, $sellingPrice, $netAmount, $status , $discountPercentage';
   }
 
   @override
@@ -464,8 +476,20 @@ class OrderItemModel extends Equatable {
     deliveredQty,
     pendingQty,
     returnedQty,
-    price,
+    mainPrice,
+    sellingPrice,
     netAmount,
     status,
+    discountPercentage,
   ];
+
+  num get finalPrice => sellingPrice - (sellingPrice * discountPercentage / 100);
+
+  num get effectivePrice => finalPrice;
+
+  num get orderLineTotal => finalPrice * qty;
+
+  String get formattedEffectivePrice => '₹${effectivePrice.formatAmount()}';
+
+  String get formattedOrderLineTotal => '₹${orderLineTotal.formatAmount()}';
 }

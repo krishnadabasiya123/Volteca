@@ -359,4 +359,5 @@ class AppLabels {
   static const String clearCart = 'clearCartLbl';
   static const String quotationCartDesc = 'quotationCartDescLbl';
   static const String orderCartDesc = 'orderCartDescLbl';
+  static const String discountMustBeBetween = 'discountMustBeBetweenLbl';
 }

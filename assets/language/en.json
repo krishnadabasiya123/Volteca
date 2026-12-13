@@ -299,5 +299,6 @@
   "alreadyAddedLbl": "Already Added",
   "clearCartLbl": "Clear Cart",
   "quotationCartDescLbl": "Clearing this quotation cart will remove all items from the cart. Are you sure?",
-  "orderCartDescLbl": "Clearing this order cart will remove all items from the cart. Are you sure?"
+  "orderCartDescLbl": "Clearing this order cart will remove all items from the cart. Are you sure?",
+  "discountMustBeBetweenLbl": "Discount must be between 0 and 100"
 }
