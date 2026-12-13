@@ -5,4 +5,6 @@ String databaseUrl = '$baseUrl/api';
 
 const appName = 'Voltaca-Tally';
 
-const apiCallLimit = 3;
+const apiCallLimit = 6;
+
+const String currencySymbol = '₹';

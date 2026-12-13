@@ -358,7 +358,7 @@ class _NextButton extends StatelessWidget {
                               CustomText(
                                 AppLabels.getStarted.tr,
                                 fontSize: 16,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w500,
                                 color: Colors.white,
                                 maxLines: 1,
                               ),
@@ -764,7 +764,7 @@ class _OrdersScene extends StatelessWidget {
                         color: context.textSecondary,
                       ),
                       const Spacer(),
-                      CustomText('27 pcs', fontSize: 10.5, fontWeight: FontWeight.w700, color: context.textPrimary),
+                      CustomText('27 pcs', fontSize: 10.5, fontWeight: FontWeight.w500, color: context.textPrimary),
                     ],
                   ),
                 ),
@@ -839,7 +839,7 @@ class _OrdersScene extends StatelessWidget {
                   CustomText(
                     truck >= 1 ? 'Delivered to shop' : (stage == 3 ? 'On the way' : 'Waiting to dispatch'),
                     fontSize: 11,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                     color: truck >= 1 ? context.success : context.textPrimary,
                   ),
                   8.rhSizedBox(context),
@@ -1006,7 +1006,7 @@ class _StatusTracker extends StatelessWidget {
               CustomText(
                 _labels[i],
                 fontSize: 9,
-                fontWeight: progress >= i ? FontWeight.w700 : FontWeight.w500,
+                fontWeight: progress >= i ? FontWeight.w500 : FontWeight.w500,
                 color: progress >= i ? context.textPrimary : context.textSecondary,
               ),
           ],
@@ -1055,7 +1055,7 @@ class _QuoteScene extends StatelessWidget {
             CustomText(
               amt,
               fontSize: 10.5,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
               color: context.textPrimary,
             ),
           ],
@@ -1269,7 +1269,7 @@ class _QuoteScene extends StatelessWidget {
                   CustomText(
                     read > 0.5 ? 'Seen by customer' : 'Sent to customer',
                     fontSize: 11,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                     color: context.textPrimary,
                   ),
                   5.rwSizedBox(context),
@@ -1309,7 +1309,7 @@ class _QuoteScene extends StatelessWidget {
                       const CustomText(
                         'Convert to order',
                         fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                         color: Colors.white,
                       ),
                       6.rwSizedBox(context),

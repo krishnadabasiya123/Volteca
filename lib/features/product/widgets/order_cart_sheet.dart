@@ -9,13 +9,14 @@ import 'package:voltaca/commons/widgets/custom_text_widget.dart';
 import 'package:voltaca/commons/widgets/custom_textformfiled_widget.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
+import 'package:voltaca/features/order/cubits/cart/remove_order_item_cart_cubit.dart';
 import 'package:voltaca/features/order/cubits/cart/set_order_cart_cubit.dart';
+import 'package:voltaca/features/order/cubits/get_order_cubit.dart';
+import 'package:voltaca/features/order/cubits/update_order_item_cubit.dart';
 import 'package:voltaca/features/order/models/Cart/order_cart.dart';
-import 'package:voltaca/features/order/models/order_detail_item.dart';
 import 'package:voltaca/features/product/models/product.dart';
+import 'package:voltaca/features/product/widgets/order_remove_dialogue.dart';
 import 'package:voltaca/features/product/widgets/qty_step_button.dart';
-import 'package:voltaca/features/quotation/cubits/Cart/remove_quotation_cart_cubit.dart';
-import 'package:voltaca/features/quotation/cubits/Cart/set_quotation_cart_cubit.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 
 /// Opens a reusable bottom sheet displaying [product]'s name, price,
@@ -43,13 +44,13 @@ Future<int?> showOrderQtySheet(
     showCloseButton: false,
     loadingListenable: isLoadingNotifier,
     builder: (ctx, _) => MultiBlocProvider(
-      providers: const [
-        // BlocProvider<RemoveQuotationCartCubit>(
-        //   create: (_) => RemoveQuotationCartCubit(),
-        // ),
-        // BlocProvider<UpdateQuotationCubit>(
-        //   create: (_) => UpdateQuotationCubit(),
-        // ),
+      providers: [
+        BlocProvider<RemoveOrderCartCubit>(
+          create: (_) => RemoveOrderCartCubit(),
+        ),
+        BlocProvider<UpdateOrderItemCubit>(
+          create: (_) => UpdateOrderItemCubit(),
+        ),
       ],
       child: _OrderQtySheet(
         product: product,
@@ -67,6 +68,28 @@ Future<int?> showOrderQtySheet(
       ),
     ),
   ).whenComplete(isLoadingNotifier.dispose);
+
+  // return showCustomBottomSheet<int>(
+  //   context: context,
+  //   title: initialQty > 0 ? AppLabels.updateQuantity.tr : AppLabels.addQuantity.tr,
+  //   maxHeightRatio: 0.85,
+  //   showCloseButton: false,
+  //   loadingListenable: isLoadingNotifier,
+  //   builder: (ctx, _) => _OrderQtySheet(
+  //     product: product,
+  //     initialQty: initialQty,
+  //     actionText: actionText,
+  //     actionOnSuccess: actionOnSuccess,
+  //     actionOnRemove: actionOnRemove,
+  //     customerId: customerId,
+  //     orderId: orderId,
+  //     onLoadingChanged: (loading) {
+  //       if (isLoadingNotifier.value != loading) {
+  //         isLoadingNotifier.value = loading;
+  //       }
+  //     },
+  //   ),
+  // ).whenComplete(isLoadingNotifier.dispose);
 }
 
 class _OrderQtySheet extends StatefulWidget {
@@ -179,10 +202,10 @@ class _OrderQtySheetState extends State<_OrderQtySheet> {
   }
 
   void _syncLoading(BuildContext ctx) {
-    final anyLoading = ctx.read<SetQuotationCartCubit>().state is SetOrderCartLoading;
-    //  ||
-    // ctx.read<RemoveQuotationCartCubit>().state is RemoveQuotationCartLoading ||
-    // ctx.read<UpdateQuotationCubit>().state is UpdateQuotationLoading;
+    final anyLoading =
+        ctx.read<SetOrderCartCubit>().state is SetOrderCartLoading ||
+        ctx.read<RemoveOrderCartCubit>().state is RemoveOrderCartLoading ||
+        ctx.read<UpdateOrderItemCubit>().state is UpdateOrderItemLoading;
     widget.onLoadingChanged(anyLoading);
   }
 
@@ -194,13 +217,13 @@ class _OrderQtySheetState extends State<_OrderQtySheet> {
     final discount = _discount.value;
 
     if (widget.product.isSyncWithServer) {
-      // context.read<UpdateQuotationCubit>().updateQuotation(
-      //   quotationId: widget.quotationId ?? 0,
-      //   productId: widget.product.id,
-      //   quantity: qty.toInt(),
-      //   discount: discount,
-      //   sellingPrice: sellingPrice,
-      // );
+      context.read<UpdateOrderItemCubit>().updateOrderItem(
+        orderId: widget.orderId ?? 0,
+        productId: widget.product.id,
+        quantity: qty.toInt(),
+        discount: discount,
+        sellingPrice: sellingPrice,
+      );
     } else {
       context.read<SetOrderCartCubit>().addOrderCartItem(
         OrderCartProduct(
@@ -222,34 +245,33 @@ class _OrderQtySheetState extends State<_OrderQtySheet> {
     final isSetLoading = context.select<SetOrderCartCubit, bool>(
       (c) => c.state is SetOrderCartLoading,
     );
-    // final isRemoveLoading = context.select<RemoveQuotationCartCubit, bool>(
-    //   (c) => c.state is RemoveQuotationCartLoading,
-    // );
-    // final isUpdateLoading = context.select<UpdateQuotationCubit, bool>(
-    //   (c) => c.state is UpdateQuotationLoading,
-    // );
-    final isLoading = isSetLoading;
-    // || isUpdateLoading;
-    final isAnyLoading = isLoading;
-    //|| isRemoveLoading;
+    final isRemoveLoading = context.select<RemoveOrderCartCubit, bool>(
+      (c) => c.state is RemoveOrderCartLoading,
+    );
+    final isUpdateLoading = context.select<UpdateOrderItemCubit, bool>(
+      (c) => c.state is UpdateOrderItemLoading,
+    );
+    final isLoading = isSetLoading || isUpdateLoading;
+    final isAnyLoading = isLoading || isRemoveLoading;
 
     return MultiBlocListener(
       listeners: [
-        // BlocListener<RemoveQuotationCartCubit, RemoveQuotationCartState>(
-        //   listener: (ctx, state) {
-        //     _syncLoading(ctx);
-        //     if (state is RemoveQuotationCartSuccess) {
-        //       widget.actionOnRemove(widget.product.id);
-        //       Get.back<void>();
-        //     } else if (state is RemoveQuotationCartFailure) {
-        //       ctx.showSnack(
-        //         state.exception.errorMessageKey.tr,
-        //         type: AppSnackType.error,
-        //       );
-        //       Get.back<void>();
-        //     }
-        //   },
-        // ),
+        BlocListener<RemoveOrderCartCubit, RemoveOrderCartState>(
+          listener: (ctx, state) {
+            _syncLoading(ctx);
+            if (state is RemoveOrderCartSuccess) {
+              ctx.showSnack(AppLabels.itemRemovedSuccessfully.tr, type: AppSnackType.success);
+              widget.actionOnRemove(widget.product.id);
+              Get.back<void>();
+            } else if (state is RemoveOrderCartFailure) {
+              ctx.showSnack(
+                state.exception.errorMessageKey.tr,
+                type: AppSnackType.error,
+              );
+              Get.back<void>();
+            }
+          },
+        ),
         BlocListener<SetOrderCartCubit, SetOrderCartState>(
           listener: (ctx, state) {
             _syncLoading(ctx);
@@ -265,31 +287,31 @@ class _OrderQtySheetState extends State<_OrderQtySheet> {
             }
           },
         ),
-        // BlocListener<UpdateQuotationCubit, UpdateQuotationState>(
-        //   listener: (ctx, state) {
-        //     _syncLoading(ctx);
-        //     if (state is UpdateQuotationSucess) {
-        //       widget.actionOnSuccess(
-        //         QuotationCartProduct(
-        //           productId: widget.product.id,
-        //           qty: _qty.value,
-        //           sellPrice: _sellingPrice.value,
-        //           discount: _discount.value,
-        //         ),
-        //       );
-        //       context.read<GetQuotationCubit>().replaceQuotation(quotation: state.quotation);
+        BlocListener<UpdateOrderItemCubit, UpdateOrderItemState>(
+          listener: (ctx, state) {
+            _syncLoading(ctx);
+            if (state is UpdateOrderItemSucess) {
+              widget.actionOnSuccess(
+                OrderCartProduct(
+                  productId: widget.product.id,
+                  qty: _qty.value,
+                  sellPrice: _sellingPrice.value,
+                  discount: _discount.value,
+                ),
+              );
+              context.read<GetOrderCubit>().replaceOrder(order: state.order);
 
-        //       ctx.showSnack(state.message, type: AppSnackType.success);
-        //       Get.back<void>();
-        //     } else if (state is UpdateQuotationFailure) {
-        //       ctx.showSnack(
-        //         state.error.errorMessageKey.tr,
-        //         type: AppSnackType.error,
-        //       );
-        //       Get.back<void>();
-        //     }
-        //   },
-        // ),
+              ctx.showSnack(state.message, type: AppSnackType.success);
+              Get.back<void>();
+            } else if (state is UpdateOrderItemFailure) {
+              ctx.showSnack(
+                state.error.errorMessageKey.tr,
+                type: AppSnackType.error,
+              );
+              Get.back<void>();
+            }
+          },
+        ),
       ],
       child: PopScope(
         canPop: !isAnyLoading,
@@ -338,7 +360,7 @@ class _OrderQtySheetState extends State<_OrderQtySheet> {
                           ),
                           3.rhSizedBox(context),
                           CustomText(
-                            OrderItemModel.formatAmount(product.actualProductPrice),
+                            '$currencySymbol${product.actualProductPrice.formatAmount()}',
                             fontSize: 12.rf(context),
                             fontWeight: FontWeight.w500,
                             color: context.textSecondary,
@@ -381,7 +403,7 @@ class _OrderQtySheetState extends State<_OrderQtySheet> {
                       height: 46,
                       borderRadius: 12,
                       fontSize: 16.rf(context),
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                       onChanged: _onQtyChanged,
                     ),
                   ),
@@ -509,7 +531,7 @@ class _OrderQtySheetState extends State<_OrderQtySheet> {
                         8.rwSizedBox(context),
                         Flexible(
                           child: CustomText(
-                            'Same as original (${OrderItemModel.formatAmount(product.actualProductPrice)})',
+                            'Same as original ($currencySymbol${product.actualProductPrice.formatAmount()})',
                             fontSize: 12.5.rf(context),
                             fontWeight: FontWeight.w500,
                             color: context.textSecondary,
@@ -530,12 +552,12 @@ class _OrderQtySheetState extends State<_OrderQtySheet> {
                   final sellingPrice = _sellingPrice.value > 0 ? _sellingPrice.value : 0;
                   final discount = _discount.value.clamp(0, 100);
                   final previewProduct = product.copyWith(
-                    quotationCartQty: qty,
+                    orderCartQty: qty,
                     sellPrice: sellingPrice,
                     discount: discount,
                   );
                   final finalUnitPrice = previewProduct.finalPrice;
-                  final lineTotal = previewProduct.quotationLineTotal;
+                  final lineTotal = previewProduct.orderLineTotal;
                   return Container(
                     padding: EdgeInsets.symmetric(
                       horizontal: 14.rw(context),
@@ -560,7 +582,7 @@ class _OrderQtySheetState extends State<_OrderQtySheet> {
                         CustomText(
                           lineTotal.toStringAsFixed(2),
                           fontSize: 15.5.rf(context),
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           color: context.primary,
                         ),
                       ],
@@ -576,7 +598,7 @@ class _OrderQtySheetState extends State<_OrderQtySheet> {
                   if (widget.initialQty > 0) ...[
                     Expanded(
                       child: CustomButton.outline(
-                        // isLoading: isRemoveLoading,
+                        isLoading: isRemoveLoading,
                         text: AppLabels.remove.tr,
                         height: 46,
                         stretch: true,
@@ -593,19 +615,19 @@ class _OrderQtySheetState extends State<_OrderQtySheet> {
                             ? null
                             : () async {
                                 if (product.isSyncWithServer) {
-                                  // final confirmed = await showQuotationCartRemoveDialogue(
-                                  //   context,
-                                  //   customerId: widget.customerId,
-                                  //   productId: widget.product.id,
-                                  //   isSyncWithServer: true,
-                                  //   quotationId: widget.quotationId,
-                                  // );
-                                  // if (confirmed == true && context.mounted) {
-                                  //   widget.actionOnRemove(widget.product.id);
-                                  //   Get.back<void>();
-                                  // }
+                                  final confirmed = await showOrderCartRemoveDialogue(
+                                    context,
+                                    customerId: widget.customerId,
+                                    productId: widget.product.id,
+                                    isSyncWithServer: true,
+                                    orderId: widget.orderId,
+                                  );
+                                  if (confirmed == true && context.mounted) {
+                                    widget.actionOnRemove(widget.product.id);
+                                    Get.back<void>();
+                                  }
                                 } else {
-                                  context.read<RemoveQuotationCartCubit>().removeProductQuotationCart(
+                                  context.read<RemoveOrderCartCubit>().removeProductOrderCart(
                                     customerId: widget.customerId,
                                     productId: widget.product.id,
                                   );

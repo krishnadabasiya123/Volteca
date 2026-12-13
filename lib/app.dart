@@ -16,6 +16,8 @@ import 'package:voltaca/features/auth/cubits/auth_cubit.dart';
 import 'package:voltaca/features/auth/repositories/auth_repository.dart';
 import 'package:voltaca/features/customer/cubits/get_customer_cubit.dart';
 import 'package:voltaca/features/order/cubits/cart/get_order_cart_cubit.dart';
+import 'package:voltaca/features/order/cubits/cart/set_order_cart_cubit.dart';
+import 'package:voltaca/features/order/cubits/get_order_cubit.dart';
 import 'package:voltaca/features/product/cubits/get_product_cubit.dart';
 import 'package:voltaca/features/quotation/cubits/Cart/get_quotation_cart_cubit.dart';
 import 'package:voltaca/features/quotation/cubits/Cart/set_quotation_cart_cubit.dart';
@@ -71,6 +73,12 @@ class MyApp extends StatelessWidget {
         ),
         BlocProvider<GetProductCubit>(
           create: (context) => GetProductCubit(),
+        ),
+        BlocProvider<SetOrderCartCubit>(
+          create: (context) => SetOrderCartCubit(),
+        ),
+        BlocProvider<GetOrderCubit>(
+          create: (context) => GetOrderCubit(),
         ),
       ],
       child: Builder(

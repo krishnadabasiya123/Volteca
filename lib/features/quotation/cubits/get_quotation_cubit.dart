@@ -180,4 +180,51 @@ class GetQuotationCubit extends Cubit<GetQuotationState> {
       }
     }
   }
+
+  Future<void> removeQuotationLocally({required int quotationId}) async {
+    if (state is GetQuotationSuccess && !isClosed) {
+      final currentState = state as GetQuotationSuccess;
+      final updatedQuotations = currentState.quotations.where((e) => e.id != quotationId).toList();
+      final removedCount = currentState.quotations.length - updatedQuotations.length;
+      if (removedCount == 0) return;
+
+      emit(
+        currentState.copyWith(
+          quotations: updatedQuotations,
+          total: (currentState.total - removedCount).clamp(0, currentState.total),
+        ),
+      );
+    }
+  }
+
+  void removeQuotationItemLocally({
+    required int quotationId,
+    required int productId,
+  }) {
+    if (state is GetQuotationSuccess && !isClosed) {
+      final currentState = state as GetQuotationSuccess;
+      final index = currentState.quotations.indexWhere((q) => q.id == quotationId);
+      if (index == -1) return;
+
+      final quotation = currentState.quotations[index];
+      final updatedItems = quotation.items.where((item) => item.id != productId).toList();
+      if (updatedItems.length == quotation.items.length) return;
+
+      final updatedTotalQty = updatedItems.fold<num>(0, (sum, item) => sum + item.quantity);
+      final updatedGrandTotal = updatedItems.fold<num>(0, (sum, item) {
+        final unitPrice = item.effectivePrice > 0 ? item.effectivePrice : item.actualProductPrice;
+        final lineTotal = item.netAmount > 0 ? item.netAmount : unitPrice * item.quantity;
+        return sum + lineTotal;
+      });
+      final updatedQuotation = quotation.copyWith(
+        items: updatedItems,
+        totalQuantity: updatedTotalQty,
+        grandTotal: updatedGrandTotal,
+      );
+
+      final updatedList = [...currentState.quotations];
+      updatedList[index] = updatedQuotation;
+      emit(currentState.copyWith(quotations: updatedList));
+    }
+  }
 }

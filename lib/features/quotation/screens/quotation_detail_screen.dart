@@ -2,185 +2,206 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:voltaca/commons/widgets/app_scaffold.dart';
-import 'package:voltaca/commons/widgets/app_snackbar.dart';
 import 'package:voltaca/commons/widgets/custom_appbar.dart';
-import 'package:voltaca/commons/widgets/custom_button.dart';
-import 'package:voltaca/commons/widgets/custom_dialog.dart';
 import 'package:voltaca/commons/widgets/custom_images_widget.dart';
 import 'package:voltaca/commons/widgets/custom_text_widget.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
-import 'package:voltaca/features/order/models/order_detail_item.dart';
-import 'package:voltaca/features/quotation/models/quotation_detail_item.dart';
+import 'package:voltaca/features/product/widgets/quotation_cart_sheet.dart';
+import 'package:voltaca/features/quotation/cubits/get_quotation_cubit.dart';
+import 'package:voltaca/features/quotation/models/cart/quotation.dart';
 import 'package:voltaca/features/quotation/widgets/quotation_detail_item_card.dart';
+import 'package:voltaca/features/quotation/widgets/quotation_item_remove_dialogue.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
+import 'package:voltaca/utils/ui_utils.dart';
 
 class QuotationDetailScreen extends StatefulWidget {
-  const QuotationDetailScreen({super.key});
+  const QuotationDetailScreen({required this.quotation, super.key});
+
+  final Quotation quotation;
 
   @override
   State<QuotationDetailScreen> createState() => _QuotationDetailScreenState();
+
+  static Widget route() {
+    final args = (Get.arguments as Map<String, dynamic>?) ?? {};
+    final quotation = args['quotation'] as Quotation;
+
+    return QuotationDetailScreen(
+      quotation: quotation,
+    );
+  }
 }
 
 class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
-  late final String _referenceNo;
-  late final String _customerName;
-  late List<QuotationItemModel> _items;
-  bool _isSummaryExpanded = false;
+  final ValueNotifier<bool> _isSummaryExpanded = ValueNotifier<bool>(false);
 
   @override
   void initState() {
     super.initState();
-    final args = Get.arguments is Map ? Get.arguments as Map : const <String, dynamic>{};
-    _referenceNo = (args['referenceNo'] as String?) ?? 'QT26120001';
-    _customerName = (args['customerName'] as String?) ?? 'Kutch Engineering Works';
-    _items = QuotationItemModel.dummyItems();
   }
 
-  double get _itemsSubtotal => _items.fold(0, (sum, item) => sum + item.lineTotal);
-
-  double get _gstAmount => _itemsSubtotal * 0.18;
-
-  double get _grandTotal => _itemsSubtotal + _gstAmount;
-
-  void _handleEdit(int index) {
-    showEditQuotationItemSheet(context, item: _items[index]);
-  }
-
-  Future<void> _handleDelete(int index) async {
-    final confirmed = await showConfirmDialog(
-      context: context,
-      title: AppLabels.deleteItemTitle.tr,
-      message: AppLabels.removeItemConfirm.tr,
-      confirmText: AppLabels.delete.tr,
-      cancelText: AppLabels.cancel.tr,
-      isDestructive: true,
-      icon: Container(
-        width: 52.rw(context),
-        height: 52.rw(context),
-        padding: EdgeInsets.all(12.rw(context)),
-        decoration: BoxDecoration(
-          color: context.error.withValues(alpha: context.isDark ? 0.20 : 0.10),
-          shape: BoxShape.circle,
-        ),
-        child: CustomImage(AppImage.delete, color: context.error),
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-
-    setState(() {
-      _items.removeAt(index);
-    });
-
-    AppSnack.show(
-      context,
-      AppLabels.itemRemoved.tr,
-    );
+  @override
+  void dispose() {
+    _isSummaryExpanded.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDark;
 
-    return AppScaffold(
-      appBar: CustomAppBar(
-        title: _referenceNo,
-        onTapBackButton: Get.back<void>,
-        
-        // actions: const [
-        //   Center(child: ThemeToggleWidget()),
-        // ],
-      ),
-      bottomNavigation: _buildStickyQuotationSummary(isDark),
-      body: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(14.rw(context), 12.rh(context), 14.rw(context), 20.rh(context)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // 1. Customer Info Card
-            _buildCustomerInfoCard(isDark),
-            14.rhSizedBox(context),
+    return BlocBuilder<GetQuotationCubit, GetQuotationState>(
+      builder: (context, quotationListState) {
+        final quotation = quotationListState is GetQuotationSuccess
+            ? quotationListState.quotations.firstWhere(
+                (q) => q.id == widget.quotation.id,
+                orElse: () => widget.quotation,
+              )
+            : widget.quotation;
+        final items = quotation.items;
+        final title = quotation.quotationName;
 
-            // 2. Quotation Items Header + Add Product Option
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        return AppScaffold(
+          appBar: CustomAppBar(
+            title: CustomText(
+              title,
+              maxLines: 1,
+            ),
+            onTapBackButton: Get.back<void>,
+          ),
+          bottomNavigation: _buildStickyQuotationSummary(quotation, isDark),
+          body: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(14.rw(context), 12.rh(context), 14.rw(context), 20.rh(context)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                CustomText(
-                  '${AppLabels.quotationItems.tr} (${_items.length})',
-                  fontSize: 15.rf(context),
-                  fontWeight: FontWeight.w700,
-                  color: context.textPrimary,
-                ),
-                GestureDetector(
-                  onTap: () {
-                    HapticFeedback.lightImpact();
-                    Get.toNamed<void>(Routes.productScreen);
-                  },
-                  behavior: HitTestBehavior.opaque,
-                  child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: 10.rw(context), vertical: 5.rh(context)),
-                    decoration: BoxDecoration(
-                      color: context.primary.withValues(alpha: isDark ? 0.20 : 0.10),
-                      borderRadius: BorderRadius.circular(8),
+                // 1. Customer Info Card
+                _buildCustomerInfoCard(quotation, isDark),
+                14.rhSizedBox(context),
+
+                // 2. Quotation Items Header + Add Product Option
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    CustomText(
+                      '${AppLabels.quotationItems.tr} (${items.length})',
+                      fontSize: 15.rf(context),
+                      fontWeight: FontWeight.w500,
+                      color: context.textPrimary,
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.add_rounded, size: 15.rh(context), color: context.primary),
-                        4.rwSizedBox(context),
-                        CustomText(
-                          AppLabels.addProduct.tr,
-                          fontSize: 12.rf(context),
-                          fontWeight: FontWeight.w600,
-                          color: context.primary,
-                        ),
-                      ],
+                    // GestureDetector(
+                    //   onTap: () {
+                    //     HapticFeedback.lightImpact();
+                    //     Get.toNamed<void>(Routes.productScreen);
+                    //   },
+                    //   behavior: HitTestBehavior.opaque,
+                    //   child: Container(
+                    //     padding: EdgeInsets.symmetric(horizontal: 10.rw(context), vertical: 5.rh(context)),
+                    //     decoration: BoxDecoration(
+                    //       color: context.primary.withValues(alpha: isDark ? 0.20 : 0.10),
+                    //       borderRadius: BorderRadius.circular(8),
+                    //     ),
+                    //     child: Row(
+                    //       mainAxisSize: MainAxisSize.min,
+                    //       children: [
+                    //         Icon(Icons.add_rounded, size: 15.rh(context), color: context.primary),
+                    //         4.rwSizedBox(context),
+                    //         CustomText(
+                    //           AppLabels.addProduct.tr,
+                    //           fontSize: 12.rf(context),
+                    //           fontWeight: FontWeight.w600,
+                    //           color: context.primary,
+                    //         ),
+                    //       ],
+                    //     ),
+                    //   ),
+                    // ),
+                  ],
+                ),
+                10.rhSizedBox(context),
+
+                // 3. Items List
+                if (items.isEmpty)
+                  Container(
+                    padding: EdgeInsets.all(24.rw(context)),
+                    decoration: BoxDecoration(
+                      color: context.card,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: context.border.withValues(alpha: isDark ? 0.30 : 0.60),
+                      ),
+                    ),
+                    child: Center(
+                      child: CustomText(
+                        AppLabels.noItemsInQuotation.tr,
+                        fontSize: 13.5.rf(context),
+                        color: context.textSecondary,
+                      ),
+                    ),
+                  )
+                else
+                  ListView.separated(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: items.length,
+                    separatorBuilder: (_, _) => 10.rhSizedBox(context),
+                    itemBuilder: (context, index) => QuotationDetailItemCard(
+                      item: items[index],
+                      onEdit: quotation.isEditQuotation
+                          ? () {
+                              showQuotationQtySheet(
+                                context,
+                                product: items[index].copyWith(isSyncWithServer: true),
+                                customerId: quotation.customerModel.id,
+                                initialQty: items[index].quantity,
+                                quotationId: quotation.id,
+                                canDelete: quotation.isDeleteQuotation,
+                                actionOnSuccess: (items) {},
+                                actionOnRemove: (productId) {
+                                  if (!context.mounted) return;
+                                  context.read<GetQuotationCubit>().removeQuotationItemLocally(
+                                    quotationId: quotation.id,
+                                    productId: productId,
+                                  );
+                                },
+                              );
+                            }
+                          : null,
+                      onDelete: quotation.isDeleteQuotation
+                          ? () {
+                              showQuotationItemRemoveDialogue(
+                                context,
+                                customerId: quotation.customerModel.id,
+                                productId: items[index].id,
+                                isSyncWithServer: true,
+                                quotationId: quotation.id,
+                                onConfirm: () {
+                                  if (!context.mounted) return;
+                                  context.read<GetQuotationCubit>().removeQuotationItemLocally(
+                                    quotationId: quotation.id,
+                                    productId: items[index].id,
+                                  );
+                                },
+                              );
+                            }
+                          : null,
                     ),
                   ),
-                ),
               ],
             ),
-            10.rhSizedBox(context),
-
-            // 3. Items List (Edit & Delete only)
-            if (_items.isEmpty)
-              Container(
-                padding: EdgeInsets.all(24.rw(context)),
-                decoration: BoxDecoration(
-                  color: context.card,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: context.border.withValues(alpha: isDark ? 0.30 : 0.60),
-                  ),
-                ),
-                child: Center(
-                  child: CustomText(
-                    AppLabels.noItemsInQuotation.tr,
-                    fontSize: 13.5.rf(context),
-                    color: context.textSecondary,
-                  ),
-                ),
-              )
-            else
-              ListView.separated(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: _items.length,
-                separatorBuilder: (_, _) => 10.rhSizedBox(context),
-                itemBuilder: (context, index) => QuotationDetailItemCard(
-                  item: _items[index],
-                  onEdit: () => _handleEdit(index),
-                  onDelete: () => _handleDelete(index),
-                ),
-              ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 
-  Widget _buildCustomerInfoCard(bool isDark) {
+  Widget _buildCustomerInfoCard(Quotation quotation, bool isDark) {
+    final customerName = quotation.customerModel.name;
+    final phone = UiUtils.formatPhone(quotation.customerModel.phone, quotation.customerModel.countryCode);
+    final createdDate = UiUtils.formatDate(quotation.createdAt);
+
     return Container(
       padding: EdgeInsets.all(14.rw(context)),
       decoration: BoxDecoration(
@@ -197,46 +218,95 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
           ),
         ],
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            width: 44.rw(context),
-            height: 44.rw(context),
-            padding: EdgeInsets.all(10.rw(context)),
-            decoration: BoxDecoration(
-              color: context.primary.withValues(alpha: isDark ? 0.20 : 0.10),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: CustomImage(AppImage.customer, color: context.primary),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              if (createdDate.isNotEmpty)
+                Row(
+                  children: [
+                    Icon(Icons.calendar_today_outlined, size: 14.rh(context), color: context.textHint),
+                    6.rwSizedBox(context),
+                    CustomText(
+                      createdDate,
+                      fontSize: 12.rf(context),
+                      fontWeight: FontWeight.w500,
+                      color: context.textSecondary,
+                    ),
+                  ],
+                )
+              else
+                const SizedBox.shrink(),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 10.rw(context), vertical: 4.rh(context)),
+                decoration: BoxDecoration(
+                  color: context.primary.withValues(alpha: isDark ? 0.20 : 0.10),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: context.primary.withValues(alpha: 0.30)),
+                ),
+                child: CustomText(
+                  quotation.quotationStatus.label,
+                  fontSize: 11.5.rf(context),
+                  fontWeight: FontWeight.w500,
+                  color: context.primary,
+                ),
+              ),
+            ],
           ),
-          12.rwSizedBox(context),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                CustomText(
-                  AppLabels.customer.tr.toUpperCase(),
-                  fontSize: 10.rf(context),
-                  fontWeight: FontWeight.w600,
-                  color: context.textHint,
+          12.rhSizedBox(context),
+          Divider(height: 1, color: context.border.withValues(alpha: isDark ? 0.25 : 0.50)),
+          12.rhSizedBox(context),
+          Row(
+            children: [
+              Container(
+                width: 44.rw(context),
+                height: 44.rw(context),
+                padding: EdgeInsets.all(10.rw(context)),
+                decoration: BoxDecoration(
+                  color: context.primary.withValues(alpha: isDark ? 0.20 : 0.10),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                2.rhSizedBox(context),
-                CustomText(
-                  _customerName,
-                  fontSize: 14.5.rf(context),
-                  fontWeight: FontWeight.w700,
-                  color: context.textPrimary,
-                  maxLines: 2,
+                child: CustomImage(AppImage.customer, color: context.primary),
+              ),
+              12.rwSizedBox(context),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    CustomText(
+                      customerName,
+                      fontSize: 14.5.rf(context),
+                      fontWeight: FontWeight.w500,
+                      color: context.textPrimary,
+                      maxLines: 2,
+                    ),
+                    if (phone.isNotEmpty) ...[
+                      3.rhSizedBox(context),
+                      CustomText(
+                        phone,
+                        fontSize: 12.rf(context),
+                        fontWeight: FontWeight.w500,
+                        color: context.textSecondary,
+                      ),
+                    ],
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
 
-  Widget _buildStickyQuotationSummary(bool isDark) {
+  Widget _buildStickyQuotationSummary(Quotation quotation, bool isDark) {
+    final items = quotation.items;
+    //final itemsSubtotal = context.read<GetQuotationCubit>().calculateItemsSubtotal(quotation);
+    final totalQty = quotation.totalQuantity;
+    final grandTotal = quotation.grandTotal;
+
     return Container(
       padding: EdgeInsets.fromLTRB(16.rw(context), 12.rh(context), 16.rw(context), 12.rh(context)),
       decoration: BoxDecoration(
@@ -257,142 +327,108 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
       ),
       child: SafeArea(
         top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Tap Header to Expand/Collapse Subtotal & GST
-            GestureDetector(
-              onTap: () {
-                HapticFeedback.selectionClick();
-                setState(() => _isSummaryExpanded = !_isSummaryExpanded);
-              },
-              behavior: HitTestBehavior.opaque,
-              child: Row(
+        child: ValueListenableBuilder<bool>(
+          valueListenable: _isSummaryExpanded,
+          builder: (_, isExpanded, _) => Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Tap Header to Expand/Collapse Breakdown
+              GestureDetector(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  _isSummaryExpanded.value = !isExpanded;
+                },
+                behavior: HitTestBehavior.opaque,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    CustomText(
+                      AppLabels.quotationSummary.tr,
+                      fontSize: 14.rf(context),
+                      fontWeight: FontWeight.w500,
+                      color: context.textPrimary,
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          padding: EdgeInsets.symmetric(horizontal: 8.rw(context), vertical: 3.rh(context)),
+                          decoration: BoxDecoration(
+                            color: context.primary.withValues(alpha: isDark ? 0.18 : 0.10),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: CustomText(
+                            '${items.length} ${AppLabels.items.tr}',
+                            fontSize: 11.rf(context),
+                            fontWeight: FontWeight.w600,
+                            color: context.primary,
+                          ),
+                        ),
+                        6.rwSizedBox(context),
+                        AnimatedRotation(
+                          turns: isExpanded ? 0.5 : 0,
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOutCubic,
+                          child: Icon(
+                            Icons.keyboard_arrow_up_rounded,
+                            size: 20.rh(context),
+                            color: context.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+
+              // Expandable Breakdown
+              AnimatedSize(
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topCenter,
+                child: isExpanded
+                    ? Column(
+                        children: [
+                          10.rhSizedBox(context),
+                          _summaryRow(
+                            AppLabels.quantity.tr,
+                            '${totalQty.formatAmount()} ${AppLabels.qty.tr}',
+                          ),
+                          // 6.rhSizedBox(context),
+                          // _summaryRow(
+                          //   '${AppLabels.itemsSubtotal.tr} (${items.length} ${AppLabels.items.tr})',
+                          //   '$currencySymbol${itemsSubtotal.formatAmount()}',
+                          // ),
+                        ],
+                      )
+                    : const SizedBox.shrink(),
+              ),
+
+              10.rhSizedBox(context),
+              Divider(height: 1, color: context.border.withValues(alpha: isDark ? 0.30 : 0.55)),
+              10.rhSizedBox(context),
+
+              // Always Visible Total Amount
+              Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   CustomText(
-                    AppLabels.quotationSummary.tr,
-                    fontSize: 14.rf(context),
-                    fontWeight: FontWeight.w700,
+                    AppLabels.totalAmount.tr.toUpperCase(),
+                    fontSize: 13.rf(context),
+                    fontWeight: FontWeight.w500,
                     color: context.textPrimary,
                   ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        padding: EdgeInsets.symmetric(horizontal: 8.rw(context), vertical: 3.rh(context)),
-                        decoration: BoxDecoration(
-                          color: context.primary.withValues(alpha: isDark ? 0.18 : 0.10),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: CustomText(
-                          '${_items.length} ${AppLabels.items.tr}',
-                          fontSize: 11.rf(context),
-                          fontWeight: FontWeight.w600,
-                          color: context.primary,
-                        ),
-                      ),
-                      6.rwSizedBox(context),
-                      AnimatedRotation(
-                        turns: _isSummaryExpanded ? 0.5 : 0,
-                        duration: const Duration(milliseconds: 220),
-                        curve: Curves.easeOutCubic,
-                        child: Icon(
-                          Icons.keyboard_arrow_up_rounded,
-                          size: 20.rh(context),
-                          color: context.textSecondary,
-                        ),
-                      ),
-                    ],
+                  CustomText(
+                    '$currencySymbol${grandTotal.formatAmount()}',
+                    fontSize: 18.rf(context),
+                    fontWeight: FontWeight.w800,
+                    color: context.primary,
                   ),
                 ],
               ),
-            ),
-
-            // Expandable Breakdown (Subtotal + GST)
-            AnimatedSize(
-              duration: const Duration(milliseconds: 240),
-              curve: Curves.easeOutCubic,
-              alignment: Alignment.topCenter,
-              child: _isSummaryExpanded
-                  ? Column(
-                      children: [
-                        10.rhSizedBox(context),
-                        _summaryRow(
-                          '${AppLabels.itemsSubtotal.tr} (${_items.length} ${AppLabels.items.tr})',
-                          OrderItemModel.formatAmount(_itemsSubtotal),
-                        ),
-                        6.rhSizedBox(context),
-                        _summaryRow('${AppLabels.gstLabel.tr} (18%)', OrderItemModel.formatAmount(_gstAmount)),
-                      ],
-                    )
-                  : const SizedBox.shrink(),
-            ),
-
-            10.rhSizedBox(context),
-            Divider(height: 1, color: context.border.withValues(alpha: isDark ? 0.30 : 0.55)),
-            10.rhSizedBox(context),
-
-            // Always Visible Total Amount
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                CustomText(
-                  AppLabels.totalAmount.tr.toUpperCase(),
-                  fontSize: 13.rf(context),
-                  fontWeight: FontWeight.w700,
-                  color: context.textPrimary,
-                ),
-                CustomText(
-                  OrderItemModel.formatAmount(_grandTotal),
-                  fontSize: 18.rf(context),
-                  fontWeight: FontWeight.w800,
-                  color: context.primary,
-                ),
-              ],
-            ),
-
-            12.rhSizedBox(context),
-
-            // Action Row: Share + Convert to Order
-            Row(
-              children: [
-                GestureDetector(
-                  onTap: HapticFeedback.lightImpact,
-                  behavior: HitTestBehavior.opaque,
-                  child: Container(
-                    width: 46.rh(context),
-                    height: 46.rh(context),
-                    decoration: BoxDecoration(
-                      color: context.primary.withValues(alpha: isDark ? 0.18 : 0.10),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: context.primary.withValues(alpha: 0.28),
-                      ),
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(
-                      Icons.share_outlined,
-                      size: 20.rh(context),
-                      color: context.primary,
-                    ),
-                  ),
-                ),
-                10.rwSizedBox(context),
-                Expanded(
-                  child: CustomButton.filled(
-                    text: AppLabels.convertToOrder.tr,
-                    backgroundColor: context.primary,
-                    iconPosition: AppButtonIconPosition.trailing,
-                    height: 46,
-                    borderRadius: BorderRadius.circular(14),
-                    onPressed: HapticFeedback.lightImpact,
-                  ),
-                ),
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

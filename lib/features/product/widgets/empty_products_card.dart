@@ -64,14 +64,14 @@ class EmptyProductsCard extends StatelessWidget {
             color: context.textPrimary,
             textAlign: TextAlign.center,
           ),
-          6.rhSizedBox(context),
-          CustomText(
-            description?.tr ?? AppLabels.noProductsSelectedDesc.tr,
-            fontSize: 12.5.rf(context),
-            fontWeight: FontWeight.w400,
-            color: context.textSecondary,
-            textAlign: TextAlign.center,
-          ),
+          // 6.rhSizedBox(context),
+          // CustomText(
+          //   description?.tr ?? AppLabels.noProductsSelectedDesc.tr,
+          //   fontSize: 12.5.rf(context),
+          //   fontWeight: FontWeight.w400,
+          //   color: context.textSecondary,
+          //   textAlign: TextAlign.center,
+          // ),
         ],
       ),
     );

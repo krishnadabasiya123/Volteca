@@ -8,68 +8,54 @@ import 'package:voltaca/commons/widgets/custom_text_widget.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/app_palette.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
+import 'package:voltaca/features/order/cubits/cart/get_order_cart_cubit.dart';
+import 'package:voltaca/features/order/cubits/cart/remove_all_order_cart_cubit.dart';
+import 'package:voltaca/features/product/cubits/get_product_cubit.dart';
 import 'package:voltaca/features/quotation/cubits/Cart/get_quotation_cart_cubit.dart';
-import 'package:voltaca/features/quotation/cubits/Cart/remove_quotation_cart_cubit.dart';
-import 'package:voltaca/features/quotation/cubits/add_edit_merge_quotation_cubit.dart';
-import 'package:voltaca/features/quotation/cubits/delete_quotation_item_cubit.dart';
+import 'package:voltaca/features/quotation/cubits/Cart/remove_all_quotation_cart_cubit.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 
-/// Confirmation dialog for removing a quotation item locally (Hive cart)
-/// when [isSyncWithServer] is `false`, or via server API when `true`.
-Future<bool?> showQuotationCartRemoveDialogue(
+/// Common confirmation dialog to clear all Hive cart items for either
+/// Quotation ([isFromQuotation]) or Order ([isFromOrder]).
+Future<bool?> showClearCartDialogue(
   BuildContext context, {
   required int customerId,
-  required int productId,
-  bool isSyncWithServer = false,
-  int? quotationId,
-  String? title,
-  String? message,
+  required bool isFromQuotation,
+  required bool isFromOrder,
   VoidCallback? onConfirm,
 }) {
   return showCustomDialog<bool>(
     context: context,
     builder: (_) => MultiBlocProvider(
       providers: [
-        BlocProvider<RemoveQuotationCartCubit>(
-          create: (_) => RemoveQuotationCartCubit(),
+        BlocProvider<RemoveAllQuotationCartCubit>(
+          create: (_) => RemoveAllQuotationCartCubit(),
         ),
-        BlocProvider<DeleteQuotationItemCubit>(
-          create: (_) => DeleteQuotationItemCubit(),
-        ),
-        BlocProvider<AddEditMergeQuotationCubit>(
-          create: (context) => AddEditMergeQuotationCubit(),
+        BlocProvider<RemoveAllOrderCartCubit>(
+          create: (_) => RemoveAllOrderCartCubit(),
         ),
       ],
-      child: _QuotationCartRemoveDialog(
+      child: _ClearCartDialog(
         customerId: customerId,
-        productId: productId,
-        isSyncWithServer: isSyncWithServer,
-        quotationId: quotationId,
-        title: title,
-        message: message,
+        isFromQuotation: isFromQuotation,
+        isFromOrder: isFromOrder,
         onConfirm: onConfirm,
       ),
     ),
   );
 }
 
-class _QuotationCartRemoveDialog extends StatelessWidget {
-  const _QuotationCartRemoveDialog({
+class _ClearCartDialog extends StatelessWidget {
+  const _ClearCartDialog({
     required this.customerId,
-    required this.productId,
-    required this.isSyncWithServer,
-    this.quotationId,
-    this.title,
-    this.message,
+    required this.isFromQuotation,
+    required this.isFromOrder,
     this.onConfirm,
   });
 
   final int customerId;
-  final int productId;
-  final bool isSyncWithServer;
-  final int? quotationId;
-  final String? title;
-  final String? message;
+  final bool isFromQuotation;
+  final bool isFromOrder;
   final VoidCallback? onConfirm;
 
   void _handleSuccess() {
@@ -80,27 +66,34 @@ class _QuotationCartRemoveDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = AppContextExtension(context).isDark;
-    final isRemoveLoading = context.select<RemoveQuotationCartCubit, bool>(
-      (c) => c.state is RemoveQuotationCartLoading,
+    final isQuotationLoading = context.select<RemoveAllQuotationCartCubit, bool>(
+      (c) => c.state is RemoveAllQuotationCartLoading,
     );
-    final isDeleteLoading = context.select<DeleteQuotationItemCubit, bool>(
-      (c) => c.state is DeleteQuotationItemLoading,
+    final isOrderLoading = context.select<RemoveAllOrderCartCubit, bool>(
+      (c) => c.state is RemoveAllOrderCartLoading,
     );
-    final isLoading = isRemoveLoading || isDeleteLoading;
+    final isLoading = isQuotationLoading || isOrderLoading;
+
+    final defaultMessage = isFromQuotation ? AppLabels.quotationCartDesc.tr : AppLabels.orderCartDesc.tr;
 
     return MultiBlocListener(
       listeners: [
-        BlocListener<RemoveQuotationCartCubit, RemoveQuotationCartState>(
+        BlocListener<RemoveAllQuotationCartCubit, RemoveAllQuotationCartState>(
           listener: (dialogContext, state) {
-            if (state is RemoveQuotationCartSuccess) {
-              dialogContext.read<GetQuotationCartCubit>().removeProductLocally(
+            if (state is RemoveAllQuotationCartSuccess) {
+              dialogContext.read<GetQuotationCartCubit>().clearCartLocally(
                 customerId: customerId,
-                productId: productId,
               );
-              dialogContext.showSnack(AppLabels.itemRemovedSuccessfully.tr, type: AppSnackType.success);
+              dialogContext.read<GetProductCubit>().clearAllQuotationDetails(
+                customerId: customerId,
+              );
 
+              dialogContext.showSnack(
+                AppLabels.itemRemovedSuccessfully.tr,
+                type: AppSnackType.success,
+              );
               _handleSuccess();
-            } else if (state is RemoveQuotationCartFailure) {
+            } else if (state is RemoveAllQuotationCartFailure) {
               dialogContext.showSnack(
                 state.exception.errorMessageKey.tr,
                 type: AppSnackType.error,
@@ -108,26 +101,24 @@ class _QuotationCartRemoveDialog extends StatelessWidget {
             }
           },
         ),
-        BlocListener<DeleteQuotationItemCubit, DeleteQuotationItemState>(
+        BlocListener<RemoveAllOrderCartCubit, RemoveAllOrderCartState>(
           listener: (dialogContext, state) {
-            if (state is DeleteQuotationItemSucess) {
-              // dialogContext.read<GetQuotationCartCubit>().removeProductLocally(
-              //   customerId: customerId,
-              //   productId: productId,
-              // );
-              dialogContext.read<AddEditMergeQuotationCubit>().removeProductLocally(
-                productId: productId,
+            if (state is RemoveAllOrderCartSuccess) {
+              dialogContext.read<GetOrderCartCubit>().clearCartLocally(
+                customerId: customerId,
               );
-              AppSnack.show(
-                dialogContext,
-                state.message,
+              dialogContext.read<GetProductCubit>().clearAllOrderDetails(
+                customerId: customerId,
+              );
+
+              dialogContext.showSnack(
+                AppLabels.itemRemovedSuccessfully.tr,
                 type: AppSnackType.success,
               );
               _handleSuccess();
-            } else if (state is DeleteQuotationItemFailure) {
-              AppSnack.show(
-                dialogContext,
-                state.error.errorMessageKey.tr,
+            } else if (state is RemoveAllOrderCartFailure) {
+              dialogContext.showSnack(
+                state.exception.errorMessageKey.tr,
                 type: AppSnackType.error,
               );
             }
@@ -156,7 +147,7 @@ class _QuotationCartRemoveDialog extends StatelessWidget {
               ),
               14.rhSizedBox(context),
               CustomText(
-                title ?? AppLabels.deleteItemTitle.tr,
+                AppLabels.clearCart.tr,
                 fontSize: 17.rf(context),
                 fontWeight: FontWeight.w600,
                 color: context.textPrimary,
@@ -164,7 +155,7 @@ class _QuotationCartRemoveDialog extends StatelessWidget {
               ),
               8.rhSizedBox(context),
               CustomText(
-                message ?? AppLabels.removeItemConfirmFromQuotation.tr,
+                defaultMessage,
                 fontSize: 13.5.rf(context),
                 color: context.textSecondary,
                 textAlign: TextAlign.center,
@@ -191,15 +182,13 @@ class _QuotationCartRemoveDialog extends StatelessWidget {
                       onPressed: isLoading
                           ? null
                           : () {
-                              if (isSyncWithServer) {
-                                context.read<DeleteQuotationItemCubit>().deleteQuotationItem(
-                                  quotationId: quotationId ?? 0,
-                                  productId: productId,
-                                );
-                              } else {
-                                context.read<RemoveQuotationCartCubit>().removeProductQuotationCart(
+                              if (isFromQuotation) {
+                                context.read<RemoveAllQuotationCartCubit>().removeAllQuotationCart(
                                   customerId: customerId,
-                                  productId: productId,
+                                );
+                              } else if (isFromOrder) {
+                                context.read<RemoveAllOrderCartCubit>().removeAllOrderCart(
+                                  customerId: customerId,
                                 );
                               }
                             },

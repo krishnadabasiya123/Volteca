@@ -1,8 +1,8 @@
 class AppImage {
   static const _image = 'assets/images';
-  static const String noDataFound = '$_image/no_data_found.svg';
-  static const String noInternet = '$_image/no_internet.svg';
-  static const String generalError = '$_image/general_error.svg';
+  static const String noDataFound = '$_image/no_data_found_v2.svg';
+  static const String noInternet = '$_image/no_internet.png';
+  static const String generalError = '$_image/general_error.png';
   static const String splashLogo = '$_image/download.png';
   static const String placeHolderImage = '$_image/download.png';
   static const String home = '$_image/home.svg';

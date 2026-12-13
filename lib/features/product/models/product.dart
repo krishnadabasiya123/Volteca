@@ -24,6 +24,7 @@ class Product extends Equatable {
     this.discount = 0,
     this.isSyncWithServer = false,
     this.netAmount = 0,
+    this.orderCartQty = 0,
   });
 
   factory Product.empty() {
@@ -57,12 +58,13 @@ class Product extends Equatable {
       status: int.tryParse(json['status']?.toString() ?? '0') ?? 0,
       category: Category.fromJson(json['category'] as Map<String, dynamic>? ?? {}),
       brand: Brand.fromJson(json['brand'] as Map<String, dynamic>? ?? {}),
-      unit: json['unit']?.toString() ?? '',
+      unit: json['unit']?.toString() ?? 'PCS',
       image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTYxtvl9RHnEm4HvcYH-LQwNtDf_jSo49CldywbLb1vzA&s=10',
       lastSyncedAt: json['last_synced_at']?.toString() ?? '',
       quantity: num.tryParse(json['quantity']?.toString() ?? '0') ?? 0,
       sellPrice: num.tryParse(json['selling_price']?.toString() ?? '0') ?? 0,
       discount: num.tryParse(json['discount_percentage']?.toString() ?? '0') ?? 0,
+      netAmount: num.tryParse(json['net_amount']?.toString() ?? '0') ?? 0,
     );
   }
 
@@ -85,6 +87,7 @@ class Product extends Equatable {
   final num quotationCartQty;
   final bool isSyncWithServer;
   final num netAmount;
+  final num orderCartQty;
 
   Product copyWith({
     int? id,
@@ -106,6 +109,7 @@ class Product extends Equatable {
     bool? isSyncWithServer,
     num? quantity,
     num? netAmount,
+    num? orderCartQty,
   }) {
     return Product(
       id: id ?? this.id,
@@ -127,6 +131,7 @@ class Product extends Equatable {
       sellPrice: sellPrice ?? this.sellPrice,
       discount: discount ?? this.discount,
       netAmount: netAmount ?? this.netAmount,
+      orderCartQty: orderCartQty ?? this.orderCartQty,
     );
   }
 
@@ -150,11 +155,12 @@ class Product extends Equatable {
     'is_sync_with_server': isSyncWithServer,
     'quantity': quantity,
     'net_amount': netAmount,
+    'order_cart_qty': orderCartQty,
   };
 
   @override
   String toString() {
-    return '$id, $uuid, $companyId, $productCode, $name, $description,  $actualProductPrice, $status, $category, $brand, $unit, $image, $lastSyncedAt, $quotationCartQty  $isSyncWithServer $quantity $sellPrice $discount $netAmount';
+    return '$id, $uuid, $companyId, $productCode, $name, $description,  $actualProductPrice, $status, $category, $brand, $unit, $image, $lastSyncedAt, $quotationCartQty  $isSyncWithServer $quantity $sellPrice $discount $netAmount $orderCartQty';
   }
 
   @override
@@ -178,6 +184,7 @@ class Product extends Equatable {
     sellPrice,
     discount,
     netAmount,
+    orderCartQty,
   ];
 
   num get finalPrice => sellPrice - (sellPrice * discount / 100);
@@ -190,9 +197,18 @@ class Product extends Equatable {
 
   String get formattedQuotationLineTotal => '₹${quotationLineTotal.formatAmount()}';
 
-  String getQuotationCartButtonText() {
-    if (quotationCartQty <= 0) return AppLabels.add.tr;
+  num get orderLineTotal => finalPrice * orderCartQty;
+
+  String get formattedOrderLineTotal => '₹${orderLineTotal.formatAmount()}';
+
+  String getCartButtonText({
+    bool isFromQuotation = false,
+    bool isFromOrder = false,
+  }) {
+    final qty = isFromQuotation ? quotationCartQty : (isFromOrder ? orderCartQty : 0);
+
+    if (qty <= 0) return AppLabels.addToCart.tr;
     final label = AppLabels.qty.tr;
-    return '${quotationCartQty.formatAmount()} $label';
+    return '${qty.formatAmount()} $label';
   }
 }

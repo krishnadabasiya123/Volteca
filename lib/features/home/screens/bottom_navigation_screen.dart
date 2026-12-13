@@ -15,6 +15,7 @@ import 'package:voltaca/features/auth/repositories/auth_repository.dart';
 import 'package:voltaca/features/customer/screens/customer_screen.dart';
 import 'package:voltaca/features/home/screens/home_screen.dart';
 import 'package:voltaca/features/home/widgets/floating_bottom_bar.dart';
+import 'package:voltaca/features/order/cubits/get_order_cubit.dart';
 import 'package:voltaca/features/profile/screens/profile_screen.dart';
 import 'package:voltaca/features/quotation/cubits/get_quotation_cubit.dart';
 import 'package:voltaca/features/sales/screens/sales_screen.dart';
@@ -103,6 +104,7 @@ class _BottomNavigationScreenState extends State<BottomNavigationScreen> {
                 listener: (context, state) {
                   if (state is UserDetailsSuccess) {
                     context.read<GetQuotationCubit>().getQuotations(companyId: '');
+                    context.read<GetOrderCubit>().getOrder(companyId: '');
                   }
                 },
                 builder: (context, state) {

@@ -1,0 +1,218 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:voltaca/commons/widgets/app_snackbar.dart';
+import 'package:voltaca/commons/widgets/custom_button.dart';
+import 'package:voltaca/commons/widgets/custom_dialog.dart';
+import 'package:voltaca/commons/widgets/custom_images_widget.dart';
+import 'package:voltaca/commons/widgets/custom_text_widget.dart';
+import 'package:voltaca/core/app/all_import_files.dart';
+import 'package:voltaca/core/theme/app_palette.dart';
+import 'package:voltaca/core/theme/theme_context.dart';
+import 'package:voltaca/features/order/cubits/add_edit_merge_order_cubit.dart';
+import 'package:voltaca/features/order/cubits/cart/get_order_cart_cubit.dart';
+import 'package:voltaca/features/order/cubits/cart/remove_order_item_cart_cubit.dart';
+import 'package:voltaca/features/order/cubits/delete_order_item_cubit.dart';
+import 'package:voltaca/utils/extensions/responsive_size.dart';
+
+/// Confirmation dialog for removing a quotation item locally (Hive cart)
+/// when [isSyncWithServer] is `false`, or via server API when `true`.
+Future<bool?> showOrderCartRemoveDialogue(
+  BuildContext context, {
+  required int customerId,
+  required int productId,
+  bool isSyncWithServer = false,
+  int? orderId,
+  String? title,
+  String? message,
+  VoidCallback? onConfirm,
+}) {
+  return showCustomDialog<bool>(
+    context: context,
+    builder: (_) => MultiBlocProvider(
+      providers: [
+        BlocProvider<RemoveOrderCartCubit>(
+          create: (_) => RemoveOrderCartCubit(),
+        ),
+        BlocProvider<DeleteOrderItemCubit>(
+          create: (_) => DeleteOrderItemCubit(),
+        ),
+        BlocProvider<AddEditMergeOrderCubit>(
+          create: (context) => AddEditMergeOrderCubit(),
+        ),
+      ],
+      child: _OrderCartRemoveDialog(
+        customerId: customerId,
+        productId: productId,
+        isSyncWithServer: isSyncWithServer,
+        orderId: orderId,
+        title: title,
+        message: message,
+        onConfirm: onConfirm,
+      ),
+    ),
+  );
+}
+
+class _OrderCartRemoveDialog extends StatelessWidget {
+  const _OrderCartRemoveDialog({
+    required this.customerId,
+    required this.productId,
+    required this.isSyncWithServer,
+    this.orderId,
+    this.title,
+    this.message,
+    this.onConfirm,
+  });
+
+  final int customerId;
+  final int productId;
+  final bool isSyncWithServer;
+  final int? orderId;
+  final String? title;
+  final String? message;
+  final VoidCallback? onConfirm;
+
+  void _handleSuccess() {
+    Get.back<bool>(result: true);
+    onConfirm?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = AppContextExtension(context).isDark;
+    final isRemoveLoading = context.select<RemoveOrderCartCubit, bool>(
+      (c) => c.state is RemoveOrderCartLoading,
+    );
+    final isDeleteLoading = context.select<DeleteOrderItemCubit, bool>(
+      (c) => c.state is DeleteOrderItemLoading,
+    );
+    final isLoading = isRemoveLoading || isDeleteLoading;
+
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<RemoveOrderCartCubit, RemoveOrderCartState>(
+          listener: (dialogContext, state) {
+            if (state is RemoveOrderCartSuccess) {
+              dialogContext.read<GetOrderCartCubit>().removeProductLocally(
+                customerId: customerId,
+                productId: productId,
+              );
+              dialogContext.showSnack(AppLabels.itemRemovedSuccessfully.tr, type: AppSnackType.success);
+
+              _handleSuccess();
+            }
+            if (state is RemoveOrderCartFailure) {
+              dialogContext.showSnack(
+                state.exception.errorMessageKey.tr,
+                type: AppSnackType.error,
+              );
+            }
+          },
+        ),
+        BlocListener<DeleteOrderItemCubit, DeleteOrderItemState>(
+          listener: (dialogContext, state) {
+            if (state is DeleteOrderItemSucess) {
+              // dialogContext.read<GetQuotationCartCubit>().removeProductLocally(
+              //   customerId: customerId,
+              //   productId: productId,
+              // );
+              dialogContext.read<AddEditMergeOrderCubit>().removeProductLocally(
+                productId: productId,
+              );
+
+              AppSnack.show(
+                dialogContext,
+                state.message,
+                type: AppSnackType.success,
+              );
+              _handleSuccess();
+            } else if (state is DeleteOrderItemFailure) {
+              AppSnack.show(
+                dialogContext,
+                state.error.errorMessageKey.tr,
+                type: AppSnackType.error,
+              );
+            }
+          },
+        ),
+      ],
+      child: PopScope(
+        canPop: !isLoading,
+        child: AbsorbPointer(
+          absorbing: isLoading,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 52.rw(context),
+                  height: 52.rw(context),
+                  padding: EdgeInsets.all(13.rw(context)),
+                  decoration: BoxDecoration(
+                    color: context.error.withValues(alpha: isDark ? 0.20 : 0.10),
+                    shape: BoxShape.circle,
+                  ),
+                  child: CustomImage(AppImage.delete, color: context.error),
+                ),
+              ),
+              14.rhSizedBox(context),
+              CustomText(
+                title ?? AppLabels.deleteItemTitle.tr,
+                fontSize: 17.rf(context),
+                fontWeight: FontWeight.w600,
+                color: context.textPrimary,
+                textAlign: TextAlign.center,
+              ),
+              8.rhSizedBox(context),
+              CustomText(
+                message ?? AppLabels.removeItemConfirmFromOrder.tr,
+                fontSize: 13.5.rf(context),
+                color: context.textSecondary,
+                textAlign: TextAlign.center,
+              ),
+              20.rhSizedBox(context),
+              Row(
+                children: [
+                  Expanded(
+                    child: CustomButton.tonal(
+                      text: AppLabels.cancel.tr,
+                      height: 44,
+                      borderRadius: BorderRadius.circular(12),
+                      onPressed: isLoading ? null : () => Get.back<bool>(result: false),
+                    ),
+                  ),
+                  12.rwSizedBox(context),
+                  Expanded(
+                    child: CustomButton.filled(
+                      isLoading: isLoading,
+                      text: AppLabels.remove.tr,
+                      height: 44,
+                      borderRadius: BorderRadius.circular(12),
+                      backgroundColor: AppPalette.error,
+                      onPressed: isLoading
+                          ? null
+                          : () {
+                              if (isSyncWithServer) {
+                                context.read<DeleteOrderItemCubit>().deleteOrderItem(
+                                  orderId: orderId ?? 0,
+                                  productId: productId,
+                                );
+                              } else {
+                                context.read<RemoveOrderCartCubit>().removeProductOrderCart(
+                                  customerId: customerId,
+                                  productId: productId,
+                                );
+                              }
+                            },
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -2,12 +2,14 @@ import 'dart:developer';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:get/get.dart';
 import 'package:voltaca/commons/widgets/custom_button.dart';
 import 'package:voltaca/commons/widgets/custom_images_widget.dart';
 import 'package:voltaca/commons/widgets/custom_text_widget.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
 import 'package:voltaca/features/customer/models/customer_model.dart';
+import 'package:voltaca/features/order/cubits/cart/get_order_cart_cubit.dart';
 import 'package:voltaca/features/product/cubits/get_product_cubit.dart';
 import 'package:voltaca/features/product/models/product.dart';
 import 'package:voltaca/features/product/widgets/order_cart_sheet.dart';
@@ -24,6 +26,7 @@ class ProductCard extends StatefulWidget {
     this.index = 0,
     this.showAddButton = true,
     this.isFromQuotation = false,
+    this.isFromOrder = false,
     this.onTap,
     this.customer,
     this.disableProduct = false,
@@ -33,6 +36,7 @@ class ProductCard extends StatefulWidget {
   final int index;
   final bool showAddButton;
   final bool isFromQuotation;
+  final bool isFromOrder;
   final VoidCallback? onTap;
   final CustomerModel? customer;
   final bool disableProduct;
@@ -177,6 +181,7 @@ class _ProductCardState extends State<ProductCard> {
                                   product: widget.product,
                                   customerId: customerId,
                                   initialQty: widget.product.quotationCartQty,
+
                                   actionOnSuccess: (item) {
                                     context.read<GetProductCubit>().updateQuotationCartProductQtyLocally(
                                       customerId: customerId,
@@ -205,23 +210,23 @@ class _ProductCardState extends State<ProductCard> {
                                   context,
                                   product: widget.product,
                                   customerId: customerId,
-                                  initialQty: widget.product.quotationCartQty,
+                                  initialQty: widget.product.orderCartQty,
                                   actionOnSuccess: (item) {
-                                    context.read<GetProductCubit>().updateQuotationCartProductQtyLocally(
+                                    context.read<GetProductCubit>().updateOrderCartProductQtyLocally(
                                       customerId: customerId,
                                       item: item,
                                     );
-                                    context.read<GetQuotationCartCubit>().updateQuantity(
+                                    context.read<GetOrderCartCubit>().updateQuantity(
                                       customerId: customerId,
                                       item: item,
                                     );
                                   },
                                   actionOnRemove: (productId) {
-                                    context.read<GetProductCubit>().removeProductQuotationQty(
+                                    context.read<GetProductCubit>().removeProductOrderQty(
                                       customerId: customerId,
                                       productId: productId,
                                     );
-                                    context.read<GetQuotationCartCubit>().removeProductLocally(
+                                    context.read<GetOrderCartCubit>().removeProductLocally(
                                       customerId: customerId,
                                       productId: productId,
                                     );
@@ -229,7 +234,12 @@ class _ProductCardState extends State<ProductCard> {
                                 );
                               }
                             },
-                      text: widget.product.getQuotationCartButtonText(),
+                      text: widget.disableProduct
+                          ? AppLabels.alreadyAdded.tr
+                          : widget.product.getCartButtonText(
+                              isFromQuotation: widget.isFromQuotation,
+                              isFromOrder: widget.isFromOrder, // jo widget ma isFromOrder hoy to
+                            ),
                       stretch: true,
                       borderRadius: BorderRadius.circular(10.rh(context)),
                       height: 30,

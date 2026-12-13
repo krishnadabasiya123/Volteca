@@ -21,6 +21,7 @@ class StatePickerDialog extends StatefulWidget {
 
 class _StatePickerDialogState extends State<StatePickerDialog> {
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
 
   @override
   void initState() {
@@ -32,21 +33,31 @@ class _StatePickerDialogState extends State<StatePickerDialog> {
   }
 
   @override
+  void dispose() {
+    _searchController.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final isLoading = context.select<GetStateCubit, bool>((c) => c.state is GetStateLoading);
+
     return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
-        if (didPop) return;
-        if (context.read<GetStateCubit>().state is! GetStateLoaded) {
+      canPop: !isLoading,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) {
           context.read<GetStateCubit>().clearSearch();
-          Get.back<void>();
         }
       },
       child: Dialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.rh(context))),
         backgroundColor: context.scheme.surface,
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.7, maxWidth: context.isTablet ? context.width * 0.7 : 0.8),
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.7,
+            maxWidth: context.width * (context.isTablet ? 0.7 : 0.85),
+          ),
           child: Padding(
             padding: EdgeInsets.all(16.rw(context)),
             child: Column(
@@ -101,29 +112,39 @@ class _StatePickerDialogState extends State<StatePickerDialog> {
                             ),
                           );
                         }
-                        return Scrollbar(
-                          thumbVisibility: true,
-                          child: ListView.builder(
-                            padding: EdgeInsets.zero,
-                            shrinkWrap: true,
-                            itemCount: items.length,
-                            itemBuilder: (context, index) {
-                              final item = items[index];
-                              return ListTile(
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                                visualDensity: const VisualDensity(vertical: -4),
-                                dense: true,
-                                title: CustomText(
-                                  item.name,
-                                  color: context.scheme.onSurface,
-                                  fontSize: 12,
-                                ),
-                                onTap: () {
-                                  widget.onSelected(AppDropdownItem(value: item.id.toString(), label: item.name));
-                                  Get.back<void>();
-                                },
-                              );
-                            },
+                        return ScrollbarTheme(
+                          data: ScrollbarThemeData(
+                            thickness: const WidgetStatePropertyAll(3.5),
+                            radius: const Radius.circular(8),
+                            thumbColor: WidgetStatePropertyAll(
+                              context.scheme.onSurfaceVariant.withValues(alpha: 0.35),
+                            ),
+                          ),
+                          child: Scrollbar(
+                            controller: _scrollController,
+                            child: ListView.builder(
+                              controller: _scrollController,
+                              padding: EdgeInsets.zero,
+                              shrinkWrap: true,
+                              itemCount: items.length,
+                              itemBuilder: (context, index) {
+                                final item = items[index];
+                                return ListTile(
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                                  visualDensity: const VisualDensity(vertical: -4),
+                                  dense: true,
+                                  title: CustomText(
+                                    item.name,
+                                    color: context.scheme.onSurface,
+                                    fontSize: 12,
+                                  ),
+                                  onTap: () {
+                                    widget.onSelected(AppDropdownItem(value: item.id.toString(), label: item.name));
+                                    Navigator.of(context).pop();
+                                  },
+                                );
+                              },
+                            ),
                           ),
                         );
                       }

@@ -226,10 +226,10 @@ class _SalesScreenState extends State<SalesScreen> with SingleTickerProviderStat
     final isDark = context.isDark;
 
     return AppScaffold(
-      appBar: const CustomAppBar(
-        title: AppLabels.sale,
+      appBar: CustomAppBar(
+        title: AppLabels.sale.tr,
         automaticallyImplyLeading: false,
-        actions: [
+        actions: const [
           Center(child: ThemeToggleWidget()),
         ],
       ),
@@ -254,7 +254,7 @@ class _SalesScreenState extends State<SalesScreen> with SingleTickerProviderStat
                 animation: _tabController.animation!,
                 builder: (context, _) {
                   final t = _tabController.animation!.value.clamp(0.0, 1.0);
-                  final activeAccent = Color.lerp(Colors.orange, context.success, t)!;
+                  final activeAccent = Color.lerp(const Color(0xFFF59E0B), const Color(0xFF10B981), t)!;
 
                   return TabBar(
                     controller: _tabController,

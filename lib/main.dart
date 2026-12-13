@@ -5,5 +5,5 @@ import 'package:voltaca/app.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final app = await initializeApp();
-  runApp(DevicePreview(builder: (context) => app));
+  runApp(DevicePreview(enabled: false, builder: (context) => app));
 }

@@ -1,38 +1,35 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 import 'package:voltaca/commons/widgets/custom_images_widget.dart';
 import 'package:voltaca/commons/widgets/custom_text_widget.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
+import 'package:voltaca/features/order/cubits/get_order_cubit.dart';
+import 'package:voltaca/features/order/models/order.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 
-/// Expandable order card with teal accent and Share / View / Delete actions.
+/// Expandable order card with status badge, customer & item summary, and Share / View / Delete actions.
 class OrderCard extends StatefulWidget {
   const OrderCard({
-    required this.orderNo,
-    required this.customerName,
-    required this.amount,
-    required this.status,
-    required this.date,
+    required this.order,
     super.key,
     this.statusColor,
     this.initiallyExpanded = false,
     this.onView,
-    this.onShare,
+    this.onEdit,
     this.onDelete,
     this.onStatusTap,
+    this.onCardTap,
   });
 
-  final String orderNo;
-  final String customerName;
-  final String amount;
-  final String status;
-  final String date;
+  final OrderModel order;
   final Color? statusColor;
   final bool initiallyExpanded;
   final VoidCallback? onView;
-  final VoidCallback? onShare;
+  final VoidCallback? onCardTap;
+  final VoidCallback? onEdit;
   final VoidCallback? onDelete;
   final VoidCallback? onStatusTap;
 
@@ -57,8 +54,9 @@ class _OrderCardState extends State<OrderCard> {
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDark;
-    final accent = context.success;
-    final badgeColor = widget.statusColor ?? accent;
+    final order = widget.order;
+    final itemCountText = '${order.items.length} ${AppLabels.items.tr}';
+    final totalAmount = context.read<GetOrderCubit>().calculateOrderTotal(order);
 
     return Container(
       decoration: BoxDecoration(
@@ -81,7 +79,7 @@ class _OrderCardState extends State<OrderCard> {
           padding: EdgeInsets.all(12.rw(context)),
           decoration: BoxDecoration(
             border: Border(
-              left: BorderSide(color: accent, width: 3.5),
+              left: BorderSide(color: context.success, width: 3.5),
             ),
           ),
           child: Column(
@@ -96,8 +94,9 @@ class _OrderCardState extends State<OrderCard> {
                 behavior: HitTestBehavior.opaque,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Top Row: Order No & Customer + Amount + Expand Toggle
+                    // Top Row: Customer Name + Item Count / Date + Expand Toggle
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -105,66 +104,55 @@ class _OrderCardState extends State<OrderCard> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: CustomText(
-                                      widget.orderNo,
-                                      fontSize: 14.5.rf(context),
-                                      fontWeight: FontWeight.w500,
-                                      color: context.textPrimary,
-                                      maxLines: 1,
-                                    ),
-                                  ),
-                                  8.rwSizedBox(context),
-                                  CustomText(
-                                    widget.amount,
-                                    fontSize: 14.5.rf(context),
-                                    fontWeight: FontWeight.w500,
-                                    color: context.textPrimary,
-                                  ),
-                                ],
-                              ),
-                              3.rhSizedBox(context),
                               CustomText(
-                                widget.customerName,
+                                order.customer.name.trim().isNotEmpty ? order.customer.name : '-',
+                                fontSize: 15.rf(context),
+                                fontWeight: FontWeight.w600,
+                                color: context.textPrimary,
+                                maxLines: 1,
+                              ),
+                              4.rhSizedBox(context),
+                              CustomText(
+                                order.formattedCreatedDate.isNotEmpty ? '$itemCountText • ${order.formattedCreatedDate}' : itemCountText,
                                 fontSize: 12.5.rf(context),
                                 fontWeight: FontWeight.w500,
-                                color: context.textSecondary.withValues(alpha: 0.8),
+                                color: context.textSecondary,
                                 maxLines: 1,
                               ),
                             ],
                           ),
                         ),
                         10.rwSizedBox(context),
-                        GestureDetector(
-                          onTap: _toggleExpand,
-                          behavior: HitTestBehavior.opaque,
-                          child: Container(
-                            width: 30.rw(context),
-                            height: 30.rw(context),
-                            decoration: BoxDecoration(
-                              color: isDark ? Colors.white.withValues(alpha: 0.06) : const Color(0xFFF1F5F9),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            alignment: Alignment.center,
-                            child: AnimatedRotation(
-                              turns: _isExpanded ? 0.5 : 0,
-                              duration: const Duration(milliseconds: 240),
-                              curve: Curves.easeOutCubic,
-                              child: Icon(
-                                Icons.keyboard_arrow_down_rounded,
-                                size: 20.rh(context),
-                                color: context.textSecondary,
+                        Skeleton.ignore(
+                          child: GestureDetector(
+                            onTap: _toggleExpand,
+                            behavior: HitTestBehavior.opaque,
+                            child: Container(
+                              width: 30.rw(context),
+                              height: 30.rw(context),
+                              decoration: BoxDecoration(
+                                color: isDark ? Colors.white.withValues(alpha: 0.06) : const Color(0xFFF1F5F9),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              alignment: Alignment.center,
+                              child: AnimatedRotation(
+                                turns: _isExpanded ? 0.5 : 0,
+                                duration: const Duration(milliseconds: 240),
+                                curve: Curves.easeOutCubic,
+                                child: Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  size: 20.rh(context),
+                                  color: context.textSecondary,
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ],
                     ),
-                    10.rhSizedBox(context),
+                    12.rhSizedBox(context),
 
-                    // Status Pill & Date Row
+                    // Status Pill & Grand Total Row
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -179,32 +167,32 @@ class _OrderCardState extends State<OrderCard> {
                           child: Container(
                             padding: EdgeInsets.symmetric(horizontal: 10.rw(context), vertical: 4.rh(context)),
                             decoration: BoxDecoration(
-                              color: badgeColor.withValues(alpha: isDark ? 0.20 : 0.10),
+                              color: order.orderStatus.color.withValues(alpha: isDark ? 0.20 : 0.10),
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: badgeColor.withValues(alpha: 0.30)),
+                              border: Border.all(color: order.orderStatus.color.withValues(alpha: 0.30)),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 CustomText(
-                                  widget.status,
+                                  order.orderStatus.label,
                                   fontSize: 11.5.rf(context),
                                   fontWeight: FontWeight.w600,
-                                  color: badgeColor,
+                                  color: order.orderStatus.color,
                                 ),
                                 if (widget.onStatusTap != null) ...[
                                   3.rwSizedBox(context),
-                                  Icon(Icons.keyboard_arrow_down_rounded, size: 15.rh(context), color: badgeColor),
+                                  Icon(Icons.keyboard_arrow_down_rounded, size: 15.rh(context), color: order.orderStatus.color),
                                 ],
                               ],
                             ),
                           ),
                         ),
                         CustomText(
-                          widget.date,
-                          fontSize: 11.5.rf(context),
+                          '$currencySymbol${totalAmount.formatAmount()}',
+                          fontSize: 16.rf(context),
                           fontWeight: FontWeight.w500,
-                          color: context.textHint,
+                          color: context.textPrimary,
                         ),
                       ],
                     ),
@@ -213,66 +201,73 @@ class _OrderCardState extends State<OrderCard> {
               ),
 
               // Animated Expandable Action Row: Share | View | Delete
-              AnimatedSize(
-                duration: const Duration(milliseconds: 260),
-                curve: Curves.easeOutCubic,
-                alignment: Alignment.topCenter,
-                child: _isExpanded
-                    ? Column(
-                        children: [
-                          10.rhSizedBox(context),
-                          Divider(
-                            height: 1,
-                            color: context.border.withValues(alpha: isDark ? 0.28 : 0.55),
-                          ),
-                          10.rhSizedBox(context),
-                          Row(
-                            children: [
-                              _OrderActionIcon(
-                                icon: Icons.share_outlined,
-                                color: accent,
-                                onTap: widget.onShare,
-                              ),
-                              8.rwSizedBox(context),
-                              Expanded(
-                                child: GestureDetector(
-                                  onTap: () {
-                                    HapticFeedback.lightImpact();
-                                    widget.onView?.call();
-                                  },
-                                  behavior: HitTestBehavior.opaque,
-                                  child: Container(
-                                    height: 36.rh(context),
-                                    decoration: BoxDecoration(
-                                      color: accent.withValues(alpha: isDark ? 0.18 : 0.10),
-                                      borderRadius: BorderRadius.circular(10),
-                                      border: Border.all(color: accent.withValues(alpha: 0.30)),
-                                    ),
-                                    child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        CustomText(
-                                          AppLabels.viewDetails.tr,
-                                          fontSize: 13.rf(context),
-                                          fontWeight: FontWeight.w600,
-                                          color: accent,
-                                        ),
-                                      ],
+              Skeleton.ignore(
+                child: AnimatedSize(
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.topCenter,
+                  child: _isExpanded
+                      ? Column(
+                          children: [
+                            10.rhSizedBox(context),
+                            Divider(
+                              height: 1,
+                              color: context.border.withValues(alpha: isDark ? 0.28 : 0.55),
+                            ),
+                            10.rhSizedBox(context),
+                            Row(
+                              children: [
+                                if (widget.onEdit != null) ...[
+                                  _OrderActionIcon(
+                                    iconPath: AppImage.edit,
+                                    color: context.primary,
+                                    onTap: widget.onEdit,
+                                  ),
+                                  8.rwSizedBox(context),
+                                ],
+                                Expanded(
+                                  child: GestureDetector(
+                                    onTap: () {
+                                      HapticFeedback.lightImpact();
+                                      widget.onView?.call();
+                                    },
+                                    behavior: HitTestBehavior.opaque,
+                                    child: Container(
+                                      height: 36.rh(context),
+                                      decoration: BoxDecoration(
+                                        color: context.primary.withValues(alpha: isDark ? 0.18 : 0.10),
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(color: context.primary.withValues(alpha: 0.30)),
+                                      ),
+                                      child: Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          CustomText(
+                                            AppLabels.viewDetails.tr,
+                                            fontSize: 13.rf(context),
+                                            fontWeight: FontWeight.w600,
+                                            color: context.primary,
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                              8.rwSizedBox(context),
-                              _OrderActionIcon(
-                                iconPath: AppImage.delete,
-                                color: context.error,
-                                onTap: widget.onDelete,
-                              ),
-                            ],
-                          ),
-                        ],
-                      )
-                    : const SizedBox.shrink(),
+
+                                if (widget.onDelete != null) ...[
+                                  8.rwSizedBox(context),
+                                  _OrderActionIcon(
+                                    iconPath: AppImage.delete,
+                                    color: context.primary,
+                                    onTap: widget.onDelete,
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ],
+                        )
+                      : const SizedBox.shrink(),
+                ),
               ),
             ],
           ),
@@ -315,7 +310,12 @@ class _OrderActionIcon extends StatelessWidget {
           border: Border.all(color: color.withValues(alpha: 0.30)),
         ),
         alignment: Alignment.center,
-        child: iconPath != null ? CustomImage(iconPath!, color: color) : Icon(icon, size: 17.rh(context), color: color),
+        child: iconPath != null
+            ? CustomImage(
+                iconPath!,
+                color: color,
+              )
+            : Icon(icon, size: 17.rh(context), color: color),
       ),
     );
   }

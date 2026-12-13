@@ -88,7 +88,7 @@ class AppPages {
       ),
       GetPage<dynamic>(
         name: Routes.addOrderScreen,
-        page: AddOrderScreen.new,
+        page: AddOrderScreen.route,
       ),
       GetPage<dynamic>(
         name: Routes.orderDetailScreen,
@@ -96,7 +96,7 @@ class AppPages {
       ),
       GetPage<dynamic>(
         name: Routes.quotationDetailScreen,
-        page: QuotationDetailScreen.new,
+        page: QuotationDetailScreen.route,
       ),
       GetPage<dynamic>(
         name: Routes.productDetailScreen,

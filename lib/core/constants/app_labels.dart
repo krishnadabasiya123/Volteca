@@ -174,7 +174,6 @@ class AppLabels {
   static const String createQuotation = 'createQuotationLbl';
   static const String updateQuotation = 'updateQuotationLbl';
   static const String noProductsSelected = 'noProductsSelectedLbl';
-  static const String noProductsSelectedDesc = 'noProductsSelectedDescLbl';
   static const String grandTotal = 'grandTotalLbl';
   static const String generateQuotation = 'generateQuotationLbl';
   static const String qty = 'qtyLbl';
@@ -329,4 +328,35 @@ class AppLabels {
   static const String withoutDiscount = 'withoutDiscountLbl';
   static const String selectOption = 'selectOptionLbl';
   static const String preparingFile = 'preparingFileLbl';
+  static const String confirm = 'confirmLbl';
+
+  static const String noOrderFound = 'noOrderFoundLbl';
+  static const String deliveryNote = 'deliveryNoteLbl';
+
+  static const String title = 'titleLbl';
+  static const String titleRequired = 'titleRequiredLbl';
+  static const String amount = 'amountLbl';
+  static const String amountRequired = 'amountRequiredLbl';
+
+  static const String removeItemConfirmFromOrder = 'removeItemConfirmFromOrderLbl';
+  static const String deleteOrderTitle = 'deleteOrderTitleLbl';
+  static const String deleteOrderConfirm = 'deleteOrderConfirmLbl';
+
+  static const String deleteQuotationTitle = 'deleteQuotationTitleLbl';
+  static const String deleteQuotationConfirm = 'deleteQuotationConfirmLbl';
+
+  static const String onlyOneProductAllowed = 'onlyOneProductAllowedLbl';
+  static const String editSalesOrder = 'editSalesOrderLbl';
+  static const String updateOrder = 'updateOrderLbl';
+  static const String atleastOneProductRequired = 'atleastOneProductRequiredLbl';
+
+  static const String noDataFoundTitleLbl = 'noDataFoundTitleLbl';
+  static const String noInternetTitleLbl = 'noInternetTitleLbl';
+  static const String noInternetMsgLbl = 'noInternetMsgLbl';
+  static const String discountHint = 'discountHintLbl';
+  static const String sameAsActualPrice = 'sameAsActualPriceLbl';
+  static const String alreadyAdded = 'alreadyAddedLbl';
+  static const String clearCart = 'clearCartLbl';
+  static const String quotationCartDesc = 'quotationCartDescLbl';
+  static const String orderCartDesc = 'orderCartDescLbl';
 }

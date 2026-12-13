@@ -9,15 +9,14 @@ import 'package:voltaca/commons/widgets/custom_text_widget.dart';
 import 'package:voltaca/commons/widgets/custom_textformfiled_widget.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
-import 'package:voltaca/features/order/models/order_detail_item.dart';
 import 'package:voltaca/features/product/models/product.dart';
 import 'package:voltaca/features/product/widgets/qty_step_button.dart';
 import 'package:voltaca/features/quotation/cubits/Cart/remove_quotation_cart_cubit.dart';
 import 'package:voltaca/features/quotation/cubits/Cart/set_quotation_cart_cubit.dart';
 import 'package:voltaca/features/quotation/cubits/get_quotation_cubit.dart';
-import 'package:voltaca/features/quotation/cubits/update_quotation_cubit.dart';
+import 'package:voltaca/features/quotation/cubits/update_quotation_item_cubit.dart';
 import 'package:voltaca/features/quotation/models/cart/quotation_cart.dart';
-import 'package:voltaca/features/quotation/widgets/quotation_remove_dialogue.dart';
+import 'package:voltaca/features/quotation/widgets/quotation_item_remove_dialogue.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 
 /// Opens a reusable bottom sheet displaying [product]'s name, price,
@@ -34,6 +33,7 @@ Future<int?> showQuotationQtySheet(
   num initialQty = 0,
   String? actionText,
   int? quotationId,
+  bool canDelete = true,
 }) {
   HapticFeedback.mediumImpact();
   final isLoadingNotifier = ValueNotifier<bool>(false);
@@ -61,6 +61,7 @@ Future<int?> showQuotationQtySheet(
         actionOnRemove: actionOnRemove,
         customerId: customerId,
         quotationId: quotationId,
+        canDelete: canDelete,
         onLoadingChanged: (loading) {
           if (isLoadingNotifier.value != loading) {
             isLoadingNotifier.value = loading;
@@ -80,6 +81,7 @@ class _QuotationQtySheet extends StatefulWidget {
     required this.customerId,
     required this.onLoadingChanged,
     required this.quotationId,
+    required this.canDelete,
     this.actionText,
   });
 
@@ -91,6 +93,7 @@ class _QuotationQtySheet extends StatefulWidget {
   final int customerId;
   final ValueChanged<bool> onLoadingChanged;
   final int? quotationId;
+  final bool canDelete;
 
   @override
   State<_QuotationQtySheet> createState() => _QuotationQtySheetState();
@@ -239,6 +242,7 @@ class _QuotationQtySheetState extends State<_QuotationQtySheet> {
           listener: (ctx, state) {
             _syncLoading(ctx);
             if (state is RemoveQuotationCartSuccess) {
+              ctx.showSnack(AppLabels.itemRemovedSuccessfully.tr, type: AppSnackType.success);
               widget.actionOnRemove(widget.product.id);
               Get.back<void>();
             } else if (state is RemoveQuotationCartFailure) {
@@ -314,14 +318,16 @@ class _QuotationQtySheetState extends State<_QuotationQtySheet> {
                     Container(
                       width: 42.rw(context),
                       height: 42.rw(context),
-                      padding: EdgeInsets.all(9.rw(context)),
                       decoration: BoxDecoration(
                         color: context.primary.withValues(alpha: isDark ? 0.22 : 0.12),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: CustomImage(
-                        product.image,
-                        color: product.image.endsWith('.svg') ? context.primary : null,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: CustomImage(
+                          product.image,
+                          fit: BoxFit.fill,
+                        ),
                       ),
                     ),
                     10.rwSizedBox(context),
@@ -332,13 +338,13 @@ class _QuotationQtySheetState extends State<_QuotationQtySheet> {
                           CustomText(
                             product.name,
                             fontSize: 13.5.rf(context),
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                             color: context.textPrimary,
                             maxLines: 2,
                           ),
                           3.rhSizedBox(context),
                           CustomText(
-                            OrderItemModel.formatAmount(product.actualProductPrice),
+                            '$currencySymbol${product.actualProductPrice.formatAmount()} / $unitName',
                             fontSize: 12.rf(context),
                             fontWeight: FontWeight.w500,
                             color: context.textSecondary,
@@ -355,7 +361,7 @@ class _QuotationQtySheetState extends State<_QuotationQtySheet> {
               CustomText(
                 AppLabels.quantity.tr,
                 fontSize: 12.rf(context),
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 color: context.textSecondary,
               ),
               6.rhSizedBox(context),
@@ -381,7 +387,7 @@ class _QuotationQtySheetState extends State<_QuotationQtySheet> {
                       height: 46,
                       borderRadius: 12,
                       fontSize: 16.rf(context),
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                       onChanged: _onQtyChanged,
                     ),
                   ),
@@ -422,7 +428,7 @@ class _QuotationQtySheetState extends State<_QuotationQtySheet> {
                       controller: _sellingPriceController,
                       labelText: AppLabels.sellPrice.tr,
                       labelFontSize: 12,
-                      labelFontWeight: FontWeight.w600,
+                      labelFontWeight: FontWeight.w500,
                       labelColor: context.textSecondary,
                       labelSpacing: 6,
                       hintText: '0',
@@ -439,7 +445,7 @@ class _QuotationQtySheetState extends State<_QuotationQtySheet> {
                       height: 46,
                       borderRadius: 12,
                       fontSize: 14,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       allowOnlySingleDecimalPoint: true,
                       prefixIcon: Icon(
@@ -453,9 +459,9 @@ class _QuotationQtySheetState extends State<_QuotationQtySheet> {
                     flex: 2,
                     child: CustomTextField(
                       controller: _discountController,
-                      labelText: 'Discount (%)',
+                      labelText: AppLabels.discountHint.tr,
                       labelFontSize: 12,
-                      labelFontWeight: FontWeight.w600,
+                      labelFontWeight: FontWeight.w500,
                       labelColor: context.textSecondary,
                       labelSpacing: 6,
                       hintText: '0',
@@ -472,7 +478,7 @@ class _QuotationQtySheetState extends State<_QuotationQtySheet> {
                       height: 46,
                       borderRadius: 12,
                       fontSize: 14,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       allowOnlySingleDecimalPoint: true,
                       suffixIcon: Icon(
@@ -509,7 +515,7 @@ class _QuotationQtySheetState extends State<_QuotationQtySheet> {
                         8.rwSizedBox(context),
                         Flexible(
                           child: CustomText(
-                            'Same as original (${OrderItemModel.formatAmount(product.actualProductPrice)})',
+                            '${AppLabels.sameAsActualPrice.tr} ($currencySymbol${product.actualProductPrice.formatAmount()})',
                             fontSize: 12.5.rf(context),
                             fontWeight: FontWeight.w500,
                             color: context.textSecondary,
@@ -552,15 +558,15 @@ class _QuotationQtySheetState extends State<_QuotationQtySheet> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         CustomText(
-                          '$qty $unitName × ${finalUnitPrice.toStringAsFixed(2)}',
+                          '$qty $unitName  ×  $currencySymbol${finalUnitPrice.toStringAsFixed(2)}',
                           fontSize: 12.5.rf(context),
                           fontWeight: FontWeight.w500,
                           color: context.textSecondary,
                         ),
                         CustomText(
-                          lineTotal.toStringAsFixed(2),
+                          '$currencySymbol ${lineTotal.toStringAsFixed(2)}',
                           fontSize: 15.5.rf(context),
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           color: context.primary,
                         ),
                       ],
@@ -589,11 +595,11 @@ class _QuotationQtySheetState extends State<_QuotationQtySheet> {
                         //           productId: widget.product.id,
                         //         );
                         //       },
-                        onPressed: isAnyLoading
+                        onPressed: (isAnyLoading || !widget.canDelete)
                             ? null
                             : () async {
                                 if (product.isSyncWithServer) {
-                                  final confirmed = await showQuotationCartRemoveDialogue(
+                                  final confirmed = await showQuotationItemRemoveDialogue(
                                     context,
                                     customerId: widget.customerId,
                                     productId: widget.product.id,

@@ -60,17 +60,17 @@ class _QuotationStatusSheet extends StatefulWidget {
 }
 
 class _QuotationStatusSheetState extends State<_QuotationStatusSheet> {
-  late QuotationStatus _selected;
+  late final ValueNotifier<QuotationStatus> _selected = ValueNotifier<QuotationStatus>(widget.currentStatus);
 
   @override
-  void initState() {
-    super.initState();
-    _selected = widget.currentStatus;
+  void dispose() {
+    _selected.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.isDark;
+    const statuses = QuotationStatus.values;
 
     return BlocConsumer<UpdateQuotationStatusCubit, UpdateQuotationStatusState>(
       listener: (ctx, state) {
@@ -87,96 +87,124 @@ class _QuotationStatusSheetState extends State<_QuotationStatusSheet> {
       builder: (ctx, state) {
         final isLoading = state is UpdateQuotationStatusLoading;
 
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ...QuotationStatus.values.map((status) {
-              final isSelected = _selected == status;
-
-              return Padding(
-                padding: EdgeInsets.only(bottom: 10.rh(ctx)),
-                child: GestureDetector(
-                  onTap: isLoading
-                      ? null
-                      : () {
-                          HapticFeedback.selectionClick();
-                          setState(() => _selected = status);
-                        },
-                  behavior: HitTestBehavior.opaque,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    padding: EdgeInsets.symmetric(horizontal: 14.rw(ctx), vertical: 12.rh(ctx)),
-                    decoration: BoxDecoration(
-                      color: isSelected ? ctx.primary.withValues(alpha: isDark ? 0.18 : 0.10) : (isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC)),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: isSelected ? ctx.primary : ctx.border.withValues(alpha: isDark ? 0.25 : 0.50),
-                        width: isSelected ? 1.4 : 1.0,
+        return ValueListenableBuilder<QuotationStatus>(
+          valueListenable: _selected,
+          builder: (_, selectedStatus, _) {
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < statuses.length; i++) ...[
+                  _QuotationStatusOptionTile(
+                    status: statuses[i],
+                    isSelected: selectedStatus == statuses[i],
+                    isDisabled: isLoading,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      _selected.value = statuses[i];
+                    },
+                  ),
+                  if (i < statuses.length - 1) 8.rhSizedBox(ctx),
+                ],
+                14.rhSizedBox(ctx),
+                Row(
+                  children: [
+                    Expanded(
+                      child: CustomButton.tonal(
+                        text: AppLabels.cancel.tr,
+                        height: 44,
+                        stretch: true,
+                        fontWeight: FontWeight.w500,
+                        borderRadius: BorderRadius.circular(12),
+                        onPressed: isLoading ? null : () => Get.back<void>(),
                       ),
                     ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: CustomText(
-                            status.label,
-                            fontSize: 14.rf(ctx),
-                            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                            color: isSelected ? ctx.primary : ctx.textPrimary,
-                          ),
-                        ),
-                        Icon(
-                          isSelected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
-                          size: 20.rh(ctx),
-                          color: isSelected ? ctx.primary : ctx.textHint,
-                        ),
-                      ],
+                    10.rwSizedBox(ctx),
+                    Expanded(
+                      child: CustomButton.filled(
+                        isLoading: isLoading,
+                        text: AppLabels.updateStatus.tr,
+                        height: 44,
+                        stretch: true,
+                        fontWeight: FontWeight.w500,
+                        borderRadius: BorderRadius.circular(12),
+                        onPressed: isLoading
+                            ? null
+                            : () {
+                                if (selectedStatus == widget.currentStatus) {
+                                  Get.back<void>();
+                                  return;
+                                }
+                                ctx.read<UpdateQuotationStatusCubit>().updateQuotationStatus(
+                                  quotationId: widget.quotationId,
+                                  status: selectedStatus,
+                                );
+                              },
+                      ),
                     ),
-                  ),
-                ),
-              );
-            }),
-            6.rhSizedBox(ctx),
-            Row(
-              children: [
-                Expanded(
-                  child: CustomButton.outline(
-                    text: AppLabels.cancel.tr,
-                    height: 46,
-                    stretch: true,
-                    borderRadius: BorderRadius.circular(14),
-                    onPressed: isLoading
-                        ? null
-                        : () {
-                            if (state is! UpdateQuotationStatusLoading) {
-                              Get.back();
-                            }
-                          },
-                  ),
-                ),
-                10.rwSizedBox(ctx),
-                Expanded(
-                  child: CustomButton.filled(
-                    isLoading: isLoading,
-                    text: AppLabels.updateStatus.tr,
-                    height: 46,
-                    stretch: true,
-                    borderRadius: BorderRadius.circular(14),
-                    onPressed: isLoading
-                        ? null
-                        : () {
-                            ctx.read<UpdateQuotationStatusCubit>().updateQuotationStatus(
-                              quotationId: widget.quotationId,
-                              status: _selected,
-                            );
-                          },
-                  ),
+                  ],
                 ),
               ],
-            ),
-          ],
+            );
+          },
         );
       },
+    );
+  }
+}
+
+class _QuotationStatusOptionTile extends StatelessWidget {
+  const _QuotationStatusOptionTile({
+    required this.status,
+    required this.isSelected,
+    required this.isDisabled,
+    required this.onTap,
+  });
+
+  final QuotationStatus status;
+  final bool isSelected;
+  final bool isDisabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = context.isDark;
+
+    return GestureDetector(
+      onTap: isDisabled ? null : onTap,
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: EdgeInsets.symmetric(horizontal: 14.rw(context), vertical: 12.rh(context)),
+        decoration: BoxDecoration(
+          color: isSelected ? context.primary.withValues(alpha: isDark ? 0.10 : 0.05) : (isDark ? Colors.white.withValues(alpha: 0.03) : const Color(0xFFFAFAFC)),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isSelected ? context.primary.withValues(alpha: 0.45) : context.border.withValues(alpha: isDark ? 0.22 : 0.40),
+          ),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: CustomText(
+                status.label,
+                fontSize: 14.rf(context),
+                fontWeight: isSelected ? FontWeight.w500 : FontWeight.w400,
+                color: isSelected ? context.primary : context.textPrimary,
+              ),
+            ),
+            AnimatedOpacity(
+              duration: const Duration(milliseconds: 160),
+              opacity: isSelected ? 1.0 : 0.0,
+              child: Icon(
+                Icons.check_rounded,
+                size: 18.rh(context),
+                color: context.primary,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

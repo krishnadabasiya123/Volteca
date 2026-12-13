@@ -221,7 +221,5 @@ class HiveUtils {
     await setOrderCart(customerId: customerId, products: updatedProducts);
   }
 
-  Future<void> clearAuth() => Future.wait([
-    _authBox.clear(),
-  ]);
+  Future<void> clearAuth() => Future.wait([_authBox.clear(), _quotationCartBox.clear(), _orderCartBox.clear()]);
 }

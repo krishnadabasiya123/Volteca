@@ -10,16 +10,29 @@ import 'package:voltaca/commons/widgets/theme_toggle_widget.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
 import 'package:voltaca/features/customer/models/customer_model.dart';
-import 'package:voltaca/features/order/models/order_detail_item.dart';
+import 'package:voltaca/features/order/cubits/cart/get_order_cart_cubit.dart';
+import 'package:voltaca/features/product/cubits/get_product_cubit.dart';
 import 'package:voltaca/features/product/models/product.dart';
+import 'package:voltaca/features/product/widgets/order_cart_sheet.dart';
 import 'package:voltaca/features/product/widgets/quotation_cart_sheet.dart';
+import 'package:voltaca/features/quotation/cubits/Cart/get_quotation_cart_cubit.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 
 class ProductDetailScreen extends StatefulWidget {
-  const ProductDetailScreen({required this.product, super.key, this.customer});
+  const ProductDetailScreen({
+    required this.product,
+    super.key,
+    this.customer,
+    this.isFromQuotation = false,
+    this.isFromOrder = false,
+    this.disableProduct = false,
+  });
 
   final Product product;
   final CustomerModel? customer;
+  final bool isFromQuotation;
+  final bool isFromOrder;
+  final bool disableProduct;
 
   @override
   State<ProductDetailScreen> createState() => _ProductDetailScreenState();
@@ -28,7 +41,16 @@ class ProductDetailScreen extends StatefulWidget {
     final args = Get.arguments as Map<String, dynamic>;
     final product = args['product'] as Product;
     final customer = args['customer'] as CustomerModel?;
-    return ProductDetailScreen(product: product, customer: customer);
+    final isFromQuotation = args['isFromQuotation'] as bool? ?? false;
+    final isFromOrder = args['isFromOrder'] as bool? ?? false;
+    final disableProduct = args['disableProduct'] as bool? ?? false;
+    return ProductDetailScreen(
+      product: product,
+      customer: customer,
+      isFromQuotation: isFromQuotation,
+      isFromOrder: isFromOrder,
+      disableProduct: disableProduct,
+    );
   }
 }
 
@@ -93,30 +115,102 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
   Widget _buildBottomBar() {
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(14.rw(context), 8.rh(context), 14.rw(context), 12.rh(context)),
-        child: CustomButton.filled(
-          text: AppLabels.addToCart.tr,
-          fontWeight: FontWeight.w500,
-          height: 46,
-          stretch: true,
-          borderRadius: BorderRadius.circular(14),
-          onPressed: () {
-            HapticFeedback.lightImpact();
-            if (widget.customer == null) return;
-            showQuotationQtySheet(
-              context,
-              product: _product,
-              customerId: widget.customer!.id,
-              initialQty: _product.quotationCartQty,
-              actionOnSuccess: (item) {},
-              actionOnRemove: (productId) {},
-            );
-          },
-        ),
-      ),
+    if (!widget.isFromQuotation && !widget.isFromOrder) {
+      return const SizedBox.shrink();
+    }
+
+    return BlocBuilder<GetProductCubit, GetProductState>(
+      builder: (context, productState) {
+        final currentProduct = productState is GetProductSucess
+            ? productState.products.firstWhere(
+                (p) => p.id == _product.id,
+                orElse: () => _product,
+              )
+            : _product;
+        final buttonText = widget.disableProduct
+            ? AppLabels.alreadyAdded.tr
+            : currentProduct.getCartButtonText(
+                isFromQuotation: widget.isFromQuotation,
+                isFromOrder: widget.isFromOrder,
+              );
+
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(14.rw(context), 8.rh(context), 14.rw(context), 12.rh(context)),
+            child: CustomButton.filled(
+              text: buttonText,
+              fontWeight: FontWeight.w500,
+              height: 46,
+              stretch: true,
+              borderRadius: BorderRadius.circular(14),
+              onPressed: widget.disableProduct
+                  ? null
+                  : () {
+                      HapticFeedback.lightImpact();
+                      if (widget.customer == null) return;
+                      final customerId = widget.customer!.id;
+
+                      if (widget.isFromQuotation) {
+                        showQuotationQtySheet(
+                          context,
+                          product: currentProduct,
+                          customerId: customerId,
+                          initialQty: currentProduct.quotationCartQty,
+                          actionOnSuccess: (item) {
+                            context.read<GetProductCubit>().updateQuotationCartProductQtyLocally(
+                              customerId: customerId,
+                              item: item,
+                            );
+                            context.read<GetQuotationCartCubit>().updateQuantity(
+                              customerId: customerId,
+                              item: item,
+                            );
+                          },
+                          actionOnRemove: (productId) {
+                            context.read<GetProductCubit>().removeProductQuotationQty(
+                              customerId: customerId,
+                              productId: productId,
+                            );
+                            context.read<GetQuotationCartCubit>().removeProductLocally(
+                              customerId: customerId,
+                              productId: productId,
+                            );
+                          },
+                        );
+                      } else if (widget.isFromOrder) {
+                        showOrderQtySheet(
+                          context,
+                          product: currentProduct,
+                          customerId: customerId,
+                          initialQty: currentProduct.orderCartQty,
+                          actionOnSuccess: (item) {
+                            context.read<GetProductCubit>().updateOrderCartProductQtyLocally(
+                              customerId: customerId,
+                              item: item,
+                            );
+                            context.read<GetOrderCartCubit>().updateQuantity(
+                              customerId: customerId,
+                              item: item,
+                            );
+                          },
+                          actionOnRemove: (productId) {
+                            context.read<GetProductCubit>().removeProductOrderQty(
+                              customerId: customerId,
+                              productId: productId,
+                            );
+                            context.read<GetOrderCartCubit>().removeProductLocally(
+                              customerId: customerId,
+                              productId: productId,
+                            );
+                          },
+                        );
+                      }
+                    },
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -237,7 +331,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     ),
                     4.rhSizedBox(context),
                     CustomText(
-                      OrderItemModel.formatAmount(_product.sellPrice),
+                      '$currencySymbol${_product.sellPrice.formatAmount()}',
                       fontSize: 18.rf(context),
                       fontWeight: FontWeight.w500,
                       color: context.primary,

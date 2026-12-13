@@ -7,6 +7,7 @@ import 'package:voltaca/core/api/api_config.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/features/quotation/cubits/get_quotation_cubit.dart';
 import 'package:voltaca/features/quotation/models/cart/quotation.dart';
+import 'package:voltaca/features/quotation/widgets/delete_quotation_dialogue.dart';
 import 'package:voltaca/features/quotation/widgets/quotation_card.dart';
 import 'package:voltaca/features/quotation/widgets/quotation_pdf_option_dialogue.dart';
 import 'package:voltaca/features/quotation/widgets/quotation_status_sheet.dart';
@@ -128,13 +129,12 @@ class _QuotationScreenState extends State<QuotationScreen> {
                   final quotations = state.quotations;
 
                   if (quotations.isEmpty) {
-                    return Expanded(
-                      child: Center(
-                        child: CustomErrorWidget(
-                          errorType: CustomErrorType.noDataFound,
-                          title: AppLabels.noQuotationFound.tr,
-                          retry: ErrorRetry(onRetry: fetchQuotations),
-                        ),
+                    return Center(
+                      child: CustomErrorWidget(
+                        
+                        errorType: CustomErrorType.noDataFound,
+                        title: AppLabels.noQuotationFound.tr,
+                        retry: ErrorRetry(onRetry: fetchQuotations),
                       ),
                     );
                   }
@@ -180,9 +180,20 @@ class _QuotationScreenState extends State<QuotationScreen> {
                           },
                           onView: () {
                             Get.toNamed<void>(
-                              Routes.addQuotationScreen,
-                              arguments: {'quotation': item, 'isEdit': true},
+                              Routes.quotationDetailScreen,
+                              arguments: {'quotation': item},
                             );
+                          },
+                          onEdit: item.isEditQuotation
+                              ? () {
+                                  Get.toNamed<void>(
+                                    Routes.addQuotationScreen,
+                                    arguments: {'quotation': item, 'isEdit': true},
+                                  );
+                                }
+                              : null,
+                          onDelete: () {
+                            showQutationDeleteDialogue(context, quotationId: item.id);
                           },
                         ),
                       );

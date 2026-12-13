@@ -45,7 +45,6 @@ class RemoveQuotationCartCubit extends Cubit<RemoveQuotationCartState> {
     required int productId,
   }) async {
     emit(RemoveQuotationCartLoading());
-    await Future.delayed(const Duration(seconds: 10));
     try {
       await _quotationCartRepository.removeQuotationCartItem(
         customerId: customerId,

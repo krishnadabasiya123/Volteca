@@ -45,19 +45,29 @@ class Apis {
   static final String getCategories = employeeApi('getCategories');
   static final String getProducts = employeeApi('getProducts');
   static final String getCustomers = employeeApi('getCustomers');
-  static final String getCountry = employeeApi('getCountry');
-  static final String getState = employeeApi('getState');
-  static final String getCities = employeeApi('getCities');
+  static final String getCountry = api('getCountries');
+  static final String getState = api('getStates');
+  static final String getCities = api('getCities');
   static final String addCustomer = employeeApi('add_customer');
   static final String updateCustomer = employeeApi('update_customer');
   static final String getQuotation = employeeApi('getQuotationList');
   static final String addQuotation = employeeApi('addQuotation');
   static final String deleteQuotationItem = employeeApi('deleteQuotationItem');
+  static final String deleteQuotation = employeeApi('deleteQuotation');
   static final String getQuotationProducts = employeeApi('getQuotationProducts');
   static final String updateQuotation = employeeApi('editQuotationItem');
   static final String updateAddProductQuotation = employeeApi('addQuotationItem');
   static final String changeQuotationStatus = employeeApi('updateQuotationStatus');
   static final String downloadQuotationPdf = employeeApi('downloadQuotationPdf');
+  static final String getOrders = employeeApi('listOrders');
+  static final String getOrderProductsById = employeeApi('getOrderProducts');
+  static final String createOrder = employeeApi('placeOrder');
+  static final String changeOrderStatus = employeeApi('updateOrderStatus');
+  static final String deleteOrder = employeeApi('deleteOrder');
+  static final String deleteOrderItem = employeeApi('deleteOrderItem');
+  static final String updateOrderItem = employeeApi('updateOrderItem');
+  static final String addOrderItem = employeeApi('addOrderItem');
+  static final String updateDeliveredQty = employeeApi('updatePartialOrder');
 
   // Common API builder
   static String api(String url, {String? version = 'v1'}) {

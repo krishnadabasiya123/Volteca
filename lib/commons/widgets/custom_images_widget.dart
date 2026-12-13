@@ -126,6 +126,7 @@ class CustomImage extends StatelessWidget {
       AppImage.placeHolderImage,
       width: width,
       height: height,
+      fit: fit,
     );
     return Theme.of(context).brightness == Brightness.dark ? ColoredBox(color: Colors.white, child: image) : image;
   }

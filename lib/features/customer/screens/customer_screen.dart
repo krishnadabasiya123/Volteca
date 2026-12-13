@@ -124,7 +124,7 @@ class _CustomerScreenState extends State<CustomerScreen> {
               controller: _searchController,
               focusNode: _seachFocusNode,
               height: 48,
-              hintText: AppLabels.searchCustomerHint,
+              hintText: AppLabels.searchCustomerHint.tr,
               prefixIcon: Icon(
                 Icons.search_rounded,
                 size: 20.rh(context),

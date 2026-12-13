@@ -18,6 +18,7 @@ class Quotation extends Equatable {
     required this.totalQuantity,
     required this.grandTotal,
     required this.items,
+    this.createdAt,
   });
 
   factory Quotation.empty() {
@@ -34,6 +35,7 @@ class Quotation extends Equatable {
       grandTotal: 1500,
       items: const [],
       customerModel: CustomerModel.empty(),
+      createdAt: DateTime(2026, 12, 10),
     );
   }
 
@@ -51,6 +53,7 @@ class Quotation extends Equatable {
       totalQuantity: json['total_quantity'] as num? ?? 0,
       grandTotal: json['grand_total'] as num? ?? 0,
       items: (json['items'] as List<dynamic>? ?? []).map((x) => Product.fromJson(x as Map<String, dynamic>)).toList(),
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),
     );
   }
 
@@ -66,6 +69,7 @@ class Quotation extends Equatable {
   final num totalQuantity;
   final num grandTotal;
   final List<Product> items;
+  final DateTime? createdAt;
 
   Quotation copyWith({
     int? id,
@@ -76,10 +80,11 @@ class Quotation extends Equatable {
     int? referenceId,
     String? quotationName,
     QuotationStatus? quotationStatus,
-    int? totalQuantity,
-    int? grandTotal,
+    num? totalQuantity,
+    num? grandTotal,
     List<Product>? items,
     CustomerModel? customerModel,
+    DateTime? createdAt,
   }) {
     return Quotation(
       id: id ?? this.id,
@@ -94,6 +99,7 @@ class Quotation extends Equatable {
       grandTotal: grandTotal ?? this.grandTotal,
       items: items ?? this.items,
       customerModel: customerModel ?? this.customerModel,
+      createdAt: createdAt ?? this.createdAt,
     );
   }
 
@@ -110,11 +116,12 @@ class Quotation extends Equatable {
     'grand_total': grandTotal,
     'items': items.map((x) => x.toJson()).toList(),
     'customer_model': customerModel.toJson(),
+    'created_at': createdAt?.toIso8601String(),
   };
 
   @override
   String toString() {
-    return '$id, $uuid, $companyId, $customerId, $customer, $referenceId, $quotationName, $quotationStatus, $totalQuantity, $grandTotal, $items, $customerModel';
+    return '$id, $uuid, $companyId, $customerId, $customer, $referenceId, $quotationName, $quotationStatus, $totalQuantity, $grandTotal, $items, $customerModel, $createdAt';
   }
 
   @override
@@ -131,7 +138,12 @@ class Quotation extends Equatable {
     grandTotal,
     items,
     customerModel,
+    createdAt,
   ];
+
+  bool get isDeleteQuotation => quotationStatus == QuotationStatus.inprogress || quotationStatus == QuotationStatus.hold;
+
+  bool get isEditQuotation => quotationStatus == QuotationStatus.inprogress || quotationStatus == QuotationStatus.hold;
 }
 
 class QuotationItem extends Equatable {

@@ -82,10 +82,14 @@ class QuotationRepository {
   }
 
   Future<List<Product>> getProductsByIds({
-    required int quotationId,
+    required List<int> productIds,
+    required int quotaionId,
   }) async {
     try {
-      final body = <String, dynamic>{'quotation_id': quotationId};
+      final body = <String, dynamic>{
+        'product_ids': productIds,
+        if (quotaionId > 0) 'quotation_id': quotaionId,
+      };
       final response = await Api.instance.post(
         url: Apis.getQuotationProducts,
         useAuthToken: true,
@@ -200,10 +204,18 @@ class QuotationRepository {
     try {
       final tempDir = await getTemporaryDirectory();
       final savePath = '${tempDir.path}/quotation_${quotationId}_${type.key}.pdf';
-      final url = '${Apis.downloadQuotationPdf}?id=$quotationId&type=${type.key}';
+
+      final withDiscount = type == QuotationPdfType.withDiscount ? 1 : 0;
+
+      final payload = {
+        'quotation_id': quotationId,
+        'with_discount': withDiscount,
+      };
 
       await Api.instance.download(
-        url: url,
+        url: Apis.downloadQuotationPdf,
+        method: 'POST',
+        parameter: FormData.fromMap(payload),
         cancelToken: cancelToken,
         savePath: savePath,
         useAuthToken: true,
@@ -215,6 +227,25 @@ class QuotationRepository {
       rethrow;
     } catch (e, st) {
       log(e.toString(), stackTrace: st);
+      throw ApiException(errorMessageKey: e.toString());
+    }
+  }
+
+  Future<String> deleteQuotation({required int quotationId}) async {
+    try {
+      final params = <String, dynamic>{'id': quotationId};
+      final response = await Api.instance.post(
+        url: Apis.deleteQuotation,
+        useAuthToken: true,
+        parameter: params,
+      );
+      if (response['error'] as bool) {
+        throw ApiException(errorMessageKey: response['message']?.toString() ?? 'Error');
+      }
+      return response['message'] as String;
+    } on ApiException catch (_) {
+      rethrow;
+    } catch (e, st) {
       throw ApiException(errorMessageKey: e.toString());
     }
   }

@@ -40,7 +40,6 @@ class UpdateQuotationStatusCubit extends Cubit<UpdateQuotationStatusState> {
 
   Future<void> updateQuotationStatus({required int quotationId, required QuotationStatus status}) async {
     emit(UpdateQuotationStatusLoading());
-    await Future.delayed(const Duration(seconds: 10));
     try {
       final response = await _quotationRepository.updateQuotationStatus(quotationId: quotationId, status: status);
       if (isClosed) return;

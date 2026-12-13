@@ -34,6 +34,7 @@ final class DownloadQuotationPdfSucess extends DownloadQuotationPdfState {
     this.isDownloadingToPhone = false,
     this.actionMessage,
     this.actionError,
+    this.downloadedFilePath,
   });
 
   final String savePath;
@@ -41,6 +42,7 @@ final class DownloadQuotationPdfSucess extends DownloadQuotationPdfState {
   final bool isDownloadingToPhone;
   final String? actionMessage;
   final String? actionError;
+  final String? downloadedFilePath;
 
   DownloadQuotationPdfSucess copyWith({
     String? savePath,
@@ -48,6 +50,7 @@ final class DownloadQuotationPdfSucess extends DownloadQuotationPdfState {
     bool? isDownloadingToPhone,
     String? actionMessage,
     String? actionError,
+    String? downloadedFilePath,
     bool clearActionFeedback = false,
   }) {
     return DownloadQuotationPdfSucess(
@@ -56,6 +59,7 @@ final class DownloadQuotationPdfSucess extends DownloadQuotationPdfState {
       isDownloadingToPhone: isDownloadingToPhone ?? this.isDownloadingToPhone,
       actionMessage: clearActionFeedback ? actionMessage : (actionMessage ?? this.actionMessage),
       actionError: clearActionFeedback ? actionError : (actionError ?? this.actionError),
+      downloadedFilePath: clearActionFeedback ? downloadedFilePath : (downloadedFilePath ?? this.downloadedFilePath),
     );
   }
 
@@ -66,6 +70,7 @@ final class DownloadQuotationPdfSucess extends DownloadQuotationPdfState {
     isDownloadingToPhone,
     actionMessage,
     actionError,
+    downloadedFilePath,
   ];
 }
 
@@ -176,6 +181,7 @@ class DownloadQuotationPdfCubit extends Cubit<DownloadQuotationPdfState> {
           isDownloadingToPhone: false,
           clearActionFeedback: true,
           actionMessage: 'PDF saved to ${savedFile.path}',
+          downloadedFilePath: savedFile.path,
         ),
       );
     } catch (e) {
@@ -209,9 +215,7 @@ class DownloadQuotationPdfCubit extends Cubit<DownloadQuotationPdfState> {
       return target.writeAsBytes(bytes, flush: true);
     }
 
-    final targetDir = Platform.isIOS
-        ? await getApplicationDocumentsDirectory()
-        : ((await getDownloadsDirectory()) ?? await getApplicationDocumentsDirectory());
+    final targetDir = Platform.isIOS ? await getApplicationDocumentsDirectory() : ((await getDownloadsDirectory()) ?? await getApplicationDocumentsDirectory());
     final target = File('${targetDir.path}/$fileName');
     return target.writeAsBytes(bytes, flush: true);
   }

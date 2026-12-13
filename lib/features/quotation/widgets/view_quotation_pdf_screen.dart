@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_pdfview/flutter_pdfview.dart';
 import 'package:get/get.dart';
+import 'package:open_filex/open_filex.dart';
 import 'package:voltaca/commons/widgets/app_scaffold.dart';
 import 'package:voltaca/commons/widgets/app_snackbar.dart';
 import 'package:voltaca/commons/widgets/custom_appbar.dart';
@@ -104,7 +105,14 @@ class _ViewQuotationPdfScreenState extends State<ViewQuotationPdfScreen> {
       listener: (context, state) {
         if (state is DownloadQuotationPdfSucess) {
           if (state.actionMessage != null) {
-            context.showSnack(state.actionMessage!, type: AppSnackType.success);
+            final filePath = state.downloadedFilePath;
+            context.showSnack(
+              state.actionMessage!,
+              type: AppSnackType.success,
+              duration: const Duration(seconds: 5),
+              actionLabel: filePath != null ? 'Open' : null,
+              onAction: filePath != null ? () => OpenFilex.open(filePath) : null,
+            );
           } else if (state.actionError != null) {
             context.showSnack(state.actionError!, type: AppSnackType.error);
           }
@@ -155,7 +163,7 @@ class _ViewQuotationPdfScreenState extends State<ViewQuotationPdfScreen> {
               CustomText(
                 AppLabels.preparingFile.tr,
                 fontSize: 16,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
                 color: scheme.onSurface,
               ),
               20.rhSizedBox(context),

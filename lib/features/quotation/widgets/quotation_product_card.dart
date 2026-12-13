@@ -51,14 +51,16 @@ class QuotationProductCard extends StatelessWidget {
             Container(
               width: 48.rw(context),
               height: 48.rw(context),
-              padding: EdgeInsets.all(10.rw(context)),
+              // padding: EdgeInsets.all(10.rw(context)),
               decoration: BoxDecoration(
-                color: accentColor.withValues(alpha: isDark ? 0.20 : 0.10),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: CustomImage(
-                image,
-                color: image.endsWith('.svg') ? accentColor : null,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: CustomImage(
+                  image,
+                  fit: BoxFit.cover,
+                ),
               ),
             ),
             12.rwSizedBox(context),
@@ -67,6 +69,7 @@ class QuotationProductCard extends StatelessWidget {
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+
                 children: [
                   CustomText(
                     name,
@@ -96,12 +99,21 @@ class QuotationProductCard extends StatelessWidget {
                 onRemove?.call();
               },
               behavior: HitTestBehavior.opaque,
-              child: Padding(
-                padding: EdgeInsets.all(4.rw(context)),
+              child: Container(
+                padding: EdgeInsets.all(5.rw(context)),
+                decoration: BoxDecoration(
+                  color: context.error.withValues(alpha: isDark ? 0.20 : 0.08),
+                  borderRadius: BorderRadius.circular(9),
+                ),
                 child: Icon(
+                  // height: 15.rh(context),
+                  // width: 15.rw(context),
+
+                  // AppImage.delete,
+                  // size: 18.rh(context),
                   Icons.close_rounded,
-                  size: 18.rh(context),
-                  color: context.textHint,
+                  size: 15.rh(context),
+                  color: context.error,
                 ),
               ),
             ),

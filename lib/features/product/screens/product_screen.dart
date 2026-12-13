@@ -19,6 +19,7 @@ import 'package:voltaca/features/customer/models/customer_model.dart';
 import 'package:voltaca/features/order/cubits/cart/get_order_cart_cubit.dart';
 import 'package:voltaca/features/product/cubits/get_product_cubit.dart';
 import 'package:voltaca/features/product/models/product.dart';
+import 'package:voltaca/features/product/widgets/clear_cart_dialogue.dart';
 import 'package:voltaca/features/product/widgets/product_card.dart';
 import 'package:voltaca/features/product/widgets/product_filter_bottom_sheet.dart';
 import 'package:voltaca/features/quotation/cubits/Cart/get_quotation_cart_cubit.dart';
@@ -137,6 +138,8 @@ class _ProductScreenState extends State<ProductScreen> {
           brandId: selectedBrandIds,
           search: _searchController.text.trim(),
           customerId: widget.customer?.id,
+          isFromOrder: widget.isFromOrder,
+          isFromQuotation: widget.isFromQuotation,
         );
       } catch (e) {
         log('error fetchProducts $e');
@@ -230,54 +233,120 @@ class _ProductScreenState extends State<ProductScreen> {
             ),
           ),
           if (widget.customer != null && (widget.isFromQuotation || widget.isFromOrder))
+            // Builder(
+            //   builder: (context) {
+            //     final productState = context.watch<GetProductCubit>().state;
+            //     if (productState is! GetProductSucess) {
+            //       return const SizedBox.shrink();
+            //     }
+            //     if (widget.isFromQuotation) {
+            //       final cartState = context.watch<GetQuotationCartCubit>().state;
+            //       if (cartState is! GetQuotationCartSuccess || cartState.cart.customerId != widget.customer!.id) {
+            //         return const SizedBox.shrink();
+            //       }
+            //       final cartProducts = cartState.cart.products;
+            //       final productIds = cartProducts.map((e) => e.productId).toList();
+            //       return QuotationCartBottomBar(
+            //         itemCount: cartProducts.length,
+            //         onTapCart: () {},
+            //         onDone: () {
+            //           Get.back<List<int>>(result: productIds);
+            //         },
+            //         onDelete: () {},
+            //       );
+            //     }
+            //     if (widget.isFromOrder) {
+            //       final orderCartState = context.watch<GetOrderCartCubit>().state;
+            //       if (orderCartState is! GetOrderCartSuccess || orderCartState.cart.customerId != widget.customer!.id) {
+            //         return const SizedBox.shrink();
+            //       }
+            //       final orderProducts = orderCartState.cart.products;
+            //       final productIds = orderProducts.map((e) => e.productId).toList();
+            //       final products = context.read<GetProductCubit>().getProductsForCart(productIds: productIds);
+            //       return QuotationCartBottomBar(
+            //         itemCount: orderProducts.length,
+            //         onTapCart: () {},
+            //         onDone: () {
+            //           Get.back<List<Product>>(result: products);
+            //         },
+            //         onDelete: () {},
+            //       );
+            //     }
+            //     return const SizedBox.shrink();
+            //   },
+            // ),
             Builder(
               builder: (context) {
-                final productState = context.watch<GetProductCubit>().state;
-                if (productState is! GetProductSucess) {
+                final customerId = widget.customer?.id;
+                if (customerId == null || (!widget.isFromQuotation && !widget.isFromOrder)) {
                   return const SizedBox.shrink();
                 }
 
+                final isProductLoaded = context.select<GetProductCubit, bool>(
+                  (cubit) => cubit.state is GetProductSucess,
+                );
+                if (!isProductLoaded) return const SizedBox.shrink();
+
+                // 1. Quotation Flow
                 if (widget.isFromQuotation) {
-                  final cartState = context.watch<GetQuotationCartCubit>().state;
-                  if (cartState is! GetQuotationCartSuccess || cartState.cart.customerId != widget.customer!.id) {
-                    return const SizedBox.shrink();
-                  }
+                  final productIds = context.select<GetQuotationCartCubit, List<int>?>(
+                    (cubit) {
+                      final state = cubit.state;
+                      if (state is GetQuotationCartSuccess && state.cart.customerId == customerId) {
+                        return state.cart.products.map((e) => e.productId).toList();
+                      }
+                      return null;
+                    },
+                  );
 
-                  final cartProducts = cartState.cart.products;
-                  final productIds = cartProducts.map((e) => e.productId).toList();
-                  final products = context.read<GetProductCubit>().getProductsForCart(productIds: productIds);
+                  if (productIds == null) return const SizedBox.shrink();
 
                   return QuotationCartBottomBar(
-                    itemCount: cartProducts.length,
+                    itemCount: productIds.length,
                     onTapCart: () {},
-                    onDone: () {
-                      Get.back<List<Product>>(result: products);
+                    onDone: () => Get.back<List<int>>(result: productIds),
+                    onDelete: () {
+                      showClearCartDialogue(
+                        context,
+                        customerId: customerId,
+                        isFromQuotation: true,
+                        isFromOrder: false,
+                      );
                     },
-                    onDelete: () {},
                   );
                 }
 
-                if (widget.isFromOrder) {
-                  final orderCartState = context.watch<GetOrderCartCubit>().state;
-                  if (orderCartState is! GetOrderCartSuccess || orderCartState.cart.customerId != widget.customer!.id) {
-                    return const SizedBox.shrink();
-                  }
+                // 2. Order Flow
+                final orderProductIds = context.select<GetOrderCartCubit, List<int>?>(
+                  (cubit) {
+                    final state = cubit.state;
+                    if (state is GetOrderCartSuccess && state.cart.customerId == customerId) {
+                      return state.cart.products.map((e) => e.productId).toList();
+                    }
+                    return null;
+                  },
+                );
 
-                  final orderProducts = orderCartState.cart.products;
-                  final productIds = orderProducts.map((e) => e.productId).toList();
-                  final products = context.read<GetProductCubit>().getProductsForCart(productIds: productIds);
+                if (orderProductIds == null) return const SizedBox.shrink();
 
-                  return QuotationCartBottomBar(
-                    itemCount: orderProducts.length,
-                    onTapCart: () {},
-                    onDone: () {
-                      Get.back<List<Product>>(result: products);
-                    },
-                    onDelete: () {},
-                  );
-                }
-
-                return const SizedBox.shrink();
+                return QuotationCartBottomBar(
+                  itemCount: orderProductIds.length,
+                  onTapCart: () {},
+                  onDone: () {
+                    // final products = context.read<GetProductCubit>().getProductsForCart(
+                    //   productIds: orderProductIds,
+                    // );
+                    Get.back<List<int>>(result: orderProductIds);
+                  },
+                  onDelete: () {
+                    showClearCartDialogue(
+                      context,
+                      customerId: customerId,
+                      isFromQuotation: false,
+                      isFromOrder: true,
+                    );
+                  },
+                );
               },
             ),
         ],
@@ -359,6 +428,7 @@ class _ProductScreenState extends State<ProductScreen> {
                   showAddButton: _showAddButton,
                   customer: widget.customer,
                   isFromQuotation: widget.isFromQuotation,
+                  isFromOrder: widget.isFromOrder,
                   disableProduct: isAlreadyAdded,
 
                   onTap: () {
@@ -368,6 +438,9 @@ class _ProductScreenState extends State<ProductScreen> {
                       arguments: {
                         'product': product,
                         'customer': widget.customer,
+                        'isFromQuotation': widget.isFromQuotation,
+                        'isFromOrder': widget.isFromOrder,
+                        'disableProduct': isAlreadyAdded,
                       },
                     );
                   },

@@ -138,7 +138,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
         titleTextStyle: TextStyle(
           fontFamily: 'PlusJakartaSans',
           color: effectiveFgColor,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w500,
           fontSize: 18.rf(context),
         ),
 

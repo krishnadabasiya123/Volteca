@@ -409,19 +409,36 @@ class Api {
     required String savePath,
     required void Function(double) updateDownloadedPercentage,
     bool useAuthToken = false,
+    String method = 'GET',
+    Object? parameter,
   }) async {
     try {
       final dio = _getDio();
 
       final requestHeaders = headers(useAuthToken: useAuthToken);
       requestHeaders['Accept'] = 'application/pdf';
-      requestHeaders['Content-Type'] = 'application/pdf';
+      if (parameter == null) {
+        requestHeaders['Content-Type'] = 'application/pdf';
+      }
+
+      final dynamic requestData = parameter == null
+          ? null
+          : (parameter is FormData
+                ? parameter
+                : FormData.fromMap(
+                    parameter as Map<String, dynamic>,
+                    ListFormat.multiCompatible,
+                  ));
 
       await dio.download(
         url,
         savePath,
         cancelToken: cancelToken,
-        options: Options(headers: requestHeaders),
+        data: requestData,
+        options: Options(
+          method: method,
+          headers: requestHeaders,
+        ),
         onReceiveProgress: (count, total) {
           if (total != -1) {
             updateDownloadedPercentage((count / total) * 100);

@@ -35,7 +35,7 @@ abstract final class AppTheme {
   );
 
   static const ColorScheme _darkScheme = ColorScheme.dark(
-    primary: AppPalette.primary,
+    primary: Color(0xFF2E37E7),
     onPrimary: AppPalette.white,
     primaryContainer: Color(0xFF25234D),
     onPrimaryContainer: Color(0xFFC7D2FE),

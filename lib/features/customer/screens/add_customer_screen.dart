@@ -111,19 +111,6 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
       selectedCountryId.value = c.countryId > 0 ? c.countryId : -1;
       selectedStateId.value = c.stateId > 0 ? c.stateId : -1;
       selectedCityId.value = c.cityId > 0 ? c.cityId : -1;
-
-      if (selectedCountryId.value != -1) {
-        final data = context.read<GetCountryCubit>().getCountryById(selectedCountryId.value);
-        _countryController.text = data?.name ?? '';
-      }
-      if (selectedStateId.value != -1) {
-        final data = context.read<GetStateCubit>().getStateById(selectedStateId.value);
-        _stateController.text = data?.name ?? '';
-      }
-      if (selectedCityId.value != -1) {
-        final data = context.read<GetCityCubit>().getCityById(selectedCityId.value);
-        _cityController.text = data?.name ?? '';
-      }
     }
   }
 
@@ -521,15 +508,14 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
 
   Widget _buildCountryField() {
     return BlocConsumer<GetCountryCubit, GetCountryState>(
-      listener: (context, state) async {
-        // if (state is GetCountrySuccess) {
-        //   final countries = state.countries;
-        //   if (countries.isNotEmpty && selectedCountryId.value == -1) {
-        //     _countryController.text = countries.first.name;
-        //     selectedCountryId.value = countries.first.id;
-        //     context.read<GetStateCubit>().getState(countryId: countries.first.id);
-        //   }
-        // }
+      listener: (context, state) {
+        if (state is GetCountrySuccess && widget.isEdit && selectedCountryId.value != -1) {
+          final country = context.read<GetCountryCubit>().getCountryById(selectedCountryId.value);
+          if (country != null) {
+            _countryController.text = country.name;
+            context.read<GetStateCubit>().getState(countryId: country.id);
+          }
+        }
       },
       builder: (context, state) {
         final isLoading = state is GetCountryLoading;
@@ -618,14 +604,12 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
   Widget _buildStateField() {
     return BlocConsumer<GetStateCubit, GetStateState>(
       listener: (context, state) {
-        if (state is GetStateLoaded) {
-          // final states = state.states;
-          // if (states.isNotEmpty && selectedStateId.value == -1) {
-          //   _stateController.text = states.first.name;
-          //   selectedStateId.value = states.first.id;
-          //   context.read<GetCityCubit>().getCity(stateId: states.first.id);
-          // }
-          context.read<GetCityCubit>().getCity(stateId: selectedStateId.value);
+        if (state is GetStateLoaded && selectedStateId.value != -1) {
+          final matchedState = context.read<GetStateCubit>().getStateById(selectedStateId.value);
+          if (matchedState != null) {
+            _stateController.text = matchedState.name;
+            context.read<GetCityCubit>().getCity(stateId: matchedState.id);
+          }
         }
       },
       builder: (context, state) {
@@ -715,13 +699,12 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
   Widget _buildCityField() {
     return BlocConsumer<GetCityCubit, GetCityState>(
       listener: (context, state) {
-        // if (state is GetCityLoaded) {
-        //   final cities = state.cities;
-        //   if (cities.isNotEmpty && selectedCityId.value == -1) {
-        //     _cityController.text = cities.first.name;
-        //     selectedCityId.value = cities.first.id;
-        //   }
-        // }
+        if (state is GetCityLoaded && selectedCityId.value != -1) {
+          final city = context.read<GetCityCubit>().getCityById(selectedCityId.value);
+          if (city != null) {
+            _cityController.text = city.name;
+          }
+        }
       },
       builder: (context, state) {
         final isLoading = state is GetCityLoading;

@@ -61,7 +61,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       CustomText(
                         '${AppLabels.hello.tr} $username',
                         fontSize: 16.rf(context),
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                         color: Colors.white,
                         maxLines: 1,
                       ),

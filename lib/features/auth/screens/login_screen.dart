@@ -165,7 +165,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             child: CustomText(
                               AppLabels.welcomeBack.tr,
                               fontSize: 21.rf(context),
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w500,
                               color: Colors.white,
                             ),
                           ),
@@ -238,49 +238,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
 
                                     14.rhSizedBox(context),
-
-                                    // // Remember Me Toggle Row
-                                    // GestureDetector(
-                                    //   onTap: () {
-                                    //     HapticFeedback.selectionClick();
-                                    //     setState(() => _rememberMe = !_rememberMe);
-                                    //   },
-                                    //   behavior: HitTestBehavior.opaque,
-                                    //   child: Row(
-                                    //     mainAxisSize: MainAxisSize.min,
-                                    //     children: [
-                                    //       SizedBox(
-                                    //         width: 22,
-                                    //         height: 22,
-                                    //         child: Checkbox(
-                                    //           value: _rememberMe,
-                                    //           onChanged: (val) {
-                                    //             HapticFeedback.selectionClick();
-                                    //             setState(() => _rememberMe = val ?? true);
-                                    //           },
-                                    //           activeColor: context.primary,
-                                    //           materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                    //           shape: RoundedRectangleBorder(
-                                    //             borderRadius: BorderRadius.circular(5),
-                                    //           ),
-                                    //           side: BorderSide(
-                                    //             color: context.border,
-                                    //             width: 1.5,
-                                    //           ),
-                                    //         ),
-                                    //       ),
-                                    //       8.rwSizedBox(context),
-                                    //       CustomText(
-                                    //         AppLabels.rememberMe.tr,
-                                    //         fontSize: 13.rf(context),
-                                    //         fontWeight: FontWeight.w500,
-                                    //         color: context.textSecondary,
-                                    //       ),
-                                    //     ],
-                                    //   ),
-                                    // ),
-
-                                    // 22.rhSizedBox(context),
 
                                     // Vibrant Gradient Sign In Button
                                     BlocConsumer<SignInCubit, SignInState>(

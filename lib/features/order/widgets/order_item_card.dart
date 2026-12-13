@@ -5,20 +5,22 @@ import 'package:voltaca/commons/widgets/custom_images_widget.dart';
 import 'package:voltaca/commons/widgets/custom_text_widget.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
-import 'package:voltaca/features/order/models/order_detail_item.dart';
+import 'package:voltaca/features/order/models/order.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 
 /// Displays an order line item with rate/total, delete action, and a Deliver button.
 class OrderItemCard extends StatelessWidget {
   const OrderItemCard({
     required this.item,
-    required this.onDelete,
     required this.onDeliver,
+    this.onDelete,
+    this.onEdit,
     super.key,
   });
 
   final OrderItemModel item;
-  final VoidCallback onDelete;
+  final VoidCallback? onDelete;
+  final VoidCallback? onEdit;
   final VoidCallback onDeliver;
 
   @override
@@ -64,7 +66,7 @@ class OrderItemCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     CustomText(
-                      item.name,
+                      item.productName,
                       fontSize: 13.5.rf(context),
                       fontWeight: FontWeight.w500,
                       color: context.textPrimary,
@@ -73,7 +75,7 @@ class OrderItemCard extends StatelessWidget {
                     ),
                     3.rhSizedBox(context),
                     CustomText(
-                      '${item.sku}  •  ${OrderItemModel.formatAmount(item.unitPrice)} / ${item.unitName}',
+                      '•  $currencySymbol${item.price.formatAmount()} / ${item.unit}',
                       fontSize: 11.5.rf(context),
                       fontWeight: FontWeight.w500,
                       color: context.textSecondary.withValues(alpha: 0.8),
@@ -82,12 +84,22 @@ class OrderItemCard extends StatelessWidget {
                   ],
                 ),
               ),
-              8.rwSizedBox(context),
-              _SmallIconBtn(
-                iconPath: AppImage.delete,
-                color: context.error,
-                onTap: onDelete,
-              ),
+              if (onEdit != null) ...[
+                8.rwSizedBox(context),
+                _SmallIconBtn(
+                  iconPath: AppImage.edit,
+                  color: context.primary,
+                  onTap: onEdit!,
+                ),
+              ],
+              if (onDelete != null && item.pendingQty > 0) ...[
+                8.rwSizedBox(context),
+                _SmallIconBtn(
+                  iconPath: AppImage.delete,
+                  color: context.error,
+                  onTap: onDelete!,
+                ),
+              ],
             ],
           ),
 
@@ -98,13 +110,13 @@ class OrderItemCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               CustomText(
-                '${item.orderedQty} ${item.unitName} × ${OrderItemModel.formatAmount(item.unitPrice)}',
+                '${item.qty.formatAmount()} ${item.unit} × $currencySymbol${item.price.formatAmount()}',
                 fontSize: 12.5.rf(context),
                 fontWeight: FontWeight.w500,
                 color: context.textSecondary,
               ),
               CustomText(
-                OrderItemModel.formatAmount(item.lineTotal),
+                '$currencySymbol${item.netAmount.formatAmount()}',
                 fontSize: 15.5.rf(context),
                 fontWeight: FontWeight.w500,
                 color: context.primary,
@@ -135,7 +147,7 @@ class OrderItemCard extends StatelessWidget {
                     Icon(Icons.local_shipping_outlined, size: 17.rh(context), color: context.success),
                     6.rwSizedBox(context),
                     CustomText(
-                      '${AppLabels.deliverQty.tr} (${item.pendingQty} ${item.unitName} ${AppLabels.left.tr})',
+                      '${AppLabels.deliverQty.tr} (${item.pendingQty.formatAmount()} ${item.unit} ${AppLabels.left.tr})',
                       fontSize: 12.5.rf(context),
                       fontWeight: FontWeight.w600,
                       color: context.success,
@@ -157,7 +169,7 @@ class OrderItemCard extends StatelessWidget {
                   Icon(Icons.check_circle_outline_rounded, size: 16.rh(context), color: context.success),
                   6.rwSizedBox(context),
                   CustomText(
-                    '${AppLabels.all.tr} ${item.orderedQty} ${item.unitName} ${AppLabels.delivered.tr}',
+                    '${AppLabels.all.tr} ${item.qty.formatAmount()} ${item.unit} ${AppLabels.delivered.tr}',
                     fontSize: 12.rf(context),
                     fontWeight: FontWeight.w600,
                     color: context.success,

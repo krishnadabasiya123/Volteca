@@ -59,7 +59,7 @@ class WorkspaceMetricTile extends StatelessWidget {
               child: CustomText(
                 value.tr,
                 fontSize: 16.rf(context),
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
                 color: Colors.white,
               
                 maxLines: 1,
@@ -155,7 +155,7 @@ class ActiveWorkspaceCard extends StatelessWidget {
           CustomText(
             companyName,
             fontSize: 18.rf(context),
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w500,
             color: Colors.white,
             maxLines: 1,
           ),

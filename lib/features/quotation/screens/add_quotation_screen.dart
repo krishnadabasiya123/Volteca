@@ -23,8 +23,8 @@ import 'package:voltaca/features/quotation/cubits/add_quotation_item_for_edit_cu
 import 'package:voltaca/features/quotation/cubits/create_quotation_cubit.dart';
 import 'package:voltaca/features/quotation/cubits/get_quotation_cubit.dart';
 import 'package:voltaca/features/quotation/models/cart/quotation.dart';
+import 'package:voltaca/features/quotation/widgets/quotation_item_remove_dialogue.dart';
 import 'package:voltaca/features/quotation/widgets/quotation_product_card.dart';
-import 'package:voltaca/features/quotation/widgets/quotation_remove_dialogue.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 
 class AddQuotationScreen extends StatefulWidget {
@@ -69,7 +69,7 @@ class _AddQuotationScreenState extends State<AddQuotationScreen> {
       final productIds = quotation.items.map((e) => e.id).toList();
       context.read<AddEditMergeQuotationCubit>().getProductById(
         quotaionId: quotation.id,
-        // productIds: productIds,
+        productIds: productIds,
       );
     } else {
       context.read<AddEditMergeQuotationCubit>().initAddMode();
@@ -114,6 +114,9 @@ class _AddQuotationScreenState extends State<AddQuotationScreen> {
                 builder: (context, state) {
                   final isLoading = state is CreateQuotationLoading;
                   final isUpdateLoading = updateAddState is AddQuotationItemForEditLoading;
+                  final mergeSuccessState = addEditMergeQuotationState is AddEditMergeQuotationSucess ? addEditMergeQuotationState : null;
+                  final isMergeBlocked =
+                      addEditMergeQuotationState is AddEditMergeQuotationInitial || addEditMergeQuotationState is AddEditMergeQuotationLoading || (mergeSuccessState?.isLoading ?? false);
                   return Container(
                     padding: EdgeInsets.symmetric(
                       horizontal: 14.rw(context),
@@ -159,7 +162,7 @@ class _AddQuotationScreenState extends State<AddQuotationScreen> {
                                 CustomText(
                                   AppLabels.grandTotal.tr,
                                   fontSize: 10.5.rf(context),
-                                  fontWeight: FontWeight.w500,
+                                  fontWeight: FontWeight.w600,
                                   color: context.textSecondary,
                                   maxLines: 1,
                                 ),
@@ -167,9 +170,9 @@ class _AddQuotationScreenState extends State<AddQuotationScreen> {
                                   fit: BoxFit.scaleDown,
                                   alignment: Alignment.centerLeft,
                                   child: CustomText(
-                                    context.read<AddEditMergeQuotationCubit>().getGrandTotal().formatAmount(),
+                                    '$currencySymbol ${context.read<AddEditMergeQuotationCubit>().getGrandTotal().formatAmount()}',
                                     fontSize: 15.5.rf(context),
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w500,
                                     color: context.primary,
                                     maxLines: 1,
                                   ),
@@ -188,7 +191,7 @@ class _AddQuotationScreenState extends State<AddQuotationScreen> {
                             text: (widget.isEdit) ? AppLabels.updateQuotation.tr : AppLabels.generateQuotation.tr,
                             height: 46,
                             borderRadius: BorderRadius.circular(14),
-                            onPressed: isLoading || isUpdateLoading
+                            onPressed: isLoading || isUpdateLoading || isMergeBlocked
                                 ? null
                                 : () {
                                     if (_formKey.currentState!.validate()) {
@@ -196,9 +199,9 @@ class _AddQuotationScreenState extends State<AddQuotationScreen> {
                                         context.snackbar(AppLabels.selectCustomer.tr);
                                         return;
                                       }
-                                      if (addEditMergeQuotationState is! AddEditMergeQuotationSucess) return;
+                                      if (mergeSuccessState == null) return;
 
-                                      final products = addEditMergeQuotationState.nonSyncProducts;
+                                      final products = mergeSuccessState.nonSyncProducts;
                                       if (products.isEmpty) {
                                         if (widget.isEdit) {
                                           Get.back<void>();
@@ -258,6 +261,14 @@ class _AddQuotationScreenState extends State<AddQuotationScreen> {
         },
         child: MultiBlocListener(
           listeners: [
+            BlocListener<GetQuotationCartCubit, GetQuotationCartState>(
+              listener: (context, state) {
+                if (state is GetQuotationCartSuccess && state.cart.customerId == customerModel?.id) {
+                  final cartIds = state.cart.products.map((e) => e.productId).toSet();
+                  context.read<AddEditMergeQuotationCubit>().syncNonSyncProducts(cartIds);
+                }
+              },
+            ),
             BlocListener<CreateQuotationCubit, CreateQuotationState>(
               listener: (context, state) {
                 if (state is CreateQuotationSucess) {
@@ -287,322 +298,357 @@ class _AddQuotationScreenState extends State<AddQuotationScreen> {
                 }
               },
             ),
+            BlocListener<AddEditMergeQuotationCubit, AddEditMergeQuotationState>(
+              listenWhen: (_, current) => current is AddEditMergeQuotationSucess && current.isError && current.exception != null,
+              listener: (context, state) {
+                if (state is AddEditMergeQuotationSucess && state.exception != null) {
+                  context.showSnack(
+                    state.exception!.errorMessageKey.tr,
+                    type: AppSnackType.error,
+                  );
+                }
+              },
+            ),
           ],
-          child: BlocBuilder<AddEditMergeQuotationCubit, AddEditMergeQuotationState>(
-            builder: (context, state) {
-              if (state is AddEditMergeQuotationFaluire) {
-                return CustomErrorWidget(
-                  errorType: state.exception.type,
-                  retry: ErrorRetry(
-                    height: 45.rh(context),
-                    onRetry: () {
-                      if (widget.isEdit) {
-                        context.read<AddEditMergeQuotationCubit>().getProductById(
-                          quotaionId: widget.quotation!.id,
-                        );
-                      }
-                    },
-                  ),
-                );
-              }
-
-              if (state is AddEditMergeQuotationSucess) {
-                final products = widget.isEdit ? [...state.syncProduts, ...state.nonSyncProducts] : state.nonSyncProducts;
-                return SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  padding: EdgeInsets.fromLTRB(
-                    14.rw(context),
-                    12.rh(context),
-                    14.rw(context),
-                    24.rh(context),
-                  ),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // 1. Customer Selection Section
-                        GestureDetector(
-                          onTap: widget.isEdit
-                              ? null
-                              : () async {
-                                  final value = await Get.toNamed<dynamic>(Routes.customerScreen, arguments: {'isFromQuotationScreen': true}, preventDuplicates: false);
-                                  if (value is CustomerModel) {
-                                    setState(() {
-                                      customerModel = value;
-                                    });
-                                  }
-                                },
-                          behavior: HitTestBehavior.opaque,
-                          child: Container(
-                            padding: EdgeInsets.all(14.rw(context)),
-                            decoration: BoxDecoration(
-                              color: context.card,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: context.primary.withValues(alpha: isDark ? 0.35 : 0.25),
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 3),
-                                ),
-                              ],
-                            ),
-                            child: Row(
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(
+              14.rw(context),
+              12.rh(context),
+              14.rw(context),
+              24.rh(context),
+            ),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // 1. Customer Selection Section
+                  GestureDetector(
+                    onTap: widget.isEdit
+                        ? null
+                        : () async {
+                            final value = await Get.toNamed<dynamic>(Routes.customerScreen, arguments: {'isFromQuotationScreen': true}, preventDuplicates: false);
+                            if (value is CustomerModel) {
+                              setState(() {
+                                customerModel = value;
+                              });
+                            }
+                          },
+                    behavior: HitTestBehavior.opaque,
+                    child: Container(
+                      padding: EdgeInsets.all(14.rw(context)),
+                      decoration: BoxDecoration(
+                        color: context.card,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: context.primary.withValues(alpha: isDark ? 0.35 : 0.25),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      if (customerModel == null || customerModel!.name.isEmpty) ...[
-                                        CustomText(
-                                          AppLabels.selectCustomer.tr,
-                                          fontSize: 14.5.rf(context),
-                                          fontWeight: FontWeight.w500,
-                                          color: context.textPrimary,
-                                          maxLines: 1,
-                                        ),
-                                      ] else ...[
-                                        CustomText(
-                                          customerModel!.name,
-                                          fontSize: 14.5.rf(context),
-                                          fontWeight: FontWeight.w500,
-                                          color: context.textPrimary,
-                                          maxLines: 1,
-                                        ),
-                                        3.rhSizedBox(context),
-                                        CustomText(
-                                          '${customerModel!.countryCode} ${customerModel!.phone}',
-                                          fontSize: 12.rf(context),
-                                          fontWeight: FontWeight.w400,
-                                          color: context.textSecondary,
-                                          maxLines: 1,
-                                        ),
-                                      ],
-
-                                      // CustomText(
-                                      //   'Kutch Engineering Works',
-                                      //   fontSize: 14.5.rf(context),
-                                      //   fontWeight: FontWeight.w500,
-                                      //   color: context.textPrimary,
-                                      //   maxLines: 1,
-                                      // ),
-                                      // 3.rhSizedBox(context),
-                                      // CustomText(
-                                      //   '+91 98251 22334  •  Bhuj, Gujarat',
-                                      //   fontSize: 12.rf(context),
-                                      //   fontWeight: FontWeight.w400,
-                                      //   color: context.textSecondary,
-                                      //   maxLines: 1,
-                                      // ),
-                                    ],
+                                if (customerModel == null || customerModel!.name.isEmpty) ...[
+                                  CustomText(
+                                    AppLabels.selectCustomer.tr,
+                                    fontSize: 14.5.rf(context),
+                                    fontWeight: FontWeight.w500,
+                                    color: context.textPrimary,
+                                    maxLines: 1,
                                   ),
-                                ),
-                                if (!widget.isEdit) ...[
-                                  8.rwSizedBox(context),
-                                  Container(
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 10.rw(context),
-                                      vertical: 5.rh(context),
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: context.primary.withValues(alpha: isDark ? 0.20 : 0.08),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: CustomText(
-                                      AppLabels.change.tr,
-                                      fontSize: 11.5.rf(context),
-                                      fontWeight: FontWeight.w600,
-                                      color: context.primary,
-                                    ),
+                                ] else ...[
+                                  CustomText(
+                                    customerModel!.name,
+                                    fontSize: 14.5.rf(context),
+                                    fontWeight: FontWeight.w500,
+                                    color: context.textPrimary,
+                                    maxLines: 1,
+                                  ),
+                                  3.rhSizedBox(context),
+                                  CustomText(
+                                    '${customerModel!.countryCode} ${customerModel!.phone}',
+                                    fontSize: 12.rf(context),
+                                    fontWeight: FontWeight.w400,
+                                    color: context.textSecondary,
+                                    maxLines: 1,
                                   ),
                                 ],
                               ],
                             ),
                           ),
-                        ),
-
-                        10.rhSizedBox(context),
-                        CustomTextField(
-                          controller: _nameController,
-                          isRequired: true,
-                          readOnly: widget.isEdit,
-                          enabled: !widget.isEdit,
-                          hintText: AppLabels.quotationName.tr,
-                          textInputAction: TextInputAction.next,
-                          borderRadius: 12,
-                          borderColor: context.primary.withValues(alpha: isDark ? 0.35 : 0.25),
-                        ),
-                        10.rhSizedBox(context),
-                        // 2. Selected Products Header + Add Button
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Row(
-                              children: [
-                                CustomText(
-                                  AppLabels.selectedProducts.tr,
-                                  fontSize: 15.rf(context),
-                                  fontWeight: FontWeight.w500,
-                                  color: context.textPrimary,
-                                ),
-                                8.rwSizedBox(context),
-                                Container(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 8.rw(context),
-                                    vertical: 2.rh(context),
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: context.primary.withValues(alpha: isDark ? 0.22 : 0.10),
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: CustomText(
-                                    '${products.length}',
-                                    fontSize: 12.rf(context),
-                                    fontWeight: FontWeight.w500,
-                                    color: context.primary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            GestureDetector(
-                              onTap: () async {
-                                HapticFeedback.lightImpact();
-                                if (customerModel == null) {
-                                  context.showSnack(AppLabels.pleaseSelectCustomer.tr);
-                                  return;
-                                }
-                                final existingProductIds = widget.isEdit ? state.syncProduts.map((e) => e.id).toSet() : <int>{};
-                                final result = await Get.toNamed<dynamic>(
-                                  Routes.productScreen,
-                                  arguments: {'isFromQuotation': true, 'customer': customerModel, 'disabledProductIds': existingProductIds},
-                                );
-                                if (result != null) {
-                                  context.read<AddEditMergeQuotationCubit>().updateNonSyncProducts(result as List<Product>);
-                                }
-                              },
-                              behavior: HitTestBehavior.opaque,
-                              child: Container(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 12.rw(context),
-                                  vertical: 6.rh(context),
-                                ),
-                                decoration: BoxDecoration(
-                                  color: context.primary,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.add_rounded,
-                                      size: 16.rh(context),
-                                      color: Colors.white,
-                                    ),
-                                    4.rwSizedBox(context),
-                                    CustomText(
-                                      AppLabels.addProduct.tr,
-                                      fontSize: 12.rf(context),
-                                      fontWeight: FontWeight.w500,
-                                      color: Colors.white,
-                                    ),
-                                  ],
-                                ),
+                          if (!widget.isEdit) ...[
+                            8.rwSizedBox(context),
+                            Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 10.rw(context),
+                                vertical: 5.rh(context),
+                              ),
+                              decoration: BoxDecoration(
+                                color: context.primary.withValues(alpha: isDark ? 0.20 : 0.08),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: CustomText(
+                                AppLabels.change.tr,
+                                fontSize: 11.5.rf(context),
+                                fontWeight: FontWeight.w600,
+                                color: context.primary,
                               ),
                             ),
                           ],
-                        ),
-                        12.rhSizedBox(context),
-
-                        if (products.isNotEmpty)
-                          ListView.separated(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount: products.length,
-                            separatorBuilder: (_, _) => Divider(
-                              height: 1,
-                              indent: 12.rw(context),
-                              endIndent: 12.rw(context),
-                              color: context.border.withValues(alpha: isDark ? 0.25 : 0.45),
-                            ),
-                            itemBuilder: (context, index) {
-                              final product = products[index];
-
-                              return Container(
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: QuotationProductCard(
-                                  name: product.name,
-                                  image: product.image,
-                                  unitName: product.unit,
-                                  unitPrice: product.formattedEffectivePrice,
-                                  totalQty: product.quotationCartQty,
-                                  totalPrice: product.formattedQuotationLineTotal,
-                                  isSyncWithServer: product.isSyncWithServer,
-                                  accentColor: context.primary,
-                                  isGrouped: true,
-                                  onRemove: () {
-                                    showQuotationCartRemoveDialogue(
-                                      context,
-                                      customerId: customerModel!.id,
-                                      productId: product.id,
-                                      isSyncWithServer: product.isSyncWithServer,
-                                      quotationId: widget.quotation?.id ?? 0,
-                                      onConfirm: () {
-                                        if (!context.mounted) return;
-                                        context.read<AddEditMergeQuotationCubit>().removeProductLocally(
-                                          productId: product.id,
-                                        );
-                                      },
-                                    );
-                                  },
-                                  onQtyTap: () {
-                                    final customerId = customerModel!.id;
-                                    showQuotationQtySheet(
-                                      context,
-                                      product: product,
-                                      customerId: customerId,
-                                      initialQty: product.quotationCartQty,
-                                      quotationId: widget.quotation?.id ?? 0,
-                                      actionOnSuccess: (items) {
-                                        if (product.isSyncWithServer) {
-                                          context.read<AddEditMergeQuotationCubit>().updateProductLocally(item: items);
-                                        } else {
-                                          context.read<AddEditMergeQuotationCubit>().updateProductLocally(item: items);
-
-                                          context.read<GetQuotationCartCubit>().updateQuantity(customerId: customerId, item: items);
-                                        }
-                                      },
-                                      actionOnRemove: (productId) {
-                                        if (product.isSyncWithServer) {
-                                          context.read<AddEditMergeQuotationCubit>().removeProductLocally(productId: productId);
-                                        } else {
-                                          context.read<AddEditMergeQuotationCubit>().removeProductLocally(productId: productId);
-
-                                          context.read<GetQuotationCartCubit>().removeProductLocally(customerId: customerId, productId: productId);
-                                        }
-                                      },
-                                    );
-                                  },
-                                ),
-                              );
-                            },
-                          )
-                        else
-                          const EmptyProductsCard(),
-
-                        // 3. Selected Products Empty State
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                );
-              }
-              return const Center(child: CircularProgressIndicator());
-            },
+
+                  10.rhSizedBox(context),
+                  CustomTextField(
+                    controller: _nameController,
+                    isRequired: true,
+                    readOnly: widget.isEdit,
+                    // enabled: !widget.isEdit,
+                    hintText: AppLabels.quotationName.tr,
+                    hintColor: context.textPrimary,
+                    textInputAction: TextInputAction.next,
+                    borderRadius: 12,
+                    borderColor: context.primary.withValues(alpha: isDark ? 0.35 : 0.25),
+                  ),
+                  10.rhSizedBox(context),
+
+                  // 2. Selected Products Section (Loading / Error / List scoped here only)
+                  BlocBuilder<AddEditMergeQuotationCubit, AddEditMergeQuotationState>(
+                    builder: (context, state) {
+                      final isSuccess = state is AddEditMergeQuotationSucess;
+                      final isCartLoading = isSuccess && state.isLoading;
+                      final products = isSuccess ? (widget.isEdit ? [...state.syncProduts, ...state.nonSyncProducts] : state.nonSyncProducts) : const <Product>[];
+
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Row(
+                                children: [
+                                  CustomText(
+                                    AppLabels.selectedProducts.tr,
+                                    fontSize: 15.rf(context),
+                                    fontWeight: FontWeight.w500,
+                                    color: context.textPrimary,
+                                  ),
+                                  8.rwSizedBox(context),
+                                  Container(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 8.rw(context),
+                                      vertical: 2.rh(context),
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: context.primary.withValues(alpha: isDark ? 0.22 : 0.10),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: CustomText(
+                                      '${products.length}',
+                                      fontSize: 12.rf(context),
+                                      fontWeight: FontWeight.w500,
+                                      color: context.primary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              GestureDetector(
+                                onTap: (!isSuccess || isCartLoading)
+                                    ? null
+                                    : () async {
+                                        HapticFeedback.lightImpact();
+                                        if (customerModel == null) {
+                                          context.showSnack(AppLabels.pleaseSelectCustomer.tr);
+                                          return;
+                                        }
+                                        final existingProductIds = widget.isEdit ? state.syncProduts.map((e) => e.id).toSet() : <int>{};
+                                        final result = await Get.toNamed<dynamic>(
+                                          Routes.productScreen,
+                                          arguments: {'isFromQuotation': true, 'customer': customerModel, 'disabledProductIds': existingProductIds},
+                                        );
+                                        if (result is List<int> && context.mounted) {
+                                          context.read<AddEditMergeQuotationCubit>().getProductById(
+                                            productIds: result,
+                                            quotaionId: widget.isEdit ? widget.quotation!.id : 0,
+                                            customerId: customerModel?.id,
+                                          );
+                                        }
+                                      },
+                                behavior: HitTestBehavior.opaque,
+                                child: Opacity(
+                                  opacity: (isSuccess && !isCartLoading) ? 1.0 : 0.5,
+                                  child: Container(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 12.rw(context),
+                                      vertical: 6.rh(context),
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: context.primary,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.add_rounded,
+                                          size: 16.rh(context),
+                                          color: Colors.white,
+                                        ),
+                                        4.rwSizedBox(context),
+                                        CustomText(
+                                          AppLabels.addProduct.tr,
+                                          fontSize: 12.rf(context),
+                                          fontWeight: FontWeight.w500,
+                                          color: Colors.white,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          12.rhSizedBox(context),
+
+                          if (state is AddEditMergeQuotationFaluire)
+                            Padding(
+                              padding: EdgeInsets.symmetric(vertical: 24.rh(context)),
+                              child: CustomErrorWidget(
+                                errorType: state.exception.type,
+                                image: const ErrorImage(widget: SizedBox.shrink()),
+                                retry: ErrorRetry(
+                                  height: 45.rh(context),
+                                  onRetry: () {
+                                    if (widget.isEdit) {
+                                      final productIds = widget.quotation!.items.map((e) => e.id).toList();
+                                      context.read<AddEditMergeQuotationCubit>().getProductById(
+                                        quotaionId: widget.quotation?.id ?? -1,
+                                        productIds: productIds,
+                                      );
+                                    }
+                                  },
+                                ),
+                              ),
+                            )
+                          else if (!isSuccess || (products.isEmpty && isCartLoading))
+                            Padding(
+                              padding: EdgeInsets.symmetric(vertical: 48.rh(context)),
+                              child: const Center(child: CircularProgressIndicator()),
+                            )
+                          else if (products.isNotEmpty) ...[
+                            ListView.separated(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              itemCount: products.length,
+                              separatorBuilder: (_, _) => Divider(
+                                height: 1,
+                                indent: 12.rw(context),
+                                endIndent: 12.rw(context),
+                                color: context.border.withValues(alpha: isDark ? 0.25 : 0.45),
+                              ),
+                              itemBuilder: (context, index) {
+                                final product = products[index];
+
+                                return Container(
+                                  decoration: BoxDecoration(
+                                    color: context.card,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: QuotationProductCard(
+                                    name: product.name,
+                                    image: product.image,
+                                    unitName: product.unit,
+                                    unitPrice: product.formattedEffectivePrice,
+                                    totalQty: product.quotationCartQty,
+                                    totalPrice: product.formattedQuotationLineTotal,
+                                    isSyncWithServer: product.isSyncWithServer,
+                                    accentColor: context.primary,
+                                    isGrouped: true,
+                                    onRemove: () {
+                                      showQuotationItemRemoveDialogue(
+                                        context,
+                                        customerId: customerModel!.id,
+                                        productId: product.id,
+                                        isSyncWithServer: product.isSyncWithServer,
+                                        quotationId: widget.quotation?.id ?? 0,
+                                        onConfirm: () {
+                                          if (!context.mounted) return;
+                                          context.read<AddEditMergeQuotationCubit>().removeProductLocally(
+                                            productId: product.id,
+                                          );
+                                          if (product.isSyncWithServer && widget.quotation != null) {
+                                            context.read<GetQuotationCubit>().removeQuotationItemLocally(
+                                              quotationId: widget.quotation!.id,
+                                              productId: product.id,
+                                            );
+                                          }
+                                        },
+                                      );
+                                    },
+                                    onQtyTap: () {
+                                      final customerId = customerModel!.id;
+                                      showQuotationQtySheet(
+                                        context,
+                                        product: product,
+                                        customerId: customerId,
+                                        initialQty: product.quotationCartQty,
+                                        quotationId: widget.quotation?.id ?? 0,
+                                        canDelete: !product.isSyncWithServer || (widget.quotation?.isDeleteQuotation ?? true),
+                                        actionOnSuccess: (items) {
+                                          if (product.isSyncWithServer) {
+                                            context.read<AddEditMergeQuotationCubit>().updateProductLocally(item: items);
+                                          } else {
+                                            context.read<AddEditMergeQuotationCubit>().updateProductLocally(item: items);
+
+                                            context.read<GetQuotationCartCubit>().updateQuantity(customerId: customerId, item: items);
+                                          }
+                                        },
+                                        actionOnRemove: (productId) {
+                                          if (product.isSyncWithServer) {
+                                            context.read<AddEditMergeQuotationCubit>().removeProductLocally(productId: productId);
+
+                                            context.read<GetQuotationCubit>().removeQuotationItemLocally(
+                                              quotationId: widget.quotation!.id,
+                                              productId: product.id,
+                                            );
+                                          } else {
+                                            context.read<AddEditMergeQuotationCubit>().removeProductLocally(productId: productId);
+
+                                            context.read<GetQuotationCartCubit>().removeProductLocally(customerId: customerId, productId: productId);
+                                          }
+                                        },
+                                      );
+                                    },
+                                  ),
+                                );
+                              },
+                            ),
+                            if (isCartLoading)
+                              Padding(
+                                padding: EdgeInsets.symmetric(vertical: 16.rh(context)),
+                                child: const Center(child: CircularProgressIndicator()),
+                              ),
+                          ] else
+                            const EmptyProductsCard(),
+                        ],
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),

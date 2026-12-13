@@ -8,7 +8,7 @@ import 'package:voltaca/commons/widgets/custom_text_widget.dart';
 import 'package:voltaca/commons/widgets/custom_textformfiled_widget.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
-import 'package:voltaca/features/order/models/order_detail_item.dart';
+import 'package:voltaca/features/product/models/product.dart';
 import 'package:voltaca/features/quotation/models/quotation_detail_item.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 
@@ -16,14 +16,14 @@ import 'package:voltaca/utils/extensions/responsive_size.dart';
 class QuotationDetailItemCard extends StatelessWidget {
   const QuotationDetailItemCard({
     required this.item,
-    required this.onEdit,
-    required this.onDelete,
+    this.onEdit,
+    this.onDelete,
     super.key,
   });
 
-  final QuotationItemModel item;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
+  final Product item;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -77,7 +77,7 @@ class QuotationDetailItemCard extends StatelessWidget {
                     ),
                     3.rhSizedBox(context),
                     CustomText(
-                      '${item.sku}  •  ${OrderItemModel.formatAmount(item.unitPrice)} / ${item.unitName}',
+                      '$currencySymbol${item.effectivePrice.formatAmount()}${item.unit.isNotEmpty ? ' / ${item.unit}' : ''}',
                       fontSize: 11.5.rf(context),
                       fontWeight: FontWeight.w500,
                       color: context.textSecondary.withValues(alpha: 0.8),
@@ -86,18 +86,22 @@ class QuotationDetailItemCard extends StatelessWidget {
                   ],
                 ),
               ),
-              6.rwSizedBox(context),
-              _ItemActionIcon(
-                iconPath: AppImage.edit,
-                color: context.primary,
-                onTap: onEdit,
-              ),
-              6.rwSizedBox(context),
-              _ItemActionIcon(
-                iconPath: AppImage.delete,
-                color: context.error,
-                onTap: onDelete,
-              ),
+              if (onEdit != null) ...[
+                6.rwSizedBox(context),
+                _ItemActionIcon(
+                  iconPath: AppImage.edit,
+                  color: context.primary,
+                  onTap: onEdit,
+                ),
+              ],
+              if (onDelete != null) ...[
+                6.rwSizedBox(context),
+                _ItemActionIcon(
+                  iconPath: AppImage.delete,
+                  color: context.error,
+                  onTap: onDelete,
+                ),
+              ],
             ],
           ),
           10.rhSizedBox(context),
@@ -107,13 +111,13 @@ class QuotationDetailItemCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               CustomText(
-                '${item.qty} ${item.unitName} × ${OrderItemModel.formatAmount(item.unitPrice)}',
+                '${item.quantity.formatAmount()}${item.unit.isNotEmpty ? ' ${item.unit}' : ''} × $currencySymbol${item.effectivePrice.formatAmount()}',
                 fontSize: 12.5.rf(context),
                 fontWeight: FontWeight.w500,
                 color: context.textSecondary,
               ),
               CustomText(
-                OrderItemModel.formatAmount(item.lineTotal),
+                '$currencySymbol${item.netAmount.formatAmount()}',
                 fontSize: 15.5.rf(context),
                 fontWeight: FontWeight.w500,
                 color: context.primary,
@@ -130,12 +134,12 @@ class _ItemActionIcon extends StatelessWidget {
   const _ItemActionIcon({
     required this.iconPath,
     required this.color,
-    required this.onTap,
+    this.onTap,
   });
 
   final String iconPath;
   final Color color;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -144,7 +148,7 @@ class _ItemActionIcon extends StatelessWidget {
     return GestureDetector(
       onTap: () {
         HapticFeedback.lightImpact();
-        onTap();
+        onTap?.call();
       },
       behavior: HitTestBehavior.opaque,
       child: Container(
@@ -242,7 +246,7 @@ class _EditQuotationItemSheetBodyState extends State<_EditQuotationItemSheetBody
                     ),
                     3.rhSizedBox(context),
                     CustomText(
-                      '${OrderItemModel.formatAmount(item.unitPrice)} / ${item.unitName}',
+                      '$currencySymbol${item.unitPrice.formatAmount()} / ${item.unitName}',
                       fontSize: 12.rf(context),
                       fontWeight: FontWeight.w500,
                       color: context.textSecondary,
@@ -279,7 +283,7 @@ class _EditQuotationItemSheetBodyState extends State<_EditQuotationItemSheetBody
                 height: 48,
                 borderRadius: 12,
                 fontSize: 16.rf(context),
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
               ),
             ),
             10.rwSizedBox(context),
@@ -305,15 +309,15 @@ class _EditQuotationItemSheetBodyState extends State<_EditQuotationItemSheetBody
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               CustomText(
-                '${item.qty} ${item.unitName} × ${OrderItemModel.formatAmount(item.unitPrice)}',
+                '${item.qty} ${item.unitName} × $currencySymbol${item.unitPrice.formatAmount()}',
                 fontSize: 12.5.rf(context),
                 fontWeight: FontWeight.w500,
                 color: context.textSecondary,
               ),
               CustomText(
-                OrderItemModel.formatAmount(item.lineTotal),
+                '$currencySymbol${item.lineTotal.formatAmount()}',
                 fontSize: 15.5.rf(context),
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
                 color: context.primary,
               ),
             ],

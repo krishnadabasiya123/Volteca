@@ -37,7 +37,7 @@ class UpdateQuotationCubit extends Cubit<UpdateQuotationState> {
 
   final _quotationRepository = QuotationRepository();
 
-  Future<void> updateQuotation({required int quotationId, required int productId, required int quantity ,  required num discount, required num sellingPrice}) async {
+  Future<void> updateQuotation({required int quotationId, required int productId, required int quantity, required num discount, required num sellingPrice}) async {
     emit(UpdateQuotationLoading());
     try {
       final response = await _quotationRepository.updateQuotation(productId: productId, qty: quantity, quotationId: quotationId, discount: discount, sellingPrice: sellingPrice);
