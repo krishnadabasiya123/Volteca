@@ -46,6 +46,7 @@ class CreateOrderCubit extends Cubit<CreateOrderState> {
     int adressId = -1,
     int tax = -1,
     String status = '',
+    int quotationId = 0,
   }) async {
     emit(CreateOrderLoading());
     try {
@@ -58,6 +59,7 @@ class CreateOrderCubit extends Cubit<CreateOrderState> {
         adressId: adressId,
         tax: tax,
         status: status,
+        quotationId: quotationId,
       );
       if (isClosed) return;
       emit(

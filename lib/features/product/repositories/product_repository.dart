@@ -1,10 +1,6 @@
-import 'dart:developer';
-
 import 'package:voltaca/core/api/api_config.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/features/product/models/product.dart';
-import 'package:voltaca/features/product/repositories/update_order_cart_repository.dart';
-import 'package:voltaca/features/product/repositories/update_quotation_cart_repository.dart';
 
 class ProductRepository {
   Future<Map<String, dynamic>> getProducts({
@@ -19,11 +15,11 @@ class ProductRepository {
   }) async {
     try {
       final body = <String, dynamic>{
-        'limit': apiCallLimit,
+        'limit': limit,
         'offset': offset,
         if (search.isNotEmpty) 'search': search,
-        if (categoryId.isNotEmpty) 'category_ids': categoryId.join(','),
-        if (brandId.isNotEmpty) 'brand_ids': brandId.join(','),
+        if (categoryId.isNotEmpty) 'category_ids': categoryId,
+        if (brandId.isNotEmpty) 'brand_ids': brandId,
       };
 
       final response = await Api.instance.post(
@@ -35,34 +31,33 @@ class ProductRepository {
         throw ApiException(errorMessageKey: response['message'] as String);
       }
 
-    
       final products = (response['data'] as List).map((e) => Product.fromJson(e as Map<String, dynamic>)).toList();
 
-      if (isFromQuotation) {
-          final currentCart = customerId != null ? HiveUtils.instance.getQuotationCart(customerId: customerId) : null;
-      log('currentCart ${currentCart?.toJson()}');
-        final updatedProducts = await updateQuotationCartDetailsInProduct(
-          cart: currentCart,
-          products: products,
-        );
-        return {
-          'products': updatedProducts,
-          'total': response['total'] as int,
-        };
-      }
-      // for order cart
-      if (isFromOrder) {
-          final currentCart = customerId != null ? HiveUtils.instance.getOrderCart(customerId: customerId) : null;
-      log('currentCart ${currentCart?.toJson()}');
-        final updatedProducts = await updateOrderCartDetailsInProduct(
-          cart: currentCart,
-          products: products,
-        );
-        return {
-          'products': updatedProducts,
-          'total': response['total'] as int,
-        };
-      }
+      // if (isFromQuotation) {
+      //     final currentCart = customerId != null ? HiveUtils.instance.getQuotationCart(customerId: customerId) : null;
+      // log('currentCart ${currentCart?.toJson()}');
+      //   final updatedProducts = await updateQuotationCartDetailsInProduct(
+      //     cart: currentCart,
+      //     products: products,
+      //   );
+      //   return {
+      //     'products': updatedProducts,
+      //     'total': response['total'] as int,
+      //   };
+      // }
+      // // for order cart
+      // if (isFromOrder) {
+      //     final currentCart = customerId != null ? HiveUtils.instance.getOrderCart(customerId: customerId) : null;
+      // log('currentCart ${currentCart?.toJson()}');
+      //   final updatedProducts = await updateOrderCartDetailsInProduct(
+      //     cart: currentCart,
+      //     products: products,
+      //   );
+      //   return {
+      //     'products': updatedProducts,
+      //     'total': response['total'] as int,
+      //   };
+      // }
       return {
         'products': products,
         'total': response['total'] as int,

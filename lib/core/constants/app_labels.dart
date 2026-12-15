@@ -360,4 +360,17 @@ class AppLabels {
   static const String quotationCartDesc = 'quotationCartDescLbl';
   static const String orderCartDesc = 'orderCartDescLbl';
   static const String discountMustBeBetween = 'discountMustBeBetweenLbl';
+  static const String addSelectedItems = 'addSelectedItemsLbl';
+  static const String addSelectedItemsDesc = 'addSelectedItemsDescLbl';
+  static const String discard = 'discardLbl';
+  static const String appliedDiscount = 'appliedDiscountLbl';
+  static const String pendingQutoation = 'pendingQutoationLbl';
+  static const String name = 'nameLbl';
+  static const String nameHint = 'nameHintLbl';
+  static const String fullName = 'fullNameLbl';
+  static const String fullNameHint = 'fullNameHintLbl';
+  static const String designation = 'designationLbl';
+  static const String designationHint = 'designationHintLbl';
+  static const String country = 'countryLbl';
+  static const String state = 'stateLbl';
 }

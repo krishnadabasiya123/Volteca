@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:voltaca/commons/widgets/app_scaffold.dart';
+import 'package:voltaca/commons/widgets/app_snackbar.dart';
 import 'package:voltaca/commons/widgets/custom_appbar.dart';
 import 'package:voltaca/commons/widgets/custom_images_widget.dart';
 import 'package:voltaca/commons/widgets/custom_text_widget.dart';
@@ -11,14 +12,16 @@ import 'package:voltaca/features/product/widgets/quotation_cart_sheet.dart';
 import 'package:voltaca/features/quotation/cubits/get_quotation_cubit.dart';
 import 'package:voltaca/features/quotation/models/cart/quotation.dart';
 import 'package:voltaca/features/quotation/widgets/quotation_detail_item_card.dart';
+import 'package:voltaca/features/quotation/widgets/quotation_item_add_products_sheet.dart';
 import 'package:voltaca/features/quotation/widgets/quotation_item_remove_dialogue.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 import 'package:voltaca/utils/ui_utils.dart';
 
 class QuotationDetailScreen extends StatefulWidget {
-  const QuotationDetailScreen({required this.quotation, super.key});
+  const QuotationDetailScreen({required this.quotation, super.key, this.isShowAction = true});
 
   final Quotation quotation;
+  final bool isShowAction;
 
   @override
   State<QuotationDetailScreen> createState() => _QuotationDetailScreenState();
@@ -26,10 +29,9 @@ class QuotationDetailScreen extends StatefulWidget {
   static Widget route() {
     final args = (Get.arguments as Map<String, dynamic>?) ?? {};
     final quotation = args['quotation'] as Quotation;
+    final isShowAction = args['isShowAction'] as bool? ?? false;
 
-    return QuotationDetailScreen(
-      quotation: quotation,
-    );
+    return QuotationDetailScreen(quotation: quotation, isShowAction: isShowAction);
   }
 }
 
@@ -91,33 +93,34 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
                       fontWeight: FontWeight.w500,
                       color: context.textPrimary,
                     ),
-                    // GestureDetector(
-                    //   onTap: () {
-                    //     HapticFeedback.lightImpact();
-                    //     Get.toNamed<void>(Routes.productScreen);
-                    //   },
-                    //   behavior: HitTestBehavior.opaque,
-                    //   child: Container(
-                    //     padding: EdgeInsets.symmetric(horizontal: 10.rw(context), vertical: 5.rh(context)),
-                    //     decoration: BoxDecoration(
-                    //       color: context.primary.withValues(alpha: isDark ? 0.20 : 0.10),
-                    //       borderRadius: BorderRadius.circular(8),
-                    //     ),
-                    //     child: Row(
-                    //       mainAxisSize: MainAxisSize.min,
-                    //       children: [
-                    //         Icon(Icons.add_rounded, size: 15.rh(context), color: context.primary),
-                    //         4.rwSizedBox(context),
-                    //         CustomText(
-                    //           AppLabels.addProduct.tr,
-                    //           fontSize: 12.rf(context),
-                    //           fontWeight: FontWeight.w600,
-                    //           color: context.primary,
-                    //         ),
-                    //       ],
-                    //     ),
-                    //   ),
-                    // ),
+                    if (quotation.isEditQuotation && widget.isShowAction)
+                      GestureDetector(
+                        onTap: () {
+                          HapticFeedback.lightImpact();
+                          showQuotationItemAddProductsSheet(context, quotation: quotation);
+                        },
+                        behavior: HitTestBehavior.opaque,
+                        child: Container(
+                          padding: EdgeInsets.symmetric(horizontal: 10.rw(context), vertical: 5.rh(context)),
+                          decoration: BoxDecoration(
+                            color: context.primary.withValues(alpha: isDark ? 0.20 : 0.10),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.add_rounded, size: 15.rh(context), color: context.primary),
+                              4.rwSizedBox(context),
+                              CustomText(
+                                AppLabels.addProduct.tr,
+                                fontSize: 12.rf(context),
+                                fontWeight: FontWeight.w600,
+                                color: context.primary,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                   ],
                 ),
                 10.rhSizedBox(context),
@@ -149,7 +152,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
                     separatorBuilder: (_, _) => 10.rhSizedBox(context),
                     itemBuilder: (context, index) => QuotationDetailItemCard(
                       item: items[index],
-                      onEdit: quotation.isEditQuotation
+                      onEdit: quotation.isEditQuotation && widget.isShowAction
                           ? () {
                               showQuotationQtySheet(
                                 context,
@@ -158,6 +161,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
                                 initialQty: items[index].quantity,
                                 quotationId: quotation.id,
                                 canDelete: quotation.isDeleteQuotation,
+                                removeBlockedMessage: items.length <= 1 ? AppLabels.atleastOneProductRequired.tr : null,
                                 actionOnSuccess: (items) {},
                                 actionOnRemove: (productId) {
                                   if (!context.mounted) return;
@@ -169,8 +173,15 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
                               );
                             }
                           : null,
-                      onDelete: quotation.isDeleteQuotation
+                      onDelete: quotation.isDeleteQuotation && widget.isShowAction
                           ? () {
+                              if (items.length <= 1) {
+                                context.showSnack(
+                                  AppLabels.atleastOneProductRequired.tr,
+                                  type: AppSnackType.error,
+                                );
+                                return;
+                              }
                               showQuotationItemRemoveDialogue(
                                 context,
                                 customerId: quotation.customerModel.id,

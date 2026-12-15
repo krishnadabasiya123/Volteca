@@ -48,7 +48,6 @@ class OrderItemCard extends StatelessWidget {
         children: [
           // 1. Product Header + Edit / Delete Icons
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
                 width: 44.rw(context),
@@ -75,12 +74,22 @@ class OrderItemCard extends StatelessWidget {
                     ),
                     3.rhSizedBox(context),
                     CustomText(
-                      '•  $currencySymbol${item.effectivePrice.formatAmount()} / ${item.unit}',
+                      '$currencySymbol${item.mainPrice.formatAmount()}${item.unit.isNotEmpty ? ' / ${item.unit}' : ''}',
                       fontSize: 11.5.rf(context),
                       fontWeight: FontWeight.w500,
                       color: context.textSecondary.withValues(alpha: 0.8),
                       maxLines: 1,
                     ),
+                    if (item.discountPercentage > 0) ...[
+                      3.rhSizedBox(context),
+                      CustomText(
+                        '${AppLabels.appliedDiscount.tr} : ${item.discountPercentage.formatAmount()}%',
+                        fontSize: 11.5.rf(context),
+                        fontWeight: FontWeight.w500,
+                        color: context.success,
+                        maxLines: 1,
+                      ),
+                    ],
                   ],
                 ),
               ),

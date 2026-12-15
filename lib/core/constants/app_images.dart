@@ -14,6 +14,7 @@ class AppImage {
   static const String company = '$_image/company.svg';
   static const String product = '$_image/product.svg';
   static const String milestone = '$_image/milestone.svg';
+  static const String pendingQutoation = '$_image/pending.svg';
 
   static const String quotation = '$_image/quotation.svg';
   static const String order = '$_image/order.svg';

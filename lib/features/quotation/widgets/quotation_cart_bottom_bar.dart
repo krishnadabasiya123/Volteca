@@ -439,7 +439,7 @@ class _CartIconWithBadge extends StatelessWidget {
                 '$itemCount',
                 key: ValueKey('badge_$itemCount'),
                 fontSize: 10.5.rf(context),
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
                 color: AppPalette.primaryDark,
               ),
             ),

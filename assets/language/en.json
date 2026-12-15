@@ -157,7 +157,7 @@
   "generateOrderLbl": "Generate Order",
   "editLbl": "Edit",
   "statusLbl": "Status",
-  "searchQuotationHintLbl": "Search quotation or customer",
+  "searchQuotationHintLbl": "Search by Quotation or customer name",
   "searchOrderHintLbl": "Search order or customer",
   "clearLbl": "Clear",
   "stepLbl": "Step",
@@ -300,5 +300,18 @@
   "clearCartLbl": "Clear Cart",
   "quotationCartDescLbl": "Clearing this quotation cart will remove all items from the cart. Are you sure?",
   "orderCartDescLbl": "Clearing this order cart will remove all items from the cart. Are you sure?",
-  "discountMustBeBetweenLbl": "Discount must be between 0 and 100"
+  "discountMustBeBetweenLbl": "Discount must be between 0 and 100",
+  "addSelectedItemsLbl": "Add Selected Items?",
+  "addSelectedItemsDescLbl": "You have unselected items in your cart. Do you want to add them?",
+  "discardLbl": "Discard",
+  "appliedDiscountLbl": "Applied Discount",
+  "pendingQutoationLbl": "Pending Quotations",
+  "nameLbl": "Name",
+  "nameHintLbl": "Enter name",
+  "fullNameLbl": "Full Name",
+  "fullNameHintLbl": "Enter full name",
+  "designationLbl": "Designation",
+  "designationHintLbl": "Enter designation",
+  "countryLbl": "Country",
+  "stateLbl": "State"
 }

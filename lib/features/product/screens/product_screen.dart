@@ -8,10 +8,10 @@ import 'package:voltaca/commons/cubits/user_detail_cubit.dart';
 import 'package:voltaca/commons/widgets/app_scaffold.dart';
 import 'package:voltaca/commons/widgets/app_snackbar.dart';
 import 'package:voltaca/commons/widgets/custom_appbar.dart';
+import 'package:voltaca/commons/widgets/custom_dialog.dart';
 import 'package:voltaca/commons/widgets/custom_error_widget.dart';
 import 'package:voltaca/commons/widgets/custom_textformfiled_widget.dart';
 import 'package:voltaca/commons/widgets/filter_icon.dart';
-import 'package:voltaca/commons/widgets/theme_toggle_widget.dart';
 import 'package:voltaca/core/api/api_config.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
@@ -87,16 +87,20 @@ class _ProductScreenState extends State<ProductScreen> {
 
   @override
   void initState() {
-    super.initState();
-    fetchProducts();
-
-    _scrollController.addListener(_onScroll);
+    _scrollController.addEndListener(() {
+      final cubit = context.read<GetProductCubit>();
+      if (cubit.hasMoreProducts() && !cubit.isLoading()) {
+        cubit.fetchMoreProducts();
+      }
+    });
     _searchController.addDebouncedListener((text) {
       if (!_searchFocusNode.hasFocus) return;
       fetchProducts();
     });
+    fetchProducts();
     final args = Get.arguments;
     _showAddButton = args is Map && args['showAddButton'] is bool ? args['showAddButton'] as bool : widget.showAddButton;
+    super.initState();
   }
 
   Future<void> refresh() async {
@@ -109,15 +113,6 @@ class _ProductScreenState extends State<ProductScreen> {
     _searchController.clear();
 
     await fetchProducts();
-  }
-
-  void _onScroll() {
-    _scrollController.addEndListener(() {
-      final cubit = context.read<GetProductCubit>();
-      if (cubit.hasMoreProducts()) {
-        cubit.fetchMoreProducts();
-      }
-    });
   }
 
   @override
@@ -157,199 +152,254 @@ class _ProductScreenState extends State<ProductScreen> {
     }
   }
 
+  List<int> _currentCartProductIds() {
+    final customerId = widget.customer?.id;
+    if (customerId == null) return const [];
+    if (widget.isFromQuotation) {
+      final state = context.read<GetQuotationCartCubit>().state;
+      if (state is GetQuotationCartSuccess && state.cart.customerId == customerId) {
+        return state.cart.products.map((e) => e.productId).toList();
+      }
+    } else if (widget.isFromOrder) {
+      final state = context.read<GetOrderCartCubit>().state;
+      if (state is GetOrderCartSuccess && state.cart.customerId == customerId) {
+        return state.cart.products.map((e) => e.productId).toList();
+      }
+    }
+    return const [];
+  }
+
+  Future<void> _handleBack() async {
+    if (!widget.isFromQuotation && !widget.isFromOrder) {
+      Get.back<void>();
+      return;
+    }
+
+    final cartIds = _currentCartProductIds();
+    if (cartIds.isEmpty) {
+      Get.back<void>();
+      return;
+    }
+
+    final shouldAdd = await showConfirmDialog(
+      context: context,
+      title: AppLabels.addSelectedItems.tr,
+      message: AppLabels.addSelectedItemsDesc.tr,
+      confirmText: AppLabels.add.tr,
+      cancelText: AppLabels.discard.tr,
+    );
+    if (!mounted || shouldAdd == null) return;
+
+    if (shouldAdd) {
+      Get.back<List<int>>(result: cartIds);
+    } else {
+      Get.back<void>();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return AppScaffold(
-      appBar: const CustomAppBar(
-        title: AppLabels.product,
-        actions: [
-          Center(child: ThemeToggleWidget()),
-        ],
-      ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: EdgeInsets.only(left: 12.rw(context), right: 12.rw(context), top: 10.rh(context)),
-            child: Row(
-              children: [
-                Expanded(
-                  child: CustomTextField(
-                    controller: _searchController,
-                    height: 48,
-                    hintText: AppLabels.searchProductHint.tr,
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          _handleBack();
+        }
+      },
+      child: AppScaffold(
+        appBar: CustomAppBar(
+          title: AppLabels.product.tr,
+          onTapBackButton: _handleBack,
+          // actions: const [
+          //   Center(child: ThemeToggleWidget()),
+          // ],
+        ),
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: EdgeInsets.only(left: 12.rw(context), right: 12.rw(context), top: 10.rh(context)),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: CustomTextField(
+                      controller: _searchController,
+                      focusNode: _searchFocusNode,
+                      height: 48,
+                      hintText: AppLabels.searchProductHint.tr,
 
-                    prefixIcon: Icon(
-                      Icons.search_rounded,
-                      size: 20.rh(context),
-                      color: context.textSecondary,
+                      prefixIcon: Icon(
+                        Icons.search_rounded,
+                        size: 20.rh(context),
+                        color: context.textSecondary,
+                      ),
+                      borderRadius: 16,
                     ),
-                    borderRadius: 16,
                   ),
-                ),
-                8.rwSizedBox(context),
-                SizedBox(
-                  height: 48.rh(context),
-                  width: 48.rh(context),
-                  child: IconPill(
-                    icon: Icons.tune_rounded,
-                    label: AppLabels.filters.tr,
-                    isActive: _isFilterApplied,
-                    onTap: () async {
-                      HapticFeedback.lightImpact();
+                  8.rwSizedBox(context),
+                  SizedBox(
+                    height: 48.rh(context),
+                    width: 48.rh(context),
+                    child: IconPill(
+                      icon: Icons.tune_rounded,
+                      label: AppLabels.filters.tr,
+                      isActive: _isFilterApplied,
+                      onTap: () async {
+                        HapticFeedback.lightImpact();
 
-                      final result = await showProductFilterBottomSheet(
-                        context,
-                        initialBrandIds: selectedBrandIds,
-                        initialCategoryIds: selectedCategoryIds,
-                      );
+                        final result = await showProductFilterBottomSheet(
+                          context,
+                          initialBrandIds: selectedBrandIds,
+                          initialCategoryIds: selectedCategoryIds,
+                        );
 
-                      if (result == null) return;
+                        if (result == null) return;
 
-                      setState(() {
-                        selectedCategoryIds = List<int>.from(result['categoryIds'] as List<int>);
+                        setState(() {
+                          selectedCategoryIds = List<int>.from(result['categoryIds'] as List<int>);
 
-                        selectedBrandIds = List<int>.from(result['brandIds'] as List<int>);
+                          selectedBrandIds = List<int>.from(result['brandIds'] as List<int>);
 
-                        _isFilterApplied = selectedCategoryIds.isNotEmpty || selectedBrandIds.isNotEmpty;
-                      });
+                          _isFilterApplied = selectedCategoryIds.isNotEmpty || selectedBrandIds.isNotEmpty;
+                        });
 
-                      fetchProducts();
-                    },
+                        fetchProducts();
+                      },
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ),
-          10.rhSizedBox(context),
-
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(
-                left: 10.rw(context),
-                right: 10.rw(context),
+                ],
               ),
-              child: _buildProductList(),
             ),
-          ),
-          if (widget.customer != null && (widget.isFromQuotation || widget.isFromOrder))
-            // Builder(
-            //   builder: (context) {
-            //     final productState = context.watch<GetProductCubit>().state;
-            //     if (productState is! GetProductSucess) {
-            //       return const SizedBox.shrink();
-            //     }
-            //     if (widget.isFromQuotation) {
-            //       final cartState = context.watch<GetQuotationCartCubit>().state;
-            //       if (cartState is! GetQuotationCartSuccess || cartState.cart.customerId != widget.customer!.id) {
-            //         return const SizedBox.shrink();
-            //       }
-            //       final cartProducts = cartState.cart.products;
-            //       final productIds = cartProducts.map((e) => e.productId).toList();
-            //       return QuotationCartBottomBar(
-            //         itemCount: cartProducts.length,
-            //         onTapCart: () {},
-            //         onDone: () {
-            //           Get.back<List<int>>(result: productIds);
-            //         },
-            //         onDelete: () {},
-            //       );
-            //     }
-            //     if (widget.isFromOrder) {
-            //       final orderCartState = context.watch<GetOrderCartCubit>().state;
-            //       if (orderCartState is! GetOrderCartSuccess || orderCartState.cart.customerId != widget.customer!.id) {
-            //         return const SizedBox.shrink();
-            //       }
-            //       final orderProducts = orderCartState.cart.products;
-            //       final productIds = orderProducts.map((e) => e.productId).toList();
-            //       final products = context.read<GetProductCubit>().getProductsForCart(productIds: productIds);
-            //       return QuotationCartBottomBar(
-            //         itemCount: orderProducts.length,
-            //         onTapCart: () {},
-            //         onDone: () {
-            //           Get.back<List<Product>>(result: products);
-            //         },
-            //         onDelete: () {},
-            //       );
-            //     }
-            //     return const SizedBox.shrink();
-            //   },
-            // ),
-            Builder(
-              builder: (context) {
-                final customerId = widget.customer?.id;
-                if (customerId == null || (!widget.isFromQuotation && !widget.isFromOrder)) {
-                  return const SizedBox.shrink();
-                }
+            10.rhSizedBox(context),
 
-                final isProductLoaded = context.select<GetProductCubit, bool>(
-                  (cubit) => cubit.state is GetProductSucess,
-                );
-                if (!isProductLoaded) return const SizedBox.shrink();
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(
+                  left: 10.rw(context),
+                  right: 10.rw(context),
+                ),
+                child: _buildProductList(),
+              ),
+            ),
+            if (widget.customer != null && (widget.isFromQuotation || widget.isFromOrder))
+              // Builder(
+              //   builder: (context) {
+              //     final productState = context.watch<GetProductCubit>().state;
+              //     if (productState is! GetProductSucess) {
+              //       return const SizedBox.shrink();
+              //     }
+              //     if (widget.isFromQuotation) {
+              //       final cartState = context.watch<GetQuotationCartCubit>().state;
+              //       if (cartState is! GetQuotationCartSuccess || cartState.cart.customerId != widget.customer!.id) {
+              //         return const SizedBox.shrink();
+              //       }
+              //       final cartProducts = cartState.cart.products;
+              //       final productIds = cartProducts.map((e) => e.productId).toList();
+              //       return QuotationCartBottomBar(
+              //         itemCount: cartProducts.length,
+              //         onTapCart: () {},
+              //         onDone: () {
+              //           Get.back<List<int>>(result: productIds);
+              //         },
+              //         onDelete: () {},
+              //       );
+              //     }
+              //     if (widget.isFromOrder) {
+              //       final orderCartState = context.watch<GetOrderCartCubit>().state;
+              //       if (orderCartState is! GetOrderCartSuccess || orderCartState.cart.customerId != widget.customer!.id) {
+              //         return const SizedBox.shrink();
+              //       }
+              //       final orderProducts = orderCartState.cart.products;
+              //       final productIds = orderProducts.map((e) => e.productId).toList();
+              //       final products = context.read<GetProductCubit>().getProductsForCart(productIds: productIds);
+              //       return QuotationCartBottomBar(
+              //         itemCount: orderProducts.length,
+              //         onTapCart: () {},
+              //         onDone: () {
+              //           Get.back<List<Product>>(result: products);
+              //         },
+              //         onDelete: () {},
+              //       );
+              //     }
+              //     return const SizedBox.shrink();
+              //   },
+              // ),
+              Builder(
+                builder: (context) {
+                  final customerId = widget.customer?.id;
+                  if (customerId == null || (!widget.isFromQuotation && !widget.isFromOrder)) {
+                    return const SizedBox.shrink();
+                  }
 
-                // 1. Quotation Flow
-                if (widget.isFromQuotation) {
-                  final productIds = context.select<GetQuotationCartCubit, List<int>?>(
+                  final isProductLoaded = context.select<GetProductCubit, bool>(
+                    (cubit) => cubit.state is GetProductSucess,
+                  );
+                  if (!isProductLoaded) return const SizedBox.shrink();
+
+                  // 1. Quotation Flow
+                  if (widget.isFromQuotation) {
+                    final productIds = context.select<GetQuotationCartCubit, List<int>?>(
+                      (cubit) {
+                        final state = cubit.state;
+                        if (state is GetQuotationCartSuccess && state.cart.customerId == customerId) {
+                          return state.cart.products.map((e) => e.productId).toList();
+                        }
+                        return null;
+                      },
+                    );
+
+                    if (productIds == null) return const SizedBox.shrink();
+
+                    return QuotationCartBottomBar(
+                      itemCount: productIds.length,
+                      onTapCart: () {},
+                      onDone: () => Get.back<List<int>>(result: productIds),
+                      onDelete: () {
+                        showClearCartDialogue(
+                          context,
+                          customerId: customerId,
+                          isFromQuotation: true,
+                          isFromOrder: false,
+                        );
+                      },
+                    );
+                  }
+
+                  // 2. Order Flow
+                  final orderProductIds = context.select<GetOrderCartCubit, List<int>?>(
                     (cubit) {
                       final state = cubit.state;
-                      if (state is GetQuotationCartSuccess && state.cart.customerId == customerId) {
+                      if (state is GetOrderCartSuccess && state.cart.customerId == customerId) {
                         return state.cart.products.map((e) => e.productId).toList();
                       }
                       return null;
                     },
                   );
 
-                  if (productIds == null) return const SizedBox.shrink();
+                  if (orderProductIds == null) return const SizedBox.shrink();
 
                   return QuotationCartBottomBar(
-                    itemCount: productIds.length,
+                    itemCount: orderProductIds.length,
                     onTapCart: () {},
-                    onDone: () => Get.back<List<int>>(result: productIds),
+                    onDone: () {
+                      // final products = context.read<GetProductCubit>().getProductsForCart(
+                      //   productIds: orderProductIds,
+                      // );
+                      Get.back<List<int>>(result: orderProductIds);
+                    },
                     onDelete: () {
                       showClearCartDialogue(
                         context,
                         customerId: customerId,
-                        isFromQuotation: true,
-                        isFromOrder: false,
+                        isFromQuotation: false,
+                        isFromOrder: true,
                       );
                     },
                   );
-                }
-
-                // 2. Order Flow
-                final orderProductIds = context.select<GetOrderCartCubit, List<int>?>(
-                  (cubit) {
-                    final state = cubit.state;
-                    if (state is GetOrderCartSuccess && state.cart.customerId == customerId) {
-                      return state.cart.products.map((e) => e.productId).toList();
-                    }
-                    return null;
-                  },
-                );
-
-                if (orderProductIds == null) return const SizedBox.shrink();
-
-                return QuotationCartBottomBar(
-                  itemCount: orderProductIds.length,
-                  onTapCart: () {},
-                  onDone: () {
-                    // final products = context.read<GetProductCubit>().getProductsForCart(
-                    //   productIds: orderProductIds,
-                    // );
-                    Get.back<List<int>>(result: orderProductIds);
-                  },
-                  onDelete: () {
-                    showClearCartDialogue(
-                      context,
-                      customerId: customerId,
-                      isFromQuotation: false,
-                      isFromOrder: true,
-                    );
-                  },
-                );
-              },
-            ),
-        ],
+                },
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -365,7 +415,7 @@ class _ProductScreenState extends State<ProductScreen> {
           if (state.isLoading) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (_scrollController.hasClients) {
-                _scrollController.animateTo(_scrollController.position.maxScrollExtent + 50, duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
+                _scrollController.animateTo(_scrollController.position.maxScrollExtent, duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
               }
             });
           }

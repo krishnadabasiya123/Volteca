@@ -1,6 +1,7 @@
 import 'package:voltaca/core/api/api_config.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/features/quotation/models/cart/quotation.dart';
+import 'package:voltaca/features/quotation/models/enums/quotation_status.dart';
 import 'package:voltaca/features/quotation/repositories/quotation_repository.dart';
 
 sealed class GetQuotationState extends Equatable {
@@ -26,7 +27,7 @@ final class GetQuotationSuccess extends GetQuotationState {
     required this.total,
     required this.searchQuery,
     required this.companyId,
-
+    this.quotationStatuses = const [],
     this.isError = false,
     this.isLoading = false,
     this.exception,
@@ -36,6 +37,7 @@ final class GetQuotationSuccess extends GetQuotationState {
   final int total;
   final String searchQuery;
   final String companyId;
+  final List<String> quotationStatuses;
 
   final bool isLoading;
   final bool isError;
@@ -45,6 +47,7 @@ final class GetQuotationSuccess extends GetQuotationState {
     List<Quotation>? quotations,
     int? total,
     String? searchQuery,
+    List<String>? quotationStatuses,
     bool? isLoading,
     bool? isError,
     ApiException? exception,
@@ -54,6 +57,7 @@ final class GetQuotationSuccess extends GetQuotationState {
       quotations: quotations ?? this.quotations,
       total: total ?? this.total,
       searchQuery: searchQuery ?? this.searchQuery,
+      quotationStatuses: quotationStatuses ?? this.quotationStatuses,
       isLoading: isLoading ?? this.isLoading,
       isError: isError ?? this.isError,
       exception: exception ?? this.exception,
@@ -62,7 +66,7 @@ final class GetQuotationSuccess extends GetQuotationState {
   }
 
   @override
-  List<Object?> get props => [quotations, searchQuery, total, isLoading, isError, exception, companyId];
+  List<Object?> get props => [quotations, searchQuery, total, isLoading, isError, exception, companyId, quotationStatuses];
 }
 
 final class GetQuotationError extends GetQuotationState {
@@ -78,10 +82,19 @@ class GetQuotationCubit extends Cubit<GetQuotationState> {
 
   final _quotationRepository = QuotationRepository();
 
-  Future<void> getQuotations({required String companyId, String search = ''}) async {
+  Future<void> getQuotations({
+    required String companyId,
+    String search = '',
+    List<String> quotationStatuses = const [],
+  }) async {
     emit(GetQuotationLoading());
     try {
-      final value = await _quotationRepository.getQuotations(limit: apiCallLimit, search: search, companyId: companyId);
+      final value = await _quotationRepository.getQuotations(
+        limit: apiCallLimit,
+        search: search,
+        companyId: companyId,
+        quotationStatuses: quotationStatuses,
+      );
 
       emit(
         GetQuotationSuccess(
@@ -89,6 +102,7 @@ class GetQuotationCubit extends Cubit<GetQuotationState> {
           total: value['total'] as int,
           searchQuery: search,
           companyId: companyId,
+          quotationStatuses: quotationStatuses,
         ),
       );
     } catch (e) {
@@ -121,7 +135,13 @@ class GetQuotationCubit extends Cubit<GetQuotationState> {
         currentState.copyWith(isLoading: true, isError: false),
       );
       try {
-        final value = await _quotationRepository.getQuotations(limit: apiCallLimit, offset: currentState.quotations.length, search: currentState.searchQuery, companyId: currentState.companyId);
+        final value = await _quotationRepository.getQuotations(
+          limit: apiCallLimit,
+          offset: currentState.quotations.length,
+          search: currentState.searchQuery,
+          companyId: currentState.companyId,
+          quotationStatuses: currentState.quotationStatuses,
+        );
         final newQuotations = value['quotations'] as List<Quotation>;
         emit(
           currentState.copyWith(
@@ -221,6 +241,21 @@ class GetQuotationCubit extends Cubit<GetQuotationState> {
         totalQuantity: updatedTotalQty,
         grandTotal: updatedGrandTotal,
       );
+
+      final updatedList = [...currentState.quotations];
+      updatedList[index] = updatedQuotation;
+      emit(currentState.copyWith(quotations: updatedList));
+    }
+  }
+
+  Future<void> setQuotationStatusDoneLocally({required int quotationId}) async {
+    if (state is GetQuotationSuccess && !isClosed) {
+      final currentState = state as GetQuotationSuccess;
+      final index = currentState.quotations.indexWhere((q) => q.id == quotationId);
+      if (index == -1) return;
+
+      final quotation = currentState.quotations[index];
+      final updatedQuotation = quotation.copyWith(quotationStatus: QuotationStatus.done);
 
       final updatedList = [...currentState.quotations];
       updatedList[index] = updatedQuotation;

@@ -149,7 +149,6 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:voltaca/commons/widgets/app_scaffold.dart';
 import 'package:voltaca/commons/widgets/custom_appbar.dart';
-import 'package:voltaca/commons/widgets/theme_toggle_widget.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
 import 'package:voltaca/features/order/screens/order_screen.dart';
@@ -229,9 +228,9 @@ class _SalesScreenState extends State<SalesScreen> with SingleTickerProviderStat
       appBar: CustomAppBar(
         title: AppLabels.sale.tr,
         automaticallyImplyLeading: false,
-        actions: const [
-          Center(child: ThemeToggleWidget()),
-        ],
+        // actions: const [
+        //   Center(child: ThemeToggleWidget()),
+        // ],
       ),
       body: Column(
         children: [
@@ -254,7 +253,7 @@ class _SalesScreenState extends State<SalesScreen> with SingleTickerProviderStat
                 animation: _tabController.animation!,
                 builder: (context, _) {
                   final t = _tabController.animation!.value.clamp(0.0, 1.0);
-                  final activeAccent = Color.lerp(const Color(0xFFF59E0B), const Color(0xFF10B981), t)!;
+                  final activeAccent = Color.lerp(const Color(0xFFF59E0B), context.success, t)!;
 
                   return TabBar(
                     controller: _tabController,

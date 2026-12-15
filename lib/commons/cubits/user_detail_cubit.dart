@@ -82,4 +82,29 @@ class UserDetailsCubit extends Cubit<UserDetailsState> {
       }
     }
   }
+
+  void updateProfileLocally(UserDetails updated) {
+    final current = state;
+    if (current is UserDetailsSuccess) {
+      emit(
+        current.copyWith(
+          profileData: current.profileData.copyWith(
+            name: updated.name,
+            fullName: updated.fullName,
+            email: updated.email,
+            countryCode: updated.countryCode,
+            mobileNumber: updated.mobileNumber,
+            designation: updated.designation,
+            address: updated.address,
+            countryId: updated.countryId,
+            stateId: updated.stateId,
+            cityId: updated.cityId,
+            pincode: updated.pincode,
+          ),
+        ),
+      );
+    } else {
+      emit(UserDetailsSuccess(profileData: updated));
+    }
+  }
 }

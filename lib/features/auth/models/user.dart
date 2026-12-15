@@ -8,16 +8,37 @@ class UserDetails extends Equatable {
     required this.username,
     required this.email,
     required this.type,
+    this.fullName = '',
+    this.countryCode = '+91',
+    this.mobileNumber = '',
+    this.designation = '',
+    this.address = '',
+    this.countryId = 0,
+    this.stateId = 0,
+    this.cityId = 0,
+    this.pincode = '',
   });
 
   factory UserDetails.fromJson(Map<String, dynamic> json) {
+    final employee = json['employee'] is Map<String, dynamic>
+        ? json['employee'] as Map<String, dynamic>
+        : null;
     return UserDetails(
       id: json['id'] as int? ?? 0,
       uuid: json['uuid']?.toString() ?? '',
       name: json['name']?.toString() ?? '',
       username: json['username']?.toString() ?? '',
-      email: json['email']?.toString() ?? '',
+      email: json['email']?.toString() ?? employee?['email']?.toString() ?? '',
       type: json['type'] as int? ?? 0,
+      fullName: (employee?['full_name'] ?? json['full_name'])?.toString() ?? '',
+      countryCode: (employee?['country_code'] ?? json['country_code'])?.toString() ?? '+91',
+      mobileNumber: (employee?['mobile_number'] ?? json['mobile_number'])?.toString() ?? '',
+      designation: (employee?['designation'] ?? json['designation'])?.toString() ?? '',
+      address: (employee?['address'] ?? json['address'])?.toString() ?? '',
+      countryId: (employee?['country_id'] ?? json['country_id']) as int? ?? 0,
+      stateId: (employee?['state_id'] ?? json['state_id']) as int? ?? 0,
+      cityId: (employee?['city_id'] ?? json['city_id']) as int? ?? 0,
+      pincode: (employee?['pincode'] ?? json['pincode'])?.toString() ?? '',
     );
   }
 
@@ -38,6 +59,15 @@ class UserDetails extends Equatable {
   final String username;
   final String email;
   final int type;
+  final String fullName;
+  final String countryCode;
+  final String mobileNumber;
+  final String designation;
+  final String address;
+  final int countryId;
+  final int stateId;
+  final int cityId;
+  final String pincode;
 
   UserDetails copyWith({
     int? id,
@@ -46,6 +76,15 @@ class UserDetails extends Equatable {
     String? username,
     String? email,
     int? type,
+    String? fullName,
+    String? countryCode,
+    String? mobileNumber,
+    String? designation,
+    String? address,
+    int? countryId,
+    int? stateId,
+    int? cityId,
+    String? pincode,
   }) {
     return UserDetails(
       id: id ?? this.id,
@@ -54,6 +93,15 @@ class UserDetails extends Equatable {
       username: username ?? this.username,
       email: email ?? this.email,
       type: type ?? this.type,
+      fullName: fullName ?? this.fullName,
+      countryCode: countryCode ?? this.countryCode,
+      mobileNumber: mobileNumber ?? this.mobileNumber,
+      designation: designation ?? this.designation,
+      address: address ?? this.address,
+      countryId: countryId ?? this.countryId,
+      stateId: stateId ?? this.stateId,
+      cityId: cityId ?? this.cityId,
+      pincode: pincode ?? this.pincode,
     );
   }
 
@@ -64,11 +112,20 @@ class UserDetails extends Equatable {
     'username': username,
     'email': email,
     'type': type,
+    'full_name': fullName,
+    'country_code': countryCode,
+    'mobile_number': mobileNumber,
+    'designation': designation,
+    'address': address,
+    'country_id': countryId,
+    'state_id': stateId,
+    'city_id': cityId,
+    'pincode': pincode,
   };
 
   @override
   String toString() {
-    return '$id, $uuid, $name, $username, $email, $type, ';
+    return '$id, $uuid, $name, $username, $email, $type, $fullName, $countryCode, $mobileNumber, $designation, $address, $countryId, $stateId, $cityId, $pincode';
   }
 
   @override
@@ -79,5 +136,14 @@ class UserDetails extends Equatable {
     username,
     email,
     type,
+    fullName,
+    countryCode,
+    mobileNumber,
+    designation,
+    address,
+    countryId,
+    stateId,
+    cityId,
+    pincode,
   ];
 }

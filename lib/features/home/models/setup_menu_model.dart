@@ -42,11 +42,12 @@ class SetupMenuModel {
     //   iconBgColor: Color(0xFFE0F2FE),
     //   iconColor: Color(0xFF0284C7),
     // ),
-    const SetupMenuModel(
-      title: AppLabels.milestones,
-      iconPath: AppImage.milestone, // Placeholder SVG: easily replaceable
-      iconBgColor: Color(0xFFFEF3C7),
-      iconColor: Color(0xFFD97706),
+    SetupMenuModel(
+      title: AppLabels.pendingQutoation,
+      iconPath: AppImage.pendingQutoation, // Placeholder SVG: easily replaceable
+      iconBgColor: const Color(0xFFFEF3C7),
+      iconColor: const Color(0xFFD97706),
+      onTap: () => Get.toNamed<void>(Routes.pendingQuotationScreen),
     ),
   ];
 }

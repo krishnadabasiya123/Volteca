@@ -6,7 +6,6 @@ import 'package:voltaca/commons/widgets/app_snackbar.dart';
 import 'package:voltaca/commons/widgets/custom_appbar.dart';
 import 'package:voltaca/commons/widgets/custom_error_widget.dart';
 import 'package:voltaca/commons/widgets/custom_textformfiled_widget.dart';
-import 'package:voltaca/commons/widgets/theme_toggle_widget.dart';
 import 'package:voltaca/core/api/api_config.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
@@ -47,7 +46,14 @@ class _CustomerScreenState extends State<CustomerScreen> {
 
   @override
   void initState() {
-    _scrollController.addListener(_onScroll);
+    _scrollController.addEndListener(
+      () {
+        final cubit = context.read<GetCustomersCubit>();
+        if (cubit.hasMoreCustomers() && !cubit.isLoading()) {
+          cubit.fetchMoreCustomers();
+        }
+      },
+    );
     _searchController.addDebouncedListener((text) {
       if (!_seachFocusNode.hasFocus) return;
       fetchCustomers(searchText: text);
@@ -59,17 +65,6 @@ class _CustomerScreenState extends State<CustomerScreen> {
 
   Future<void> fetchCustomers({String? searchText}) async {
     context.read<GetCustomersCubit>().getCustomers(search: searchText ?? '', companyId: '');
-  }
-
-  void _onScroll() {
-    _scrollController.addEndListener(
-      () {
-        final cubit = context.read<GetCustomersCubit>();
-        if (cubit.hasMoreCustomers()) {
-          cubit.fetchMoreCustomers();
-        }
-      },
-    );
   }
 
   Future<void> refresh() async {
@@ -91,14 +86,14 @@ class _CustomerScreenState extends State<CustomerScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      appBar: const CustomAppBar(
+      appBar: CustomAppBar(
         automaticallyImplyLeading: false,
-        title: AppLabels.customer,
+        title: AppLabels.customer.tr,
 
         //automaticallyImplyLeading: false,
-        actions: [
-          Center(child: ThemeToggleWidget()),
-        ],
+        // actions: const [
+        //   Center(child: ThemeToggleWidget()),
+        // ],
       ),
       floatingActionButton: FloatingActionButton(
         heroTag: 'add_customer_fab',
@@ -144,7 +139,11 @@ class _CustomerScreenState extends State<CustomerScreen> {
                   if (state.isLoading) {
                     WidgetsBinding.instance.addPostFrameCallback((_) {
                       if (_scrollController.hasClients) {
-                        _scrollController.animateTo(_scrollController.position.maxScrollExtent + 50, duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
+                        _scrollController.animateTo(
+                          _scrollController.position.maxScrollExtent + 50,
+                          duration: const Duration(milliseconds: 300),
+                          curve: Curves.easeInOut,
+                        );
                       }
                     });
                   }

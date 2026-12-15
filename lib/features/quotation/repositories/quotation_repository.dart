@@ -10,9 +10,21 @@ import 'package:voltaca/features/quotation/models/enums/quotation_pdf_type.dart'
 import 'package:voltaca/features/quotation/models/enums/quotation_status.dart';
 
 class QuotationRepository {
-  Future<Map<String, dynamic>> getQuotations({required int limit, required String companyId, int? offset = 0, String search = ''}) async {
+  Future<Map<String, dynamic>> getQuotations({
+    required int limit,
+    required String companyId,
+    int? offset = 0,
+    String search = '',
+    List<String> quotationStatuses = const [],
+  }) async {
     try {
-      final body = <String, dynamic>{'limit': apiCallLimit, 'offset': offset, if (search.isNotEmpty) 'search': search, 'company_id': companyId};
+      final body = <String, dynamic>{
+        'limit': limit,
+        'offset': offset,
+        if (search.isNotEmpty) 'search': search,
+        if (quotationStatuses.isNotEmpty) 'quotation_status': quotationStatuses,
+        'company_id': companyId,
+      };
 
       final response = await Api.instance.post(
         url: Apis.getQuotation,

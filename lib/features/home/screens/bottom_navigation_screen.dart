@@ -6,7 +6,6 @@ import 'package:voltaca/commons/widgets/app_scaffold.dart';
 import 'package:voltaca/commons/widgets/custom_appbar.dart';
 import 'package:voltaca/commons/widgets/custom_error_widget.dart';
 import 'package:voltaca/commons/widgets/custom_text_widget.dart';
-import 'package:voltaca/commons/widgets/theme_toggle_widget.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/localization/cubit/app_localization_cubit.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
@@ -175,9 +174,9 @@ class _TabContent extends StatelessWidget {
         CustomAppBar(
           title: title,
           automaticallyImplyLeading: false,
-          actions: const [
-            Center(child: ThemeToggleWidget()),
-          ],
+          // actions: const [
+          //   Center(child: ThemeToggleWidget()),
+          // ],
         ),
         Expanded(
           child: Center(

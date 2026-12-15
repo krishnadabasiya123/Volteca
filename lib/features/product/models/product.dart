@@ -12,7 +12,7 @@ class Product extends Equatable {
     required this.name,
     required this.description,
     required this.actualProductPrice,
-    required this.status,
+    required this.isActiveDeleted,
     required this.category,
     required this.brand,
     required this.unit,
@@ -36,7 +36,7 @@ class Product extends Equatable {
       name: 'Sample Product Name Here',
       description: '',
       actualProductPrice: 1500,
-      status: 1,
+      isActiveDeleted: false,
       category: Category(id: 0, name: 'Category', brands: []),
       brand: Brand(id: 0, name: 'Brand'),
       unit: '',
@@ -55,10 +55,10 @@ class Product extends Equatable {
       name: json['name']?.toString() ?? '',
       description: json['description']?.toString() ?? '',
       actualProductPrice: num.tryParse(json['customer_price']?.toString() ?? '0') ?? 0,
-      status: int.tryParse(json['status']?.toString() ?? '0') ?? 0,
+      isActiveDeleted: json['is_active_delete'] as bool? ?? false,
       category: Category.fromJson(json['category'] as Map<String, dynamic>? ?? {}),
       brand: Brand.fromJson(json['brand'] as Map<String, dynamic>? ?? {}),
-      unit: json['unit']?.toString() ?? 'PCS',
+      unit: json['unit']?.toString() ?? '',
       image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTYxtvl9RHnEm4HvcYH-LQwNtDf_jSo49CldywbLb1vzA&s=10',
       lastSyncedAt: json['last_synced_at']?.toString() ?? '',
       quantity: num.tryParse(json['quantity']?.toString() ?? '0') ?? 0,
@@ -77,7 +77,7 @@ class Product extends Equatable {
   final num actualProductPrice;
   final num sellPrice;
   final num discount;
-  final int status;
+  final bool isActiveDeleted;
   final num quantity;
   final Category category;
   final Brand brand;
@@ -99,7 +99,7 @@ class Product extends Equatable {
     num? actualProductPrice,
     num? sellPrice,
     num? discount,
-    int? status,
+    bool? isActiveDeleted,
     Category? category,
     Brand? brand,
     String? unit,
@@ -119,7 +119,7 @@ class Product extends Equatable {
       name: name ?? this.name,
       description: description ?? this.description,
       actualProductPrice: actualProductPrice ?? this.actualProductPrice,
-      status: status ?? this.status,
+      isActiveDeleted: isActiveDeleted ?? this.isActiveDeleted,
       category: category ?? this.category,
       brand: brand ?? this.brand,
       unit: unit ?? this.unit,
@@ -145,7 +145,7 @@ class Product extends Equatable {
     'actualProductPrice': actualProductPrice,
     'sellPrice': sellPrice,
     'discount': discount,
-    'status': status,
+    'isActiveDeleted': isActiveDeleted,
     'category': category.toJson(),
     'brand': brand,
     'unit': unit,
@@ -160,7 +160,7 @@ class Product extends Equatable {
 
   @override
   String toString() {
-    return '$id, $uuid, $companyId, $productCode, $name, $description,  $actualProductPrice, $status, $category, $brand, $unit, $image, $lastSyncedAt, $quotationCartQty  $isSyncWithServer $quantity $sellPrice $discount $netAmount $orderCartQty';
+    return '$id, $uuid, $companyId, $productCode, $name, $description,  $actualProductPrice, $isActiveDeleted, $category, $brand, $unit, $image, $lastSyncedAt, $quotationCartQty  $isSyncWithServer $quantity $sellPrice $discount $netAmount $orderCartQty';
   }
 
   @override
@@ -172,7 +172,7 @@ class Product extends Equatable {
     name,
     description,
     actualProductPrice,
-    status,
+    isActiveDeleted,
     category,
     brand,
     unit,

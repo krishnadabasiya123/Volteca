@@ -7,6 +7,7 @@ import 'package:voltaca/commons/widgets/custom_text_widget.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
 import 'package:voltaca/features/quotation/models/cart/quotation.dart';
+import 'package:voltaca/features/quotation/models/enums/quotation_status.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 
 /// Reusable expandable card for Quotations and Orders.
@@ -16,23 +17,27 @@ class QuotationCard extends StatefulWidget {
     this.date,
     super.key,
     this.initiallyExpanded = false,
+    this.actionShow = false,
     this.onView,
     this.onEdit,
     this.onShare,
     this.onDelete,
     this.onStatusTap,
     this.onViewPdf,
+    this.onConvertToOrder,
   });
 
   final Quotation quotation;
   final String? date;
   final bool initiallyExpanded;
+  final bool actionShow;
   final VoidCallback? onView;
   final VoidCallback? onEdit;
   final VoidCallback? onShare;
   final VoidCallback? onDelete;
   final VoidCallback? onStatusTap;
   final VoidCallback? onViewPdf;
+  final VoidCallback? onConvertToOrder;
 
   @override
   State<QuotationCard> createState() => _QuotationCardState();
@@ -131,29 +136,31 @@ class _QuotationCardState extends State<QuotationCard> {
                           ),
                         ),
                         10.rwSizedBox(context),
-                        GestureDetector(
-                          onTap: _toggleExpand,
-                          behavior: HitTestBehavior.opaque,
-                          child: Container(
-                            width: 30.rw(context),
-                            height: 30.rw(context),
-                            decoration: BoxDecoration(
-                              color: isDark ? Colors.white.withValues(alpha: 0.06) : const Color(0xFFF1F5F9),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            alignment: Alignment.center,
-                            child: AnimatedRotation(
-                              turns: _isExpanded ? 0.5 : 0,
-                              duration: const Duration(milliseconds: 240),
-                              curve: Curves.easeOutCubic,
-                              child: Icon(
-                                Icons.more_horiz,
-                                size: 20.rh(context),
-                                color: context.textSecondary,
+                        if (widget.actionShow) ...[
+                          GestureDetector(
+                            onTap: _toggleExpand,
+                            behavior: HitTestBehavior.opaque,
+                            child: Container(
+                              width: 30.rw(context),
+                              height: 30.rw(context),
+                              decoration: BoxDecoration(
+                                color: isDark ? Colors.white.withValues(alpha: 0.06) : const Color(0xFFF1F5F9),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              alignment: Alignment.center,
+                              child: AnimatedRotation(
+                                turns: _isExpanded ? 0.5 : 0,
+                                duration: const Duration(milliseconds: 240),
+                                curve: Curves.easeOutCubic,
+                                child: Icon(
+                                  Icons.more_horiz,
+                                  size: 20.rh(context),
+                                  color: context.textSecondary,
+                                ),
                               ),
                             ),
                           ),
-                        ),
+                        ],
                       ],
                     ),
                     10.rhSizedBox(context),
@@ -207,97 +214,109 @@ class _QuotationCardState extends State<QuotationCard> {
               ),
 
               // Animated Expandable Action Row: Share | View | Delete
-              Skeleton.ignore(
-                child: AnimatedSize(
-                  duration: const Duration(milliseconds: 260),
-                  curve: Curves.easeOutCubic,
-                  alignment: Alignment.topCenter,
-                  child: _isExpanded
-                      ? Column(
-                          children: [
-                            10.rhSizedBox(context),
-                            Divider(
-                              height: 1,
-                              color: context.border.withValues(alpha: isDark ? 0.28 : 0.55),
-                            ),
-                            10.rhSizedBox(context),
-                            Row(
-                              children: [
-                                if (widget.onEdit != null) ...[
-                                  _SquareActionButton(
-                                    icon: Icons.edit_outlined,
-                                    color: accent,
-                                    onTap: widget.onEdit,
-                                  ),
-                                  8.rwSizedBox(context),
-                                ],
-                                Expanded(
-                                  child: Container(
-                                    height: 36.rh(context),
-                                    padding: EdgeInsets.symmetric(horizontal: 6.rw(context)),
-                                    decoration: BoxDecoration(
-                                      color: accent.withValues(alpha: isDark ? 0.18 : 0.10),
-                                      borderRadius: BorderRadius.circular(10),
-                                      border: Border.all(color: accent.withValues(alpha: 0.30)),
+              if (widget.actionShow) ...[
+                Skeleton.ignore(
+                  child: AnimatedSize(
+                    duration: const Duration(milliseconds: 260),
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.topCenter,
+                    child: _isExpanded
+                        ? Column(
+                            children: [
+                              10.rhSizedBox(context),
+                              Divider(
+                                height: 1,
+                                color: context.border.withValues(alpha: isDark ? 0.28 : 0.55),
+                              ),
+                              10.rhSizedBox(context),
+                              Row(
+                                children: [
+                                  if (widget.onEdit != null) ...[
+                                    _SquareActionButton(
+                                      // icon: Icons.edit_outlined,
+                                      iconPath: AppImage.edit,
+                                      color: accent,
+                                      onTap: widget.onEdit,
                                     ),
-                                    child: Center(
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: CustomText(
-                                          AppLabels.convertToOrder.tr,
-                                          fontSize: 12.5.rf(context),
-                                          fontWeight: FontWeight.w600,
-                                          color: accent,
+                                    8.rwSizedBox(context),
+                                  ],
+                                  if (quotation.quotationStatus != QuotationStatus.done && quotation.quotationStatus != QuotationStatus.cancel) ...[
+                                    Expanded(
+                                      child: GestureDetector(
+                                        onTap: () {
+                                          HapticFeedback.lightImpact();
+                                          widget.onConvertToOrder?.call();
+                                        },
+                                        behavior: HitTestBehavior.opaque,
+                                        child: Container(
+                                          height: 36.rh(context),
+                                          padding: EdgeInsets.symmetric(horizontal: 6.rw(context)),
+                                          decoration: BoxDecoration(
+                                            color: accent.withValues(alpha: isDark ? 0.18 : 0.10),
+                                            borderRadius: BorderRadius.circular(10),
+                                            border: Border.all(color: accent.withValues(alpha: 0.30)),
+                                          ),
+                                          child: Center(
+                                            child: FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              child: CustomText(
+                                                AppLabels.convertToOrder.tr,
+                                                fontSize: 12.5.rf(context),
+                                                fontWeight: FontWeight.w500,
+                                                color: accent,
+                                              ),
+                                            ),
+                                          ),
                                         ),
                                       ),
                                     ),
-                                  ),
-                                ),
-                                8.rwSizedBox(context),
-                                Expanded(
-                                  child: GestureDetector(
-                                    onTap: () {
-                                      HapticFeedback.lightImpact();
-                                      widget.onViewPdf?.call();
-                                    },
-                                    behavior: HitTestBehavior.opaque,
-                                    child: Container(
-                                      height: 36.rh(context),
-                                      padding: EdgeInsets.symmetric(horizontal: 6.rw(context)),
-                                      decoration: BoxDecoration(
-                                        color: accent.withValues(alpha: isDark ? 0.18 : 0.10),
-                                        borderRadius: BorderRadius.circular(10),
-                                        border: Border.all(color: accent.withValues(alpha: 0.30)),
-                                      ),
-                                      child: Center(
-                                        child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: CustomText(
-                                            AppLabels.viewPdf.tr,
-                                            fontSize: 12.5.rf(context),
-                                            fontWeight: FontWeight.w600,
-                                            color: accent,
+                                    8.rwSizedBox(context),
+                                  ],
+                                  Expanded(
+                                    child: GestureDetector(
+                                      onTap: () {
+                                        HapticFeedback.lightImpact();
+                                        widget.onViewPdf?.call();
+                                      },
+                                      behavior: HitTestBehavior.opaque,
+                                      child: Container(
+                                        height: 36.rh(context),
+                                        padding: EdgeInsets.symmetric(horizontal: 6.rw(context)),
+                                        decoration: BoxDecoration(
+                                          color: accent.withValues(alpha: isDark ? 0.18 : 0.10),
+                                          borderRadius: BorderRadius.circular(10),
+                                          border: Border.all(color: accent.withValues(alpha: 0.30)),
+                                        ),
+                                        child: Center(
+                                          child: FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            child: CustomText(
+                                              AppLabels.viewPdf.tr,
+                                              fontSize: 12.5.rf(context),
+                                              fontWeight: FontWeight.w500,
+                                              color: accent,
+                                            ),
                                           ),
                                         ),
                                       ),
                                     ),
                                   ),
-                                ),
-                                if (quotation.isDeleteQuotation) ...[
-                                  8.rwSizedBox(context),
-                                  _SquareActionButton(
-                                    iconPath: AppImage.delete,
-                                    color: context.primary,
-                                    onTap: widget.onDelete,
-                                  ),
+                                  if (quotation.isDeleteQuotation) ...[
+                                    8.rwSizedBox(context),
+                                    _SquareActionButton(
+                                      iconPath: AppImage.delete,
+                                      color: context.primary,
+                                      onTap: widget.onDelete,
+                                    ),
+                                  ],
                                 ],
-                              ],
-                            ),
-                          ],
-                        )
-                      : const SizedBox.shrink(),
+                              ),
+                            ],
+                          )
+                        : const SizedBox.shrink(),
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),

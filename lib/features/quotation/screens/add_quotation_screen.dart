@@ -10,7 +10,6 @@ import 'package:voltaca/commons/widgets/custom_button.dart';
 import 'package:voltaca/commons/widgets/custom_error_widget.dart';
 import 'package:voltaca/commons/widgets/custom_text_widget.dart';
 import 'package:voltaca/commons/widgets/custom_textformfiled_widget.dart';
-import 'package:voltaca/commons/widgets/theme_toggle_widget.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
 import 'package:voltaca/features/customer/models/customer_model.dart';
@@ -78,12 +77,14 @@ class _AddQuotationScreenState extends State<AddQuotationScreen> {
 
   @override
   void dispose() {
+    _scrollController.dispose();
     _nameController.dispose();
     super.dispose();
   }
 
   CustomerModel? customerModel;
   final TextEditingController _nameController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
   final _formKey = GlobalKey<FormState>();
 
   bool _isSaving(BuildContext context) {
@@ -102,9 +103,9 @@ class _AddQuotationScreenState extends State<AddQuotationScreen> {
             Get.back();
           }
         },
-        actions: const [
-          Center(child: ThemeToggleWidget()),
-        ],
+        // actions: const [
+        //   Center(child: ThemeToggleWidget()),
+        // ],
       ),
       bottomNavigation: BlocBuilder<AddQuotationItemForEditCubit, AddQuotationItemForEditState>(
         builder: (context, updateAddState) {
@@ -261,20 +262,11 @@ class _AddQuotationScreenState extends State<AddQuotationScreen> {
         },
         child: MultiBlocListener(
           listeners: [
-            BlocListener<GetQuotationCartCubit, GetQuotationCartState>(
-              listener: (context, state) {
-                if (state is GetQuotationCartSuccess && state.cart.customerId == customerModel?.id) {
-                  final cartIds = state.cart.products.map((e) => e.productId).toSet();
-                  context.read<AddEditMergeQuotationCubit>().syncNonSyncProducts(cartIds);
-                }
-              },
-            ),
             BlocListener<CreateQuotationCubit, CreateQuotationState>(
               listener: (context, state) {
                 if (state is CreateQuotationSucess) {
                   context.read<GetQuotationCubit>().addQuotationLocally(quotation: state.quotation);
                   context.read<GetQuotationCartCubit>().clearCartLocally(customerId: state.quotation.customerId);
-                  HiveUtils.instance.clearQuotationCart(customerId: state.quotation.customerId);
                   context.snackbar(state.message);
                   Get.back();
                 }
@@ -289,7 +281,6 @@ class _AddQuotationScreenState extends State<AddQuotationScreen> {
                   final customerId = customerModel?.id ?? widget.quotation?.customerId ?? 0;
                   context.read<GetQuotationCartCubit>().clearCartLocally(customerId: customerId);
                   context.read<GetQuotationCubit>().replaceQuotation(quotation: state.quotation);
-                  HiveUtils.instance.clearQuotationCart(customerId: customerId);
                   context.snackbar(state.message);
                   Get.back();
                 }
@@ -309,8 +300,24 @@ class _AddQuotationScreenState extends State<AddQuotationScreen> {
                 }
               },
             ),
+            BlocListener<AddEditMergeQuotationCubit, AddEditMergeQuotationState>(
+              listenWhen: (previous, current) =>
+                  previous is AddEditMergeQuotationSucess && current is AddEditMergeQuotationSucess && !current.isLoading && current.nonSyncProducts.length > previous.nonSyncProducts.length,
+              listener: (context, state) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (_scrollController.hasClients) {
+                    _scrollController.animateTo(
+                      _scrollController.position.maxScrollExtent,
+                      duration: const Duration(milliseconds: 350),
+                      curve: Curves.easeOut,
+                    );
+                  }
+                });
+              },
+            ),
           ],
           child: SingleChildScrollView(
+            controller: _scrollController,
             physics: const BouncingScrollPhysics(),
             padding: EdgeInsets.fromLTRB(
               14.rw(context),
@@ -473,16 +480,22 @@ class _AddQuotationScreenState extends State<AddQuotationScreen> {
                                           context.showSnack(AppLabels.pleaseSelectCustomer.tr);
                                           return;
                                         }
-                                        final existingProductIds = widget.isEdit ? state.syncProduts.map((e) => e.id).toSet() : <int>{};
+                                        final existingProductIds = {
+                                          ...state.syncProduts.map((e) => e.id),
+                                          ...state.nonSyncProducts.map((e) => e.id),
+                                        };
                                         final result = await Get.toNamed<dynamic>(
                                           Routes.productScreen,
                                           arguments: {'isFromQuotation': true, 'customer': customerModel, 'disabledProductIds': existingProductIds},
                                         );
                                         if (result is List<int> && context.mounted) {
+                                          final cartState = context.read<GetQuotationCartCubit>().state;
+                                          final cart = cartState is GetQuotationCartSuccess && cartState.cart.customerId == customerModel?.id ? cartState.cart : null;
                                           context.read<AddEditMergeQuotationCubit>().getProductById(
                                             productIds: result,
                                             quotaionId: widget.isEdit ? widget.quotation!.id : 0,
                                             customerId: customerModel?.id,
+                                            cart: cart,
                                           );
                                         }
                                       },
@@ -577,6 +590,13 @@ class _AddQuotationScreenState extends State<AddQuotationScreen> {
                                     accentColor: context.primary,
                                     isGrouped: true,
                                     onRemove: () {
+                                      if (products.length <= 1 && product.isSyncWithServer) {
+                                        context.showSnack(
+                                          AppLabels.atleastOneProductRequired.tr,
+                                          type: AppSnackType.error,
+                                        );
+                                        return;
+                                      }
                                       showQuotationItemRemoveDialogue(
                                         context,
                                         customerId: customerModel!.id,
@@ -606,6 +626,7 @@ class _AddQuotationScreenState extends State<AddQuotationScreen> {
                                         initialQty: product.quotationCartQty,
                                         quotationId: widget.quotation?.id ?? 0,
                                         canDelete: !product.isSyncWithServer || (widget.quotation?.isDeleteQuotation ?? true),
+                                        removeBlockedMessage: (products.length <= 1 && product.isSyncWithServer) ? AppLabels.atleastOneProductRequired.tr : null,
                                         actionOnSuccess: (items) {
                                           if (product.isSyncWithServer) {
                                             context.read<AddEditMergeQuotationCubit>().updateProductLocally(item: items);

@@ -132,7 +132,7 @@ class SetupMenuRow extends StatelessWidget {
               right: index < list.length - 1 ? spacing.rw(context) : 0,
             ),
             child: SetupMenuCard(
-              title: item.title,
+              title: item.title.tr,
               iconPath: item.iconPath,
               iconBgColor: item.iconBgColor,
               iconColor: item.iconColor,

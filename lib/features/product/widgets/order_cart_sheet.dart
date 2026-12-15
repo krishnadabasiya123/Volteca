@@ -33,6 +33,7 @@ Future<int?> showOrderQtySheet(
   num initialQty = 0,
   String? actionText,
   int? orderId,
+  String? removeBlockedMessage,
 }) {
   HapticFeedback.mediumImpact();
   final isLoadingNotifier = ValueNotifier<bool>(false);
@@ -60,6 +61,7 @@ Future<int?> showOrderQtySheet(
         actionOnRemove: actionOnRemove,
         customerId: customerId,
         orderId: orderId,
+        removeBlockedMessage: removeBlockedMessage,
         onLoadingChanged: (loading) {
           if (isLoadingNotifier.value != loading) {
             isLoadingNotifier.value = loading;
@@ -102,6 +104,7 @@ class _OrderQtySheet extends StatefulWidget {
     required this.onLoadingChanged,
     required this.orderId,
     this.actionText,
+    this.removeBlockedMessage,
   });
 
   final Product product;
@@ -112,6 +115,7 @@ class _OrderQtySheet extends StatefulWidget {
   final int customerId;
   final ValueChanged<bool> onLoadingChanged;
   final int? orderId;
+  final String? removeBlockedMessage;
 
   @override
   State<_OrderQtySheet> createState() => _OrderQtySheetState();
@@ -135,9 +139,12 @@ class _OrderQtySheetState extends State<_OrderQtySheet> {
     _qty = ValueNotifier<num>(initial);
     _qtyController.text = initial.toString();
 
-    final initialSellingPrice = widget.initialQty > 0 ? (widget.product.sellPrice > 0 ? widget.product.sellPrice : widget.product.actualProductPrice) : 0;
+    final initialSellingPrice = widget.initialQty > 0
+        ? (widget.product.sellPrice > 0 ? widget.product.sellPrice : widget.product.actualProductPrice)
+        : widget.product.actualProductPrice;
     _sellingPrice = ValueNotifier<num>(initialSellingPrice);
-    _sellingPriceController.text = initialSellingPrice > 0 ? initialSellingPrice.formatAmount() : '';
+    _sellingPriceController.text = initialSellingPrice.formatAmount();
+    _sameAsOriginal.value = initialSellingPrice > 0 && initialSellingPrice == widget.product.actualProductPrice;
 
     final initialDiscount = widget.initialQty > 0 ? widget.product.discount : 0;
     _discount = ValueNotifier<num>(initialDiscount);
@@ -614,6 +621,13 @@ class _OrderQtySheetState extends State<_OrderQtySheet> {
                         onPressed: isAnyLoading
                             ? null
                             : () async {
+                                if (widget.removeBlockedMessage != null) {
+                                  context.showSnack(
+                                    widget.removeBlockedMessage!,
+                                    type: AppSnackType.error,
+                                  );
+                                  return;
+                                }
                                 if (product.isSyncWithServer) {
                                   final confirmed = await showOrderCartRemoveDialogue(
                                     context,

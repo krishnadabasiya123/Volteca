@@ -79,7 +79,7 @@ class _OrderItemEditSheetState extends State<_OrderItemEditSheet> {
   void initState() {
     super.initState();
     final initialQty = widget.item.qty.toInt();
-    final initialPrice = widget.item.sellingPrice;
+    final initialPrice = widget.item.sellingPrice > 0 ? widget.item.sellingPrice : widget.item.product.actualProductPrice;
     final initialDiscount = widget.item.discountPercentage;
 
     _qty = ValueNotifier<int>(initialQty);
@@ -87,7 +87,7 @@ class _OrderItemEditSheetState extends State<_OrderItemEditSheet> {
     _discount = ValueNotifier<num>(initialDiscount);
 
     _qtyController.text = initialQty.toString();
-    _sellingPriceController.text = initialPrice > 0 ? initialPrice.toString() : '';
+    _sellingPriceController.text = initialPrice.toString();
     _discountController.text = initialDiscount > 0 ? initialDiscount.toString() : '';
   }
 

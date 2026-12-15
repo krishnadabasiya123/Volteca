@@ -49,7 +49,7 @@ class WorkspaceMetricTile extends StatelessWidget {
               fontSize: 12.rf(context),
               fontWeight: FontWeight.w500,
               color: titleColor ?? Colors.white.withValues(alpha: 0.75),
-              
+
               maxLines: 1,
             ),
             6.rhSizedBox(context),
@@ -61,7 +61,7 @@ class WorkspaceMetricTile extends StatelessWidget {
                 fontSize: 16.rf(context),
                 fontWeight: FontWeight.w500,
                 color: Colors.white,
-              
+
                 maxLines: 1,
               ),
             ),
@@ -75,7 +75,6 @@ class WorkspaceMetricTile extends StatelessWidget {
 /// Active Workspace Card displayed on the Home Screen.
 class ActiveWorkspaceCard extends StatelessWidget {
   const ActiveWorkspaceCard({
-    required this.companyName,
     super.key,
     this.totalRevenue = '₹22,10,000',
     this.financialYear,
@@ -85,7 +84,6 @@ class ActiveWorkspaceCard extends StatelessWidget {
     this.onOrdersTap,
   });
 
-  final String companyName;
   final String totalRevenue;
   final String? financialYear;
   final String quotesAmount;
@@ -150,16 +148,6 @@ class ActiveWorkspaceCard extends StatelessWidget {
           //   ],
           // ),
           // 14.rhSizedBox(context),
-
-          // Company Name
-          CustomText(
-            companyName,
-            fontSize: 18.rf(context),
-            fontWeight: FontWeight.w500,
-            color: Colors.white,
-            maxLines: 1,
-          ),
-          8.rhSizedBox(context),
 
           // Total Revenue Billed
           CustomText(

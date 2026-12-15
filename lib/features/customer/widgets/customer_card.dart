@@ -29,7 +29,7 @@ class CustomerCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: EdgeInsets.all(12.rw(context)),
+        padding: EdgeInsets.symmetric(horizontal: 15.rw(context), vertical: 12.rh(context)),
         decoration: BoxDecoration(
           color: context.card,
           borderRadius: BorderRadius.circular(18),
@@ -50,28 +50,28 @@ class CustomerCard extends StatelessWidget {
             // Header: Avatar + Marquee Name + Edit Action
             Row(
               children: [
-                CustomImage(
-                  AppImage.placeHolderImage,
-                  height: 42.rh(context),
-                  width: 42.rw(context),
-                  radius: 13,
-                  // width: 42.rw(context),
-                  // height: 42.rw(context),
-                  // decoration: BoxDecoration(
-                  //   color: isDark ? avatarBg.withValues(alpha: 0.18) : avatarBg.withValues(alpha: 0.75),
-                  //   borderRadius: BorderRadius.circular(13),
-                  //   border: Border.all(
-                  //     color: accentColor.withValues(alpha: isDark ? 0.25 : 0.14),
-                  //   ),
-                  // ),
-                  // alignment: Alignment.center,
-                  // child: Icon(
-                  //   Icons.person_rounded,
-                  //   size: 21.rh(context),
-                  //   color: accentColor,
-                  // ),
-                ),
-                12.rwSizedBox(context),
+                // CustomImage(
+                //   AppImage.placeHolderImage,
+                //   height: 42.rh(context),
+                //   width: 42.rw(context),
+                //   radius: 13,
+                //   // width: 42.rw(context),
+                //   // height: 42.rw(context),
+                //   // decoration: BoxDecoration(
+                //   //   color: isDark ? avatarBg.withValues(alpha: 0.18) : avatarBg.withValues(alpha: 0.75),
+                //   //   borderRadius: BorderRadius.circular(13),
+                //   //   border: Border.all(
+                //   //     color: accentColor.withValues(alpha: isDark ? 0.25 : 0.14),
+                //   //   ),
+                //   // ),
+                //   // alignment: Alignment.center,
+                //   // child: Icon(
+                //   //   Icons.person_rounded,
+                //   //   size: 21.rh(context),
+                //   //   color: accentColor,
+                //   // ),
+                // ),
+                // 12.rwSizedBox(context),
                 Expanded(
                   child: CustomText(
                     customer.name,

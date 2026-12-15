@@ -40,6 +40,7 @@ class Apis {
   static final String login = employeeApi('login');
   static final String logout = employeeApi('logout');
   static final String getProfile = employeeApi('profile');
+  static final String updateProfile = employeeApi('updateProfile');
   static final String changePassword = employeeApi('changePassword');
   static final String getBrands = employeeApi('getBrands');
   static final String getCategories = employeeApi('getCategories');

@@ -156,37 +156,43 @@ class _OrderCardState extends State<OrderCard> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        GestureDetector(
-                          onTap: widget.onStatusTap != null
-                              ? () {
-                                  HapticFeedback.lightImpact();
-                                  widget.onStatusTap?.call();
-                                }
-                              : null,
-                          behavior: HitTestBehavior.opaque,
-                          child: Container(
-                            padding: EdgeInsets.symmetric(horizontal: 10.rw(context), vertical: 4.rh(context)),
-                            decoration: BoxDecoration(
-                              color: order.orderStatus.color.withValues(alpha: isDark ? 0.20 : 0.10),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: order.orderStatus.color.withValues(alpha: 0.30)),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                CustomText(
-                                  order.orderStatus.label,
-                                  fontSize: 11.5.rf(context),
-                                  fontWeight: FontWeight.w600,
-                                  color: order.orderStatus.color,
-                                ),
-                                if (widget.onStatusTap != null) ...[
-                                  3.rwSizedBox(context),
-                                  Icon(Icons.keyboard_arrow_down_rounded, size: 15.rh(context), color: order.orderStatus.color),
-                                ],
-                              ],
-                            ),
-                          ),
+                        // GestureDetector(
+                        //   onTap: widget.onStatusTap != null
+                        //       ? () {
+                        //           HapticFeedback.lightImpact();
+                        //           widget.onStatusTap?.call();
+                        //         }
+                        //       : null,
+                        //   behavior: HitTestBehavior.opaque,
+                        //   child: Container(
+                        //     padding: EdgeInsets.symmetric(horizontal: 10.rw(context), vertical: 4.rh(context)),
+                        //     decoration: BoxDecoration(
+                        //       color: order.orderStatus.color.withValues(alpha: isDark ? 0.20 : 0.10),
+                        //       borderRadius: BorderRadius.circular(14),
+                        //       border: Border.all(color: order.orderStatus.color.withValues(alpha: 0.30)),
+                        //     ),
+                        //     child: Row(
+                        //       mainAxisSize: MainAxisSize.min,
+                        //       children: [
+                        //         CustomText(
+                        //           order.orderStatus.label,
+                        //           fontSize: 11.5.rf(context),
+                        //           fontWeight: FontWeight.w600,
+                        //           color: order.orderStatus.color,
+                        //         ),
+                        //         if (widget.onStatusTap != null) ...[
+                        //           3.rwSizedBox(context),
+                        //           Icon(Icons.keyboard_arrow_down_rounded, size: 15.rh(context), color: order.orderStatus.color),
+                        //         ],
+                        //       ],
+                        //     ),
+                        //   ),
+                        // ),
+                        CustomText(
+                          AppLabels.totalAmount.tr,
+                          fontSize: 13.rf(context),
+                          fontWeight: FontWeight.w500,
+                          color: context.textSecondary,
                         ),
                         CustomText(
                           '$currencySymbol${totalAmount.formatAmount()}',
@@ -245,7 +251,7 @@ class _OrderCardState extends State<OrderCard> {
                                           CustomText(
                                             AppLabels.viewDetails.tr,
                                             fontSize: 13.rf(context),
-                                            fontWeight: FontWeight.w600,
+                                            fontWeight: FontWeight.w500,
                                             color: context.primary,
                                           ),
                                         ],

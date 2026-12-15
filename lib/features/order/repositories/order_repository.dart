@@ -8,9 +8,21 @@ import 'package:voltaca/features/order/models/order.dart';
 import 'package:voltaca/features/product/models/product.dart';
 
 class OrderRepository {
-  Future<Map<String, dynamic>> getOrders({required int limit, required String companyId, int? offset = 0, String search = ''}) async {
+  Future<Map<String, dynamic>> getOrders({
+    required int limit,
+    required String companyId,
+    int? offset = 0,
+    String search = '',
+    List<String> orderStatuses = const [],
+  }) async {
     try {
-      final body = <String, dynamic>{'limit': apiCallLimit, 'offset': offset, if (search.isNotEmpty) 'search': search, 'company_id': companyId};
+      final body = <String, dynamic>{
+        'limit': apiCallLimit,
+        'offset': offset,
+        if (search.isNotEmpty) 'search': search,
+        if (orderStatuses.isNotEmpty) 'order_status': orderStatuses,
+        'company_id': companyId,
+      };
 
       final response = await Api.instance.post(
         url: Apis.getOrders,
@@ -119,6 +131,7 @@ class OrderRepository {
     int adressId = -1,
     int tax = -1,
     String status = '',
+    int quotationId = 0,
   }) async {
     try {
       final params = <String, dynamic>{
@@ -130,6 +143,7 @@ class OrderRepository {
         if (adressId != -1) 'address_id': adressId,
         if (tax != -1) 'tax': tax,
         if (status.isNotEmpty) 'status': status,
+        if (quotationId > 0) 'quotation_id': quotationId,
       };
 
       final response = await Api.instance.post(

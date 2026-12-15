@@ -7,7 +7,6 @@ import 'package:voltaca/commons/widgets/custom_button.dart';
 import 'package:voltaca/commons/widgets/custom_images_widget.dart';
 import 'package:voltaca/commons/widgets/custom_text_widget.dart';
 import 'package:voltaca/commons/widgets/custom_textformfiled_widget.dart';
-import 'package:voltaca/commons/widgets/theme_toggle_widget.dart';
 import 'package:voltaca/core/app/all_import_files.dart' hide Transition;
 import 'package:voltaca/core/theme/theme_context.dart';
 import 'package:voltaca/features/auth/cubits/auth_cubit.dart';
@@ -110,17 +109,16 @@ class _LoginScreenState extends State<LoginScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           // Top Right Theme Toggle
-                          Padding(
-                            padding: EdgeInsets.fromLTRB(18.rw(context), 10.rh(context), 18.rw(context), 0),
-                            child: const Align(
-                              alignment: Alignment.centerRight,
-                              child: IconTheme(
-                                data: IconThemeData(color: Colors.white),
-                                child: ThemeToggleWidget(),
-                              ),
-                            ),
-                          ),
-
+                          // Padding(
+                          //   padding: EdgeInsets.fromLTRB(18.rw(context), 10.rh(context), 18.rw(context), 0),
+                          //   child: const Align(
+                          //     alignment: Alignment.centerRight,
+                          //     child: IconTheme(
+                          //       data: IconThemeData(color: Colors.white),
+                          //       child: ThemeToggleWidget(),
+                          //     ),
+                          //   ),
+                          // ),
                           const Spacer(),
 
                           // Centered Glowing App Logo Badge (no extra text below)

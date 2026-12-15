@@ -6,7 +6,6 @@ import 'package:voltaca/commons/widgets/custom_appbar.dart';
 import 'package:voltaca/commons/widgets/custom_button.dart';
 import 'package:voltaca/commons/widgets/custom_images_widget.dart';
 import 'package:voltaca/commons/widgets/custom_text_widget.dart';
-import 'package:voltaca/commons/widgets/theme_toggle_widget.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
 import 'package:voltaca/features/customer/models/customer_model.dart';
@@ -82,9 +81,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       appBar: CustomAppBar(
         title: AppLabels.productDetail.tr,
         onTapBackButton: Get.back<void>,
-        actions: const [
-          Center(child: ThemeToggleWidget()),
-        ],
+        // actions: const [
+        //   Center(child: ThemeToggleWidget()),
+        // ],
       ),
       bottomNavigation: _buildBottomBar(),
       body: SingleChildScrollView(

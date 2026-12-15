@@ -34,6 +34,7 @@ Future<int?> showQuotationQtySheet(
   String? actionText,
   int? quotationId,
   bool canDelete = true,
+  String? removeBlockedMessage,
 }) {
   HapticFeedback.mediumImpact();
   final isLoadingNotifier = ValueNotifier<bool>(false);
@@ -62,6 +63,7 @@ Future<int?> showQuotationQtySheet(
         customerId: customerId,
         quotationId: quotationId,
         canDelete: canDelete,
+        removeBlockedMessage: removeBlockedMessage,
         onLoadingChanged: (loading) {
           if (isLoadingNotifier.value != loading) {
             isLoadingNotifier.value = loading;
@@ -83,6 +85,7 @@ class _QuotationQtySheet extends StatefulWidget {
     required this.quotationId,
     required this.canDelete,
     this.actionText,
+    this.removeBlockedMessage,
   });
 
   final Product product;
@@ -94,6 +97,7 @@ class _QuotationQtySheet extends StatefulWidget {
   final ValueChanged<bool> onLoadingChanged;
   final int? quotationId;
   final bool canDelete;
+  final String? removeBlockedMessage;
 
   @override
   State<_QuotationQtySheet> createState() => _QuotationQtySheetState();
@@ -117,9 +121,12 @@ class _QuotationQtySheetState extends State<_QuotationQtySheet> {
     _qty = ValueNotifier<num>(initial);
     _qtyController.text = initial.toString();
 
-    final initialSellingPrice = widget.initialQty > 0 ? (widget.product.sellPrice > 0 ? widget.product.sellPrice : widget.product.actualProductPrice) : 0;
+    final initialSellingPrice = widget.initialQty > 0
+        ? (widget.product.sellPrice > 0 ? widget.product.sellPrice : widget.product.actualProductPrice)
+        : widget.product.actualProductPrice;
     _sellingPrice = ValueNotifier<num>(initialSellingPrice);
-    _sellingPriceController.text = initialSellingPrice > 0 ? initialSellingPrice.formatAmount() : '';
+    _sellingPriceController.text = initialSellingPrice.formatAmount();
+    _sameAsOriginal.value = initialSellingPrice > 0 && initialSellingPrice == widget.product.actualProductPrice;
 
     final initialDiscount = widget.initialQty > 0 ? widget.product.discount : 0;
     _discount = ValueNotifier<num>(initialDiscount);
@@ -598,6 +605,13 @@ class _QuotationQtySheetState extends State<_QuotationQtySheet> {
                         onPressed: (isAnyLoading || !widget.canDelete)
                             ? null
                             : () async {
+                                if (widget.removeBlockedMessage != null) {
+                                  context.showSnack(
+                                    widget.removeBlockedMessage!,
+                                    type: AppSnackType.error,
+                                  );
+                                  return;
+                                }
                                 if (product.isSyncWithServer) {
                                   final confirmed = await showQuotationItemRemoveDialogue(
                                     context,

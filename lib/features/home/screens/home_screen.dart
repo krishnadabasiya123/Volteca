@@ -5,7 +5,6 @@ import 'package:voltaca/commons/cubits/user_detail_cubit.dart';
 import 'package:voltaca/commons/widgets/app_scaffold.dart';
 import 'package:voltaca/commons/widgets/custom_appbar.dart';
 import 'package:voltaca/commons/widgets/custom_text_widget.dart';
-import 'package:voltaca/commons/widgets/theme_toggle_widget.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
 import 'package:voltaca/features/company/models/company.dart';
@@ -37,7 +36,7 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: CustomAppBar(
         automaticallyImplyLeading: false,
         centerTitle: false,
-        appBarHeight: 82.rh(context),
+        // appBarHeight: 0.rh(context),
         flexibleSpace: SafeArea(
           bottom: false,
           child: Padding(
@@ -59,7 +58,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       CustomText(
-                        '${AppLabels.hello.tr} $username',
+                        '${AppLabels.hello.tr} , $username',
                         fontSize: 16.rf(context),
                         fontWeight: FontWeight.w500,
                         color: Colors.white,
@@ -121,12 +120,16 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ),
-        actions: const [
-          Center(child: ThemeToggleWidget()),
-        ],
+        // actions: const [
+        //   Center(child: ThemeToggleWidget()),
+        // ],
       ),
       body: BlocBuilder<UserDetailsCubit, UserDetailsState>(
         builder: (context, state) {
+          String? companyName = 'test user';
+          if (state is UserDetailsSuccess) {
+            companyName = state.profileData.name;
+          }
           return RefreshIndicator(
             onRefresh: () async {
               context.read<UserDetailsCubit>().getProfile();
@@ -143,9 +146,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Active Workspace Card
-                    ActiveWorkspaceCard(
-                      companyName: _selectedCompany.name,
-                    ),
+                    const ActiveWorkspaceCard(),
                     15.rhSizedBox(context),
 
                     // Create Action Cards (Quotation & Order)

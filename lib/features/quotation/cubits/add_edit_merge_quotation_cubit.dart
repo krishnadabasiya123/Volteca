@@ -82,11 +82,10 @@ class AddEditMergeQuotationCubit extends Cubit<AddEditMergeQuotationState> {
     }
   }
 
-  Future<List<Product>> _mergeWithHiveCart(List<Product> products, int? customerId) async {
-    if (customerId == null || products.isEmpty) {
+  Future<List<Product>> _mergeWithCart(List<Product> products, QuotationCartCustomer? cart) async {
+    if (cart == null || products.isEmpty) {
       return products.map((p) => p.copyWith(isSyncWithServer: false)).toList();
     }
-    final cart = HiveUtils.instance.getQuotationCart(customerId: customerId);
     final updated = await updateQuotationCartDetailsInProduct(cart: cart, products: products);
     return updated.map((p) => p.copyWith(isSyncWithServer: false)).toList();
   }
@@ -95,6 +94,7 @@ class AddEditMergeQuotationCubit extends Cubit<AddEditMergeQuotationState> {
     required List<int> productIds,
     required int quotaionId,
     int? customerId,
+    QuotationCartCustomer? cart,
   }) async {
     final current = state is AddEditMergeQuotationSucess ? state as AddEditMergeQuotationSucess : null;
 
@@ -102,11 +102,7 @@ class AddEditMergeQuotationCubit extends Cubit<AddEditMergeQuotationState> {
     var baseNonSync = const <Product>[];
 
     if (current != null) {
-      final selectedSet = productIds.toSet();
-      baseNonSync = await _mergeWithHiveCart(
-        current.nonSyncProducts.where((p) => selectedSet.contains(p.id)).toList(),
-        customerId,
-      );
+      baseNonSync = current.nonSyncProducts;
       final existingIds = {
         ...current.syncProduts.map((e) => e.id),
         ...baseNonSync.map((e) => e.id),
@@ -125,6 +121,7 @@ class AddEditMergeQuotationCubit extends Cubit<AddEditMergeQuotationState> {
         return;
       }
       emit(AddEditMergeQuotationLoading());
+    
     }
 
     try {
@@ -140,9 +137,9 @@ class AddEditMergeQuotationCubit extends Cubit<AddEditMergeQuotationState> {
         emit(AddEditMergeQuotationSucess(syncProduts: result, nonSyncProducts: const []));
       } else {
         final existingNonSyncIds = baseNonSync.map((e) => e.id).toSet();
-        final newProducts = await _mergeWithHiveCart(
+        final newProducts = await _mergeWithCart(
           result.where((p) => !existingNonSyncIds.contains(p.id)).toList(),
-          customerId,
+          cart,
         );
         if (isClosed) return;
 

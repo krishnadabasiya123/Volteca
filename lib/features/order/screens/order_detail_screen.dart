@@ -2,16 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:voltaca/commons/widgets/app_scaffold.dart';
+import 'package:voltaca/commons/widgets/app_snackbar.dart';
 import 'package:voltaca/commons/widgets/custom_appbar.dart';
 import 'package:voltaca/commons/widgets/custom_images_widget.dart';
 import 'package:voltaca/commons/widgets/custom_text_widget.dart';
-import 'package:voltaca/commons/widgets/theme_toggle_widget.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
 import 'package:voltaca/features/order/cubits/get_order_cubit.dart';
 import 'package:voltaca/features/order/cubits/order_detail_cubit.dart';
 import 'package:voltaca/features/order/models/order.dart';
 import 'package:voltaca/features/order/widgets/order_delivery_sheet.dart';
+import 'package:voltaca/features/order/widgets/order_extra_charges_sheet.dart';
+import 'package:voltaca/features/order/widgets/order_item_add_products_sheet.dart';
 import 'package:voltaca/features/order/widgets/order_item_card.dart';
 import 'package:voltaca/features/order/widgets/order_item_edit_sheet.dart';
 import 'package:voltaca/features/product/widgets/order_remove_dialogue.dart';
@@ -87,9 +89,9 @@ class _OrderDetailView extends StatelessWidget {
               appBar: CustomAppBar(
                 title: AppLabels.orderSummary.tr,
                 onTapBackButton: Get.back<void>,
-                actions: const [
-                  Center(child: ThemeToggleWidget()),
-                ],
+                // actions: const [
+                //   Center(child: ThemeToggleWidget()),
+                // ],
               ),
               bottomNavigation: _buildStickyOrderSummary(context, state, isDark),
               body: SingleChildScrollView(
@@ -114,7 +116,10 @@ class _OrderDetailView extends StatelessWidget {
                         ),
                         if (currentOrder.isEditOrder)
                           GestureDetector(
-                            onTap: HapticFeedback.lightImpact,
+                            onTap: () {
+                              HapticFeedback.lightImpact();
+                              showOrderItemAddProductsSheet(context, order: currentOrder);
+                            },
                             behavior: HitTestBehavior.opaque,
                             child: Container(
                               padding: EdgeInsets.symmetric(horizontal: 10.rw(context), vertical: 5.rh(context)),
@@ -172,6 +177,13 @@ class _OrderDetailView extends StatelessWidget {
                             item: item,
                             onDelete: currentOrder.isDeleteOrder
                                 ? () {
+                                    if (state.items.length <= 1) {
+                                      context.showSnack(
+                                        AppLabels.atleastOneProductRequired.tr,
+                                        type: AppSnackType.error,
+                                      );
+                                      return;
+                                    }
                                     showOrderCartRemoveDialogue(
                                       context,
                                       customerId: currentOrder.customerId,
@@ -199,6 +211,12 @@ class _OrderDetailView extends StatelessWidget {
                           );
                         },
                       ),
+
+                    // 4. Extra Charges Section
+                    if (currentOrder.charges.isNotEmpty || currentOrder.isEditOrder) ...[
+                      14.rhSizedBox(context),
+                      _buildExtraChargesCard(context, currentOrder, isDark),
+                    ],
                   ],
                 ),
               ),
@@ -206,6 +224,104 @@ class _OrderDetailView extends StatelessWidget {
           },
         );
       },
+    );
+  }
+
+  Widget _buildExtraChargesCard(BuildContext context, OrderModel order, bool isDark) {
+    final charges = order.charges;
+
+    return Container(
+      padding: EdgeInsets.all(14.rw(context)),
+      decoration: BoxDecoration(
+        color: context.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: context.border.withValues(alpha: isDark ? 0.30 : 0.60),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              CustomText(
+                AppLabels.extraChargesLabel.tr,
+                fontSize: 14.5.rf(context),
+                fontWeight: FontWeight.w500,
+                color: context.textPrimary,
+              ),
+              if (order.isEditOrder)
+                GestureDetector(
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    showOrderExtraChargesSheet(context, order: order);
+                  },
+                  behavior: HitTestBehavior.opaque,
+                  child: Container(
+                    padding: EdgeInsets.symmetric(horizontal: 10.rw(context), vertical: 5.rh(context)),
+                    decoration: BoxDecoration(
+                      color: context.primary.withValues(alpha: isDark ? 0.20 : 0.10),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          charges.isEmpty ? Icons.add_rounded : Icons.edit_outlined,
+                          size: 14.rh(context),
+                          color: context.primary,
+                        ),
+                        4.rwSizedBox(context),
+                        CustomText(
+                          charges.isEmpty ? AppLabels.add.tr : AppLabels.edit.tr,
+                          fontSize: 12.rf(context),
+                          fontWeight: FontWeight.w600,
+                          color: context.primary,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          if (charges.isNotEmpty) ...[
+            10.rhSizedBox(context),
+            Divider(height: 1, color: context.border.withValues(alpha: isDark ? 0.25 : 0.50)),
+            10.rhSizedBox(context),
+            for (var i = 0; i < charges.length; i++) ...[
+              if (i > 0) 8.rhSizedBox(context),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: CustomText(
+                      charges[i].title.trim().isNotEmpty ? charges[i].title.trim() : '-',
+                      fontSize: 13.rf(context),
+                      color: context.textSecondary,
+                      maxLines: 1,
+                    ),
+                  ),
+                  12.rwSizedBox(context),
+                  CustomText(
+                    '$currencySymbol${charges[i].amount.formatAmount()}',
+                    fontSize: 13.5.rf(context),
+                    fontWeight: FontWeight.w500,
+                    color: context.textPrimary,
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ],
+      ),
     );
   }
 

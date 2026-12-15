@@ -27,7 +27,7 @@ final class GetOrderSuccess extends GetOrderState {
     required this.total,
     required this.searchQuery,
     required this.companyId,
-
+    this.orderStatuses = const [],
     this.isError = false,
     this.isLoading = false,
     this.exception,
@@ -37,6 +37,7 @@ final class GetOrderSuccess extends GetOrderState {
   final int total;
   final String searchQuery;
   final String companyId;
+  final List<String> orderStatuses;
 
   final bool isLoading;
   final bool isError;
@@ -46,6 +47,7 @@ final class GetOrderSuccess extends GetOrderState {
     List<OrderModel>? orders,
     int? total,
     String? searchQuery,
+    List<String>? orderStatuses,
     bool? isLoading,
     bool? isError,
     ApiException? exception,
@@ -55,6 +57,7 @@ final class GetOrderSuccess extends GetOrderState {
       orders: orders ?? this.orders,
       total: total ?? this.total,
       searchQuery: searchQuery ?? this.searchQuery,
+      orderStatuses: orderStatuses ?? this.orderStatuses,
       isLoading: isLoading ?? this.isLoading,
       isError: isError ?? this.isError,
       exception: exception ?? this.exception,
@@ -63,7 +66,7 @@ final class GetOrderSuccess extends GetOrderState {
   }
 
   @override
-  List<Object?> get props => [orders, searchQuery, total, isLoading, isError, exception, companyId];
+  List<Object?> get props => [orders, searchQuery, total, isLoading, isError, exception, companyId, orderStatuses];
 }
 
 final class GetOrderError extends GetOrderState {
@@ -79,16 +82,26 @@ class GetOrderCubit extends Cubit<GetOrderState> {
 
   final _orderRepository = OrderRepository();
 
-  Future<void> getOrder({required String companyId, String search = ''}) async {
+  Future<void> getOrder({
+    required String companyId,
+    String search = '',
+    List<String> orderStatuses = const [],
+  }) async {
     emit(GetOrderLoading());
     try {
-      final value = await _orderRepository.getOrders(limit: apiCallLimit, search: search, companyId: companyId);
+      final value = await _orderRepository.getOrders(
+        limit: apiCallLimit,
+        search: search,
+        companyId: companyId,
+        orderStatuses: orderStatuses,
+      );
       emit(
         GetOrderSuccess(
           orders: value['order'] as List<OrderModel>,
           total: value['total'] as int,
           searchQuery: search,
           companyId: companyId,
+          orderStatuses: orderStatuses,
         ),
       );
     } catch (e) {
@@ -121,7 +134,13 @@ class GetOrderCubit extends Cubit<GetOrderState> {
         currentState.copyWith(isLoading: true, isError: false),
       );
       try {
-        final value = await _orderRepository.getOrders(limit: apiCallLimit, offset: currentState.orders.length, search: currentState.searchQuery, companyId: currentState.companyId);
+        final value = await _orderRepository.getOrders(
+          limit: apiCallLimit,
+          offset: currentState.orders.length,
+          search: currentState.searchQuery,
+          companyId: currentState.companyId,
+          orderStatuses: currentState.orderStatuses,
+        );
         final newOrders = value['order'] as List<OrderModel>;
         emit(
           currentState.copyWith(

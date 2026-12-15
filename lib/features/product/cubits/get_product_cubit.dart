@@ -58,6 +58,8 @@ class GetProductSucess extends GetProductState {
     bool? isError,
     int? customerId,
     ApiException? Function()? exception,
+    bool? isFromQuotation,
+    bool? isFromOrder,
   }) {
     return GetProductSucess(
       products: products ?? this.products,
@@ -69,6 +71,8 @@ class GetProductSucess extends GetProductState {
       isError: isError ?? this.isError,
       exception: exception != null ? exception() : this.exception,
       customerId: customerId ?? this.customerId,
+      isFromOrder: isFromOrder ?? this.isFromOrder,
+      isFromQuotation: isFromQuotation ?? this.isFromQuotation,
     );
   }
 
@@ -83,6 +87,8 @@ class GetProductSucess extends GetProductState {
     isError,
     exception,
     customerId,
+    isFromOrder,
+    isFromQuotation,
   ];
 }
 

@@ -21,6 +21,7 @@ class SalesFilterBar extends StatelessWidget {
     required this.activeColor,
     required this.onSearchChanged,
     required this.onStatusesChanged,
+    this.focusNode,
     super.key,
   });
 
@@ -31,6 +32,7 @@ class SalesFilterBar extends StatelessWidget {
   final Color activeColor;
   final ValueChanged<String> onSearchChanged;
   final ValueChanged<Set<String>> onStatusesChanged;
+  final FocusNode? focusNode;
 
   Future<void> _openFilterSheet(BuildContext context) async {
     HapticFeedback.lightImpact();
@@ -57,6 +59,7 @@ class SalesFilterBar extends StatelessWidget {
               Expanded(
                 child: CustomTextField(
                   controller: searchController,
+                  focusNode: focusNode,
                   height: 48,
                   hintText: searchHint,
                   onChanged: onSearchChanged,

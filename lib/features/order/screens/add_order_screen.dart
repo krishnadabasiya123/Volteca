@@ -8,7 +8,6 @@ import 'package:voltaca/commons/widgets/custom_button.dart';
 import 'package:voltaca/commons/widgets/custom_error_widget.dart';
 import 'package:voltaca/commons/widgets/custom_text_widget.dart';
 import 'package:voltaca/commons/widgets/custom_textformfiled_widget.dart';
-import 'package:voltaca/commons/widgets/theme_toggle_widget.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
 import 'package:voltaca/features/customer/models/customer_model.dart';
@@ -17,20 +16,33 @@ import 'package:voltaca/features/order/cubits/add_order_item_cubit.dart';
 import 'package:voltaca/features/order/cubits/cart/get_order_cart_cubit.dart';
 import 'package:voltaca/features/order/cubits/create_order_cubit.dart';
 import 'package:voltaca/features/order/cubits/get_order_cubit.dart';
+import 'package:voltaca/features/order/models/Cart/order_cart.dart';
 import 'package:voltaca/features/order/models/order.dart';
 import 'package:voltaca/features/order/widgets/extra_charges_section.dart';
 import 'package:voltaca/features/product/models/product.dart';
 import 'package:voltaca/features/product/widgets/empty_products_card.dart';
 import 'package:voltaca/features/product/widgets/order_cart_sheet.dart';
 import 'package:voltaca/features/product/widgets/order_remove_dialogue.dart';
+import 'package:voltaca/features/quotation/cubits/get_quotation_cubit.dart';
+import 'package:voltaca/features/quotation/models/cart/quotation.dart';
 import 'package:voltaca/features/quotation/widgets/quotation_product_card.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 
 class AddOrderScreen extends StatefulWidget {
-  const AddOrderScreen({super.key, this.isEdit = false, this.order});
+  const AddOrderScreen({
+    super.key,
+    this.isEdit = false,
+    this.isFromConvertOrder = false,
+    this.order,
+    this.quotation,
+    this.initialProducts,
+  });
 
   final bool isEdit;
+  final bool isFromConvertOrder;
   final OrderModel? order;
+  final Quotation? quotation;
+  final List<Product>? initialProducts;
 
   @override
   State<AddOrderScreen> createState() => _AddOrderScreenState();
@@ -38,7 +50,10 @@ class AddOrderScreen extends StatefulWidget {
   static Widget route() {
     final args = Get.arguments as Map<String, dynamic>?;
     final isEdit = args?['isEdit'] as bool? ?? false;
+    final isFromConvertOrder = args?['isFromConvertOrder'] as bool? ?? false;
     final order = args?['order'] as OrderModel? ?? OrderModel.empty();
+    final quotation = args?['quotation'] as Quotation?;
+    final initialProducts = args?['products'] as List<Product>?;
     return MultiBlocProvider(
       providers: [
         BlocProvider<CreateOrderCubit>(
@@ -51,7 +66,13 @@ class AddOrderScreen extends StatefulWidget {
           create: (context) => AddOrderItemForEditCubit(),
         ),
       ],
-      child: AddOrderScreen(isEdit: isEdit, order: order),
+      child: AddOrderScreen(
+        isEdit: isEdit,
+        order: order,
+        quotation: quotation,
+        initialProducts: initialProducts,
+        isFromConvertOrder: isFromConvertOrder,
+      ),
     );
   }
 }
@@ -112,7 +133,32 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
         // customerId: widget.order!.customerId,
       );
     } else {
-      context.read<AddEditMergeOrderCubit>().initAddMode();
+      final mergeCubit = context.read<AddEditMergeOrderCubit>()..initAddMode();
+      if (widget.quotation?.customerModel != null) {
+        customerModel = widget.quotation?.customerModel;
+      }
+      final prefilled = widget.initialProducts;
+      if (prefilled != null && prefilled.isNotEmpty) {
+        final cart = OrderCartCustomer(
+          customerId: customerModel?.id ?? 0,
+          products: prefilled
+              .map(
+                (p) => OrderCartProduct(
+                  productId: p.id,
+                  qty: p.quotationCartQty,
+                  sellPrice: p.sellPrice,
+                  discount: p.discount,
+                ),
+              )
+              .toList(),
+        );
+        mergeCubit.getOrderProductById(
+          productIds: prefilled.map((e) => e.id).toList(),
+          orderId: 0,
+          customerId: customerModel?.id,
+          cart: cart,
+        );
+      }
     }
   }
 
@@ -148,20 +194,12 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
 
     return MultiBlocListener(
       listeners: [
-        BlocListener<GetOrderCartCubit, GetOrderCartState>(
-          listener: (context, state) {
-            if (state is GetOrderCartSuccess && state.cart.customerId == customerModel?.id) {
-              final cartIds = state.cart.products.map((e) => e.productId).toSet();
-              context.read<AddEditMergeOrderCubit>().syncNonSyncProducts(cartIds);
-            }
-          },
-        ),
         BlocListener<CreateOrderCubit, CreateOrderState>(
           listener: (context, state) {
             if (state is CreateOrderSucess) {
               context.read<GetOrderCubit>().addOrderLocally(order: state.order);
               context.read<GetOrderCartCubit>().clearCartLocally(customerId: state.order.customerId);
-              HiveUtils.instance.clearOrderCart(customerId: state.order.customerId);
+              context.read<GetQuotationCubit>().setQuotationStatusDoneLocally(quotationId: widget.quotation?.id ?? 0);
               context.snackbar(state.message);
               Get.back();
             }
@@ -176,7 +214,6 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
               final customerId = customerModel?.id ?? widget.order?.customerId ?? 0;
               context.read<GetOrderCartCubit>().clearCartLocally(customerId: customerId);
               context.read<GetOrderCubit>().replaceOrder(order: state.order);
-              HiveUtils.instance.clearOrderCart(customerId: customerId);
               context.snackbar(state.message);
               Get.back();
             }
@@ -233,9 +270,9 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
                       : AppLabels.makeSalesOrder.tr
                 : AppLabels.reviewAndPlaceOrder.tr,
             onTapBackButton: _handleBack,
-            actions: const [
-              Center(child: ThemeToggleWidget()),
-            ],
+            // actions: const [
+            //   Center(child: ThemeToggleWidget()),
+            // ],
           ),
           bottomNavigation: BlocBuilder<AddOrderItemForEditCubit, AddOrderItemForEditState>(
             builder: (context, addOrderItemState) {
@@ -358,6 +395,7 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
                                         deliveryNote: _deliveryNoteController.text.trim(),
                                         items: itemsPayload,
                                         extraCharges: extraChargesPayload,
+                                        quotationId: widget.quotation?.id ?? 0,
                                         // refernceId, adressId, tax, status tamara state variables mujab pass karo
                                       );
                                     }
@@ -470,7 +508,7 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
           children: [
             // Customer Selector Card (always visible, never blocked by merge loading)
             GestureDetector(
-              onTap: widget.isEdit
+              onTap: widget.isEdit || widget.isFromConvertOrder
                   ? null
                   : () async {
                       final value = await Get.toNamed<dynamic>(Routes.customerScreen, arguments: {'isFromOrderScreen': true}, preventDuplicates: false);
@@ -531,7 +569,7 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
                         ],
                       ),
                     ),
-                    if (!widget.isEdit) ...[
+                    if (!widget.isEdit && !widget.isFromConvertOrder) ...[
                       8.rwSizedBox(context),
                       Container(
                         padding: EdgeInsets.symmetric(
@@ -585,16 +623,22 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
                                     context.showSnack(AppLabels.pleaseSelectCustomer.tr);
                                     return;
                                   }
-                                  final existingProductIds = widget.isEdit ? state.syncProduts.map((e) => e.id).toSet() : <int>{};
+                                  final existingProductIds = {
+                                    ...state.syncProduts.map((e) => e.id),
+                                    ...state.nonSyncProducts.map((e) => e.id),
+                                  };
                                   final result = await Get.toNamed<dynamic>(
                                     Routes.productScreen,
                                     arguments: {'isFromOrder': true, 'customer': customerModel, 'disabledProductIds': existingProductIds},
                                   );
                                   if (result is List<int> && context.mounted) {
+                                    final cartState = context.read<GetOrderCartCubit>().state;
+                                    final cart = cartState is GetOrderCartSuccess && cartState.cart.customerId == customerModel?.id ? cartState.cart : null;
                                     context.read<AddEditMergeOrderCubit>().getOrderProductById(
                                       productIds: result,
                                       orderId: widget.isEdit ? widget.order!.id : 0,
                                       customerId: customerModel?.id,
+                                      cart: cart,
                                     );
                                   }
                                 },
@@ -683,12 +727,13 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
                               accentColor: context.primary,
                               isGrouped: true,
                               onRemove: () {
-                                // if (product.isSyncWithServer && products.length == 1) {
-                                //   return AppSnack.show(
-                                //     context,
-                                //     AppLabels.atleastOneProductRequired.tr,
-                                //   );
-                                // }
+                                if (products.length <= 1 && product.isSyncWithServer) {
+                                  context.showSnack(
+                                    AppLabels.atleastOneProductRequired.tr,
+                                    type: AppSnackType.error,
+                                  );
+                                  return;
+                                }
                                 showOrderCartRemoveDialogue(
                                   context,
                                   customerId: customerModel!.id,
@@ -717,6 +762,7 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
                                   customerId: customerId,
                                   initialQty: product.orderCartQty,
                                   orderId: widget.order?.id ?? 0,
+                                  removeBlockedMessage: (products.length <= 1 && product.isSyncWithServer) ? AppLabels.atleastOneProductRequired.tr : null,
                                   actionOnSuccess: (items) {
                                     if (product.isSyncWithServer) {
                                       context.read<AddEditMergeOrderCubit>().updateProductLocally(item: items);

@@ -347,7 +347,7 @@ class OrderItemModel extends Equatable {
       product: json['product'] != null ? Product.fromJson(json['product'] as Map<String, dynamic>) : Product.empty(),
       productStockId: json['product_stock_id'] as int? ?? 0,
       unitId: json['unit_id'] as int? ?? 0,
-      unit: json['unit']?.toString() ?? 'PCS',
+      unit: json['unit']?.toString() ?? '',
       baseUnit: json['base_unit']?.toString() ?? '',
       conversionRate: json['conversion_rate'] as num? ?? 0,
       qty: json['qty'] as num? ?? 0,

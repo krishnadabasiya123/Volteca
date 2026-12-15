@@ -9,7 +9,6 @@ import 'package:voltaca/commons/widgets/custom_appbar.dart';
 import 'package:voltaca/commons/widgets/custom_dialog.dart';
 import 'package:voltaca/commons/widgets/custom_images_widget.dart';
 import 'package:voltaca/commons/widgets/custom_text_widget.dart';
-import 'package:voltaca/commons/widgets/theme_toggle_widget.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/localization/cubit/app_localization_cubit.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
@@ -142,9 +141,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               appBar: CustomAppBar(
                 automaticallyImplyLeading: false,
                 title: AppLabels.settings.tr,
-                actions: const [
-                  Center(child: ThemeToggleWidget()),
-                ],
+                // actions: const [
+                //   Center(child: ThemeToggleWidget()),
+                // ],
               ),
               body: BlocBuilder<UserDetailsCubit, UserDetailsState>(
                 builder: (context, state) {
@@ -224,22 +223,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 ),
 
                                 // Edit Profile Button
-                                GestureDetector(
-                                  onTap: () {
-                                    Get.toNamed<void>(Routes.editProfileScreen);
-                                  },
-                                  child: Container(
-                                    padding: const EdgeInsets.all(5),
-                                    decoration: BoxDecoration(
-                                      color: context.primary.withValues(alpha: 0.1),
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(
-                                        color: context.primary.withValues(alpha: 0.2),
+                                Skeleton.ignore(
+                                  child: GestureDetector(
+                                    onTap: () {
+                                      Get.toNamed<void>(Routes.editProfileScreen);
+                                    },
+                                    child: Container(
+                                      padding: const EdgeInsets.all(5),
+                                      decoration: BoxDecoration(
+                                        color: context.primary.withValues(alpha: 0.1),
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(
+                                          color: context.primary.withValues(alpha: 0.2),
+                                        ),
                                       ),
-                                    ),
-                                    child: CustomImage(
-                                      AppImage.edit,
-                                      color: context.primary,
+                                      child: CustomImage(
+                                        AppImage.edit,
+                                        color: context.primary,
+                                      ),
                                     ),
                                   ),
                                 ),
