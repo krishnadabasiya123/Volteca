@@ -10,12 +10,14 @@ import 'package:voltaca/core/theme/app_palette.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
 import 'package:voltaca/features/order/cubits/delete_order_cubit.dart';
 import 'package:voltaca/features/order/cubits/get_order_cubit.dart';
+import 'package:voltaca/features/order/models/order.dart';
+import 'package:voltaca/features/product/cubits/get_product_cubit.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 
 /// Confirmation dialog for deleting an order via [DeleteOrderCubit].
 Future<bool?> showOrderDeleteDialogue(
   BuildContext context, {
-  required int orderId,
+  required OrderModel order,
   VoidCallback? onConfirm,
   String? title,
   String? message,
@@ -29,7 +31,7 @@ Future<bool?> showOrderDeleteDialogue(
         title: title,
         message: message,
         onConfirm: onConfirm,
-        orderId: orderId,
+        order: order,
       ),
     ),
   );
@@ -37,7 +39,7 @@ Future<bool?> showOrderDeleteDialogue(
 
 class _OrderDeleteDialog extends StatelessWidget {
   const _OrderDeleteDialog({
-    required this.orderId,
+    required this.order,
     this.onConfirm,
     this.title,
     this.message,
@@ -46,7 +48,7 @@ class _OrderDeleteDialog extends StatelessWidget {
   final String? title;
   final String? message;
   final VoidCallback? onConfirm;
-  final int orderId;
+  final OrderModel order;
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +57,8 @@ class _OrderDeleteDialog extends StatelessWidget {
     return BlocConsumer<DeleteOrderCubit, DeleteOrderState>(
       listener: (context, state) {
         if (state is DeleteOrderSucess) {
-          context.read<GetOrderCubit>().removeOrderLocally(orderId: orderId);
+          context.read<GetProductCubit>().restoreAvailableStockLocally(order: order);
+          context.read<GetOrderCubit>().removeOrderLocally(orderId: order.id);
           onConfirm?.call();
           context.showSnack(state.message, type: AppSnackType.success);
           Get.back<bool>(result: true);
@@ -124,7 +127,7 @@ class _OrderDeleteDialog extends StatelessWidget {
                         onPressed: isLoading
                             ? null
                             : () {
-                                context.read<DeleteOrderCubit>().deleteOrder(orderId: orderId);
+                                context.read<DeleteOrderCubit>().deleteOrder(orderId: order.id);
                               },
                       ),
                     ),

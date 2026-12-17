@@ -234,10 +234,14 @@ class GetOrderCubit extends Cubit<GetOrderState> {
       if (updatedItems.length == order.items.length) return;
 
       final updatedSubtotal = updatedItems.fold<num>(0, (sum, item) => sum + item.netAmount);
+      final extraChargesTotal = order.totalCharges > 0 ? order.totalCharges : order.charges.fold<num>(0, (sum, charge) => sum + charge.amount);
+      final updatedTax = updatedItems.isEmpty ? 0 : (order.tax > 0 && order.taxes.isNotEmpty ? updatedSubtotal * order.taxes.fold<num>(0, (sum, t) => sum + t.rate) / 100 : order.tax);
+      final rawGrandTotal = updatedSubtotal + updatedTax + (updatedItems.isEmpty ? 0 : extraChargesTotal);
       final updatedOrder = order.copyWith(
         items: updatedItems,
         amount: updatedSubtotal,
-        grandTotal: updatedSubtotal + order.tax + (updatedItems.isEmpty ? 0 : order.totalCharges),
+        tax: updatedTax,
+        grandTotal: num.parse(rawGrandTotal.toStringAsFixed(2)),
       );
 
       final updatedList = [...currentState.orders];

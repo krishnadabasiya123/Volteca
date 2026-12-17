@@ -17,6 +17,8 @@ import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
 import 'package:voltaca/features/customer/models/customer_model.dart';
 import 'package:voltaca/features/order/cubits/cart/get_order_cart_cubit.dart';
+import 'package:voltaca/features/product/cubits/get_brand_cubit.dart';
+import 'package:voltaca/features/product/cubits/get_category_cubit.dart';
 import 'package:voltaca/features/product/cubits/get_product_cubit.dart';
 import 'package:voltaca/features/product/models/product.dart';
 import 'package:voltaca/features/product/widgets/clear_cart_dialogue.dart';
@@ -63,6 +65,12 @@ class ProductScreen extends StatefulWidget {
         BlocProvider<SetQuotationCartCubit>(
           create: (context) => SetQuotationCartCubit(),
         ),
+        BlocProvider<GetCategoryCubit>(
+          create: (context) => GetCategoryCubit(),
+        ),
+        BlocProvider<GetBrandCubit>(
+          create: (context) => GetBrandCubit(),
+        ),
       ],
       child: ProductScreen(
         customer: customer,
@@ -87,10 +95,20 @@ class _ProductScreenState extends State<ProductScreen> {
 
   @override
   void initState() {
+    if (widget.isFromQuotation) {
+      context.read<GetQuotationCartCubit>().getQuotationCart(
+        customerId: widget.customer!.id,
+      );
+    } else if (widget.isFromOrder) {
+      context.read<GetOrderCartCubit>().getOrderCart(
+        customerId: widget.customer!.id,
+      );
+    }
     _scrollController.addEndListener(() {
       final cubit = context.read<GetProductCubit>();
+      final cartData = getCartData();
       if (cubit.hasMoreProducts() && !cubit.isLoading()) {
-        cubit.fetchMoreProducts();
+        cubit.fetchMoreProducts(cartData: cartData);
       }
     });
     _searchController.addDebouncedListener((text) {
@@ -98,6 +116,10 @@ class _ProductScreenState extends State<ProductScreen> {
       fetchProducts();
     });
     fetchProducts();
+    if (context.read<UserDetailsCubit>().state is UserDetailsSuccess) {
+      context.read<GetCategoryCubit>().getCategories();
+      context.read<GetBrandCubit>().getBrand();
+    }
     final args = Get.arguments;
     _showAddButton = args is Map && args['showAddButton'] is bool ? args['showAddButton'] as bool : widget.showAddButton;
     super.initState();
@@ -124,8 +146,24 @@ class _ProductScreenState extends State<ProductScreen> {
     super.dispose();
   }
 
+  Object? getCartData() {
+    if (widget.isFromQuotation) {
+      final cartState = context.read<GetQuotationCartCubit>().state;
+      if (cartState is GetQuotationCartSuccess) {
+        return cartState.cart;
+      }
+    } else if (widget.isFromOrder) {
+      final cartState = context.read<GetOrderCartCubit>().state;
+      if (cartState is GetOrderCartSuccess) {
+        return cartState.cart;
+      }
+    }
+    return null;
+  }
+
   Future<void> fetchProducts() async {
     final state = context.read<UserDetailsCubit>().state;
+    final cartData = getCartData();
     if (state is UserDetailsSuccess) {
       try {
         context.read<GetProductCubit>().getProducts(
@@ -135,20 +173,12 @@ class _ProductScreenState extends State<ProductScreen> {
           customerId: widget.customer?.id,
           isFromOrder: widget.isFromOrder,
           isFromQuotation: widget.isFromQuotation,
+          cartData: cartData,
         );
       } catch (e) {
         log('error fetchProducts $e');
       }
       // log('getAllQuotationCarts ${HiveUtils.instance.getAllQuotationCarts()}');
-      if (widget.isFromQuotation) {
-        context.read<GetQuotationCartCubit>().getQuotationCart(
-          customerId: widget.customer!.id,
-        );
-      } else if (widget.isFromOrder) {
-        context.read<GetOrderCartCubit>().getOrderCart(
-          customerId: widget.customer!.id,
-        );
-      }
     }
   }
 

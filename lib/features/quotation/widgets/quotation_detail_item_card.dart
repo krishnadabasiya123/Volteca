@@ -26,7 +26,7 @@ class QuotationDetailItemCard extends StatelessWidget {
     final isDark = context.isDark;
 
     return Container(
-      padding: EdgeInsets.all(14.rw(context)),
+      padding: EdgeInsets.all(10.rw(context)),
       decoration: BoxDecoration(
         color: context.card,
         borderRadius: BorderRadius.circular(16),
@@ -51,12 +51,14 @@ class QuotationDetailItemCard extends StatelessWidget {
               Container(
                 width: 44.rw(context),
                 height: 44.rw(context),
-                padding: EdgeInsets.all(10.rw(context)),
                 decoration: BoxDecoration(
-                  color: context.primary.withValues(alpha: isDark ? 0.20 : 0.10),
+                  color: context.primary.withValues(alpha: isDark ? 0.20 : 0.05),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: CustomImage(AppImage.product, color: context.primary),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: CustomImage(item.image, color: context.primary, fit: BoxFit.fill),
+                ),
               ),
               10.rwSizedBox(context),
               Expanded(

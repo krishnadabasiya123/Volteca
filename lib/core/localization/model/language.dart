@@ -14,7 +14,9 @@ class LanguageModel {
       name: (json['name'] ?? '').toString(),
       code: (json['code'] ?? '').toString(),
       fileUrl: (json['file_url'] ?? json['fileUrl'] ?? '').toString(),
-      employeeVersion: (json['employee_version'] ?? json['employeeVersion'] ?? '1.0.0').toString(),
+      employeeVersion:
+          (json['employee_version'] ?? json['employeeVersion'] ?? '1.0.0')
+              .toString(),
     );
   }
 

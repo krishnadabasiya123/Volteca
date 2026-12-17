@@ -1,5 +1,3 @@
-import 'dart:developer';
-
 import 'package:voltaca/commons/repositories/user_repository.dart';
 import 'package:voltaca/core/api/api_config.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
@@ -58,7 +56,6 @@ class UserDetailsCubit extends Cubit<UserDetailsState> {
       if (isClosed) return;
 
       final profileData = await userRepository.getUserProfile();
-      log('Profile Data: $profileData');
 
       emit(
         UserDetailsSuccess(
@@ -105,6 +102,32 @@ class UserDetailsCubit extends Cubit<UserDetailsState> {
       );
     } else {
       emit(UserDetailsSuccess(profileData: updated));
+    }
+  }
+
+  Future<void> updateTotalQuotationCount() async {
+    final current = state;
+    if (current is UserDetailsSuccess) {
+      emit(
+        current.copyWith(
+          profileData: current.profileData.copyWith(
+            totalQuotation: current.profileData.totalQuotation + 1,
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> updateTotalOrderCount() async {
+    final current = state;
+    if (current is UserDetailsSuccess) {
+      emit(
+        current.copyWith(
+          profileData: current.profileData.copyWith(
+            totalOrders: current.profileData.totalOrders + 1,
+          ),
+        ),
+      );
     }
   }
 }

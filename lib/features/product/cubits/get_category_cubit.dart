@@ -47,6 +47,7 @@ class GetCategoryCubit extends Cubit<GetCategoryState> {
 
     try {
       final categories = await _categoryRepository.getCategories();
+      if (isClosed) return;
       emit(GetCategorySuccess(categories: categories));
     } on Exception catch (e) {
       if (isClosed) return;

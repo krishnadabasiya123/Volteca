@@ -33,10 +33,15 @@ class _QuotationScreenState extends State<QuotationScreen> {
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final FocusNode _seachFocusNode = FocusNode();
-  final ValueNotifier<Set<String>> _selectedStatuses = ValueNotifier<Set<String>>({});
+  late final ValueNotifier<Set<String>> _selectedStatuses;
+
+  Set<String> _defaultStatuses() => {
+    QuotationStatus.inprogress.label,
+  };
 
   @override
   void initState() {
+    _selectedStatuses = ValueNotifier<Set<String>>(_defaultStatuses());
     _scrollController.addEndListener(
       () {
         final cubit = context.read<GetQuotationCubit>();
@@ -69,7 +74,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
   Future<void> refresh() async {
     _seachFocusNode.unfocus();
     _searchController.clear();
-    _selectedStatuses.value = {};
+    _selectedStatuses.value = _defaultStatuses();
     await fetchQuotations();
   }
 
@@ -102,9 +107,13 @@ class _QuotationScreenState extends State<QuotationScreen> {
                     searchHint: AppLabels.searchQuotationHint.tr,
                     statuses: QuotationStatus.values.map((e) => e.label).toList(),
                     selectedStatuses: selectedStatuses,
+                    defaultStatuses: _defaultStatuses(),
                     activeColor: context.primary,
                     onSearchChanged: (_) {},
                     onStatusesChanged: (statuses) {
+                      final isUnchanged = statuses.length == selectedStatuses.length && statuses.containsAll(selectedStatuses);
+                      if (isUnchanged) return;
+
                       _selectedStatuses.value = statuses;
                       fetchQuotations();
                     },

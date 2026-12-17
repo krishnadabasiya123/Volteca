@@ -3,7 +3,6 @@ import 'dart:developer';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart' hide ContextExtensionss;
-import 'package:voltaca/commons/cubits/theme_cubit.dart';
 import 'package:voltaca/commons/widgets/app_scaffold.dart';
 import 'package:voltaca/commons/widgets/custom_button.dart';
 import 'package:voltaca/commons/widgets/custom_text_widget.dart';
@@ -79,55 +78,8 @@ class _LanguageScreenState extends State<LanguageScreen> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      BlocBuilder<ThemeCubit, ThemeMode>(
-                        builder: (context, themeMode) {
-                          final isDark = context.isDark;
-                          final modeLabel = switch (themeMode) {
-                            ThemeMode.dark => 'Dark',
-                            ThemeMode.light => 'Light',
-                            ThemeMode.system => 'System',
-                          };
-
-                          return GestureDetector(
-                            onTap: () {
-                              HapticFeedback.lightImpact();
-                              context.read<ThemeCubit>().toggleTheme();
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                              decoration: BoxDecoration(
-                                color: context.surface,
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: context.border),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
-                                    size: 18,
-                                    color: isDark ? const Color(0xFFFBBF24) : const Color(0xFFF59E0B),
-                                  ),
-                                  8.rwSizedBox(context),
-                                  CustomText(
-                                    modeLabel,
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: context.textPrimary,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                  24.rhSizedBox(context),
                   // Header Title
+                  16.rhSizedBox(context),
                   CustomText(
                     AppLabels.chooseLanguage.tr,
                     fontSize: 24,
@@ -170,7 +122,7 @@ class _LanguageScreenState extends State<LanguageScreen> {
                   // Continue Button using CustomButton
                   CustomButton.filled(
                     backgroundColor: context.primary,
-                    text: AppLabels.continueText,
+                    text: AppLabels.continueText.tr,
                     stretch: true,
                     size: AppButtonSize.medium,
                     isLoading: _isSaving,

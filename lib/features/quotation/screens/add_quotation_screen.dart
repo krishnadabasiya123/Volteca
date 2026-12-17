@@ -3,6 +3,7 @@ import 'dart:developer';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:voltaca/commons/cubits/user_detail_cubit.dart';
 import 'package:voltaca/commons/widgets/app_scaffold.dart';
 import 'package:voltaca/commons/widgets/app_snackbar.dart';
 import 'package:voltaca/commons/widgets/custom_appbar.dart';
@@ -13,6 +14,7 @@ import 'package:voltaca/commons/widgets/custom_textformfiled_widget.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
 import 'package:voltaca/features/customer/models/customer_model.dart';
+import 'package:voltaca/features/order/models/extra_charge_model.dart';
 import 'package:voltaca/features/product/models/product.dart';
 import 'package:voltaca/features/product/widgets/empty_products_card.dart';
 import 'package:voltaca/features/product/widgets/quotation_cart_sheet.dart';
@@ -22,8 +24,11 @@ import 'package:voltaca/features/quotation/cubits/add_quotation_item_for_edit_cu
 import 'package:voltaca/features/quotation/cubits/create_quotation_cubit.dart';
 import 'package:voltaca/features/quotation/cubits/get_quotation_cubit.dart';
 import 'package:voltaca/features/quotation/models/cart/quotation.dart';
+import 'package:voltaca/features/quotation/widgets/quotation_extra_charges_sheet.dart';
 import 'package:voltaca/features/quotation/widgets/quotation_item_remove_dialogue.dart';
 import 'package:voltaca/features/quotation/widgets/quotation_product_card.dart';
+import 'package:voltaca/features/sales/models/tax_charge_model.dart';
+import 'package:voltaca/features/sales/widgets/tax_sheet.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 
 class AddQuotationScreen extends StatefulWidget {
@@ -57,14 +62,26 @@ class AddQuotationScreen extends StatefulWidget {
 }
 
 class _AddQuotationScreenState extends State<AddQuotationScreen> {
+  bool isTaxAllowed = false;
+
   @override
   void initState() {
     super.initState();
+    final userState = context.read<UserDetailsCubit>().state;
+    if (userState is UserDetailsSuccess) {
+      isTaxAllowed = userState.profileData.isTaxAllowed;
+    }
     if (widget.isEdit && widget.quotation != null) {
       final quotation = widget.quotation!;
       customerModel = quotation.customerModel;
       log('customer: ${quotation.customerModel}');
       _nameController.text = quotation.quotationName;
+      if (quotation.charges.isNotEmpty) {
+        _extraChargesNotifier.value = List<ExtraChargeModel>.from(quotation.charges);
+      }
+      if (quotation.taxes.isNotEmpty) {
+        _taxChargesNotifier.value = List<TaxChargeModel>.from(quotation.taxes);
+      }
       final productIds = quotation.items.map((e) => e.id).toList();
       context.read<AddEditMergeQuotationCubit>().getProductById(
         quotaionId: quotation.id,
@@ -79,13 +96,147 @@ class _AddQuotationScreenState extends State<AddQuotationScreen> {
   void dispose() {
     _scrollController.dispose();
     _nameController.dispose();
+    _extraChargesNotifier.dispose();
+    _taxChargesNotifier.dispose();
     super.dispose();
   }
 
   CustomerModel? customerModel;
   final TextEditingController _nameController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  final ValueNotifier<List<ExtraChargeModel>> _extraChargesNotifier = ValueNotifier<List<ExtraChargeModel>>(const []);
+  final ValueNotifier<List<TaxChargeModel>> _taxChargesNotifier = ValueNotifier<List<TaxChargeModel>>(const []);
   final _formKey = GlobalKey<FormState>();
+
+  double _getTotalExtraCharges(List<ExtraChargeModel> charges) {
+    return charges.fold<double>(0, (sum, charge) => sum + charge.amount.toDouble());
+  }
+
+  double _getTotalTaxRate(List<TaxChargeModel> taxes) {
+    return taxes.fold<double>(0, (sum, tax) => sum + tax.rate.toDouble());
+  }
+
+  bool _areChargesEqual(List<ExtraChargeModel> a, List<ExtraChargeModel> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i].title.trim() != b[i].title.trim() || a[i].amount != b[i].amount) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  bool _areTaxesEqual(List<TaxChargeModel> a, List<TaxChargeModel> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i].id != b[i].id || a[i].name.trim() != b[i].name.trim() || a[i].rate != b[i].rate) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  Future<void> _openExtraChargesSheet(BuildContext context) async {
+    final updated = await showQuotationExtraChargesSheet(
+      context,
+      initialCharges: _extraChargesNotifier.value,
+    );
+    if (updated != null && mounted) {
+      _extraChargesNotifier.value = updated;
+    }
+  }
+
+  Future<void> _openTaxSheet(BuildContext context) async {
+    final updated = await showTaxBottomSheet(
+      context,
+      initialTaxes: _taxChargesNotifier.value,
+    );
+    if (updated != null && mounted) {
+      _taxChargesNotifier.value = updated;
+    }
+  }
+
+  Widget _buildStickyAddonSelector({
+    required BuildContext context,
+    required bool isDark,
+    required String label,
+    required String valueText,
+    required bool isHighlighted,
+    required bool isStacked,
+    required VoidCallback? onTap,
+  }) {
+    final valueColor = isHighlighted ? context.primary : context.textPrimary;
+
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: isStacked ? 10.rw(context) : 12.rw(context),
+          vertical: isStacked ? 7.rh(context) : 9.rh(context),
+        ),
+        decoration: BoxDecoration(
+          color: isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isHighlighted ? context.primary.withValues(alpha: 0.35) : context.border.withValues(alpha: isDark ? 0.30 : 0.55),
+          ),
+        ),
+        child: Row(
+          children: [
+            if (isStacked)
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CustomText(
+                      label,
+                      fontSize: 11.rf(context),
+                      fontWeight: FontWeight.w500,
+                      color: context.textSecondary,
+                      maxLines: 1,
+                    ),
+                    CustomText(
+                      valueText,
+                      fontSize: 13.rf(context),
+                      fontWeight: FontWeight.w600,
+                      color: valueColor,
+                      maxLines: 1,
+                    ),
+                  ],
+                ),
+              )
+            else ...[
+              Expanded(
+                child: CustomText(
+                  label,
+                  fontSize: 12.5.rf(context),
+                  fontWeight: FontWeight.w500,
+                  color: context.textSecondary,
+                  maxLines: 1,
+                ),
+              ),
+              8.rwSizedBox(context),
+              CustomText(
+                valueText,
+                fontSize: 13.rf(context),
+                fontWeight: FontWeight.w600,
+                color: valueColor,
+                maxLines: 1,
+              ),
+            ],
+            4.rwSizedBox(context),
+            Icon(
+              Icons.keyboard_arrow_up_rounded,
+              size: 18.rh(context),
+              color: context.textSecondary,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   bool _isSaving(BuildContext context) {
     return context.read<CreateQuotationCubit>().state is CreateQuotationLoading || context.read<AddQuotationItemForEditCubit>().state is AddQuotationItemForEditLoading;
@@ -141,109 +292,198 @@ class _AddQuotationScreenState extends State<AddQuotationScreen> {
                         ),
                       ],
                     ),
-                    child: Row(
-                      children: [
-                        // 1. Grand Total Display
-                        Expanded(
-                          flex: 2,
-                          child: Container(
-                            height: 46.rh(context),
-                            padding: EdgeInsets.symmetric(horizontal: 12.rw(context)),
-                            decoration: BoxDecoration(
-                              color: context.primary.withValues(alpha: isDark ? 0.16 : 0.08),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: context.primary.withValues(alpha: 0.25),
-                              ),
-                            ),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                CustomText(
-                                  AppLabels.grandTotal.tr,
-                                  fontSize: 10.5.rf(context),
-                                  fontWeight: FontWeight.w600,
-                                  color: context.textSecondary,
-                                  maxLines: 1,
-                                ),
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: CustomText(
-                                    '$currencySymbol ${context.read<AddEditMergeQuotationCubit>().getGrandTotal().formatAmount()}',
-                                    fontSize: 15.5.rf(context),
-                                    fontWeight: FontWeight.w500,
-                                    color: context.primary,
-                                    maxLines: 1,
+                    child: SafeArea(
+                      top: false,
+                      child: ValueListenableBuilder<List<ExtraChargeModel>>(
+                        valueListenable: _extraChargesNotifier,
+                        builder: (context, extraCharges, _) {
+                          return ValueListenableBuilder<List<TaxChargeModel>>(
+                            valueListenable: _taxChargesNotifier,
+                            builder: (context, taxCharges, _) {
+                              final extraChargesTotal = _getTotalExtraCharges(extraCharges);
+                              final itemsTotal = context.read<AddEditMergeQuotationCubit>().getGrandTotal();
+                              final totalTaxRate = isTaxAllowed ? _getTotalTaxRate(taxCharges) : 0.0;
+                              final grandTotal = itemsTotal;
+                              final totalTax = grandTotal * (totalTaxRate / 100);
+                              final finalTotal = grandTotal + totalTax + extraChargesTotal;
+                              final isSaving = isLoading || isUpdateLoading;
+
+                              final extraChargesValueText = extraChargesTotal > 0 ? '+$currencySymbol${extraChargesTotal.formatAmount()}' : '${currencySymbol}0';
+
+                              final taxValueText = '${totalTaxRate.formatAmount()}%';
+
+                              return Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: _buildStickyAddonSelector(
+                                          context: context,
+                                          isDark: isDark,
+                                          label: extraCharges.isNotEmpty ? '${AppLabels.extraChargesLabel.tr} (${extraCharges.length})' : AppLabels.extraChargesLabel.tr,
+                                          valueText: extraChargesValueText,
+                                          isHighlighted: extraCharges.isNotEmpty && extraChargesTotal > 0,
+                                          isStacked: isTaxAllowed,
+                                          onTap: isSaving ? null : () => _openExtraChargesSheet(context),
+                                        ),
+                                      ),
+                                      if (isTaxAllowed) ...[
+                                        8.rwSizedBox(context),
+                                        Expanded(
+                                          child: _buildStickyAddonSelector(
+                                            context: context,
+                                            isDark: isDark,
+                                            label: AppLabels.tax.tr,
+                                            valueText: taxValueText,
+                                            isHighlighted: taxCharges.isNotEmpty,
+                                            isStacked: true,
+                                            onTap: isSaving ? null : () => _openTaxSheet(context),
+                                          ),
+                                        ),
+                                      ],
+                                    ],
                                   ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        10.rwSizedBox(context),
+                                  10.rhSizedBox(context),
+                                  Row(
+                                    children: [
+                                      // 1. Grand Total Display
+                                      Expanded(
+                                        flex: 2,
+                                        child: Container(
+                                          height: 46.rh(context),
+                                          padding: EdgeInsets.symmetric(horizontal: 12.rw(context)),
+                                          decoration: BoxDecoration(
+                                            color: context.primary.withValues(alpha: isDark ? 0.16 : 0.08),
+                                            borderRadius: BorderRadius.circular(14),
+                                            border: Border.all(
+                                              color: context.primary.withValues(alpha: 0.25),
+                                            ),
+                                          ),
+                                          child: Column(
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            children: [
+                                              CustomText(
+                                                AppLabels.grandTotal.tr,
+                                                fontSize: 10.5.rf(context),
+                                                fontWeight: FontWeight.w600,
+                                                color: context.textSecondary,
+                                                maxLines: 1,
+                                              ),
+                                              FittedBox(
+                                                fit: BoxFit.scaleDown,
+                                                alignment: Alignment.centerLeft,
+                                                child: CustomText(
+                                                  '$currencySymbol ${finalTotal.formatAmount()}',
+                                                  fontSize: 15.5.rf(context),
+                                                  fontWeight: FontWeight.w500,
+                                                  color: context.primary,
+                                                  maxLines: 1,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                      10.rwSizedBox(context),
 
-                        // 2. Generate Quotation Button
-                        Expanded(
-                          flex: 3,
-                          child: CustomButton.filled(
-                            isLoading: isLoading || isUpdateLoading,
-                            text: (widget.isEdit) ? AppLabels.updateQuotation.tr : AppLabels.generateQuotation.tr,
-                            height: 46,
-                            borderRadius: BorderRadius.circular(14),
-                            onPressed: isLoading || isUpdateLoading || isMergeBlocked
-                                ? null
-                                : () {
-                                    if (_formKey.currentState!.validate()) {
-                                      if (customerModel == null) {
-                                        context.snackbar(AppLabels.selectCustomer.tr);
-                                        return;
-                                      }
-                                      if (mergeSuccessState == null) return;
+                                      // 2. Generate Quotation Button
+                                      Expanded(
+                                        flex: 3,
+                                        child: CustomButton.filled(
+                                          isLoading: isLoading || isUpdateLoading,
+                                          text: (widget.isEdit) ? AppLabels.updateQuotation.tr : AppLabels.generateQuotation.tr,
+                                          height: 46,
+                                          borderRadius: BorderRadius.circular(14),
+                                          onPressed: isLoading || isUpdateLoading || isMergeBlocked
+                                              ? null
+                                              : () {
+                                                  if (_formKey.currentState!.validate()) {
+                                                    if (customerModel == null) {
+                                                      context.snackbar(AppLabels.selectCustomer.tr);
+                                                      return;
+                                                    }
+                                                    if (mergeSuccessState == null) return;
 
-                                      final products = mergeSuccessState.nonSyncProducts;
-                                      if (products.isEmpty) {
-                                        if (widget.isEdit) {
-                                          Get.back<void>();
-                                        } else {
-                                          context.snackbar(AppLabels.plsSelectAtLeaseOneProduct.tr);
-                                        }
-                                        return;
-                                      }
+                                                    final products = mergeSuccessState.nonSyncProducts;
+                                                    final hasChargesChanged = widget.isEdit && widget.quotation != null && !_areChargesEqual(widget.quotation!.charges, extraCharges);
+                                                    final hasTaxesChanged = isTaxAllowed && widget.isEdit && widget.quotation != null && !_areTaxesEqual(widget.quotation!.taxes, taxCharges);
+                                                    if (products.isEmpty) {
+                                                      if (widget.isEdit) {
+                                                        if (!hasChargesChanged && !hasTaxesChanged) {
+                                                          Get.back<void>();
+                                                          return;
+                                                        }
+                                                      } else {
+                                                        context.snackbar(AppLabels.plsSelectAtLeaseOneProduct.tr);
+                                                        return;
+                                                      }
+                                                    }
 
-                                      List<Map<String, dynamic>> buildItemsPayload() {
-                                        return products
-                                            .map(
-                                              (item) => <String, dynamic>{
-                                                'product_id': item.id,
-                                                'quantity': item.quotationCartQty,
-                                                'selling_price': item.sellPrice,
-                                                'discount_percentage': item.discount,
-                                              },
-                                            )
-                                            .toList();
-                                      }
+                                                    List<Map<String, dynamic>> buildItemsPayload() {
+                                                      return products
+                                                          .map(
+                                                            (item) => <String, dynamic>{
+                                                              'product_id': item.id,
+                                                              'quantity': item.quotationCartQty,
+                                                              'selling_price': item.sellPrice,
+                                                              'discount_percentage': item.discount,
+                                                            },
+                                                          )
+                                                          .toList();
+                                                    }
 
-                                      if (widget.isEdit) {
-                                        context.read<AddQuotationItemForEditCubit>().addQuotationItemForEdit(
-                                          quotationId: widget.quotation!.id,
-                                          customerId: customerModel!.id,
-                                          items: buildItemsPayload(),
-                                        );
-                                      } else {
-                                        context.read<CreateQuotationCubit>().createQuotation(
-                                          companyId: '',
-                                          customerId: customerModel!.id,
-                                          quotationName: _nameController.text,
-                                          items: buildItemsPayload(),
-                                        );
-                                      }
-                                    }
-                                  },
-                          ),
-                        ),
-                      ],
+                                                    final extraChargesPayload = extraCharges
+                                                        .map(
+                                                          (charge) => <String, dynamic>{
+                                                            'title': charge.title,
+                                                            'amount': charge.amount,
+                                                          },
+                                                        )
+                                                        .toList();
+
+                                                    final taxesPayload = isTaxAllowed
+                                                        ? taxCharges
+                                                              .map(
+                                                                (tax) => <String, dynamic>{
+                                                                  'id': tax.id,
+                                                                  'name': tax.name,
+                                                                  'rate': tax.rate,
+                                                                },
+                                                              )
+                                                              .toList()
+                                                        : const <Map<String, dynamic>>[];
+
+                                                    if (widget.isEdit) {
+                                                      context.read<AddQuotationItemForEditCubit>().addQuotationItemForEdit(
+                                                        quotationId: widget.quotation!.id,
+                                                        customerId: customerModel!.id,
+                                                        items: buildItemsPayload(),
+                                                        extraCharges: extraChargesPayload,
+                                                        taxes: isTaxAllowed ? taxesPayload : null,
+                                                      );
+                                                    } else {
+                                                      context.read<CreateQuotationCubit>().createQuotation(
+                                                        companyId: '',
+                                                        customerId: customerModel!.id,
+                                                        quotationName: _nameController.text,
+                                                        items: buildItemsPayload(),
+                                                        extraCharges: extraChargesPayload,
+                                                        taxes: taxesPayload,
+                                                      );
+                                                    }
+                                                  }
+                                                },
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              );
+                            },
+                          );
+                        },
+                      ),
                     ),
                   );
                 },
@@ -267,6 +507,7 @@ class _AddQuotationScreenState extends State<AddQuotationScreen> {
                 if (state is CreateQuotationSucess) {
                   context.read<GetQuotationCubit>().addQuotationLocally(quotation: state.quotation);
                   context.read<GetQuotationCartCubit>().clearCartLocally(customerId: state.quotation.customerId);
+                  context.read<UserDetailsCubit>().updateTotalQuotationCount();
                   context.snackbar(state.message);
                   Get.back();
                 }
@@ -587,6 +828,7 @@ class _AddQuotationScreenState extends State<AddQuotationScreen> {
                                     totalQty: product.quotationCartQty,
                                     totalPrice: product.formattedQuotationLineTotal,
                                     isSyncWithServer: product.isSyncWithServer,
+                                    isUnavailable: product.isActiveDeleted,
                                     accentColor: context.primary,
                                     isGrouped: true,
                                     onRemove: () {

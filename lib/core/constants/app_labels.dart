@@ -48,6 +48,8 @@ class AppLabels {
   static const String totalRevenueBilled = 'totalRevenueBilledLbl';
   static const String quotes = 'quotesLbl';
   static const String orders = 'ordersLbl';
+  static const String reports = 'reportsLbl';
+  static const String setting = 'settingLbl';
 
   // Home Create Actions
   static const String create = 'createLbl';
@@ -162,7 +164,6 @@ class AppLabels {
 
   static const String home = 'homeLbl';
   static const String quotation = 'quotationLbl';
-  static const String setting = 'settingLbl';
 
   // Quotation Screen
   static const String selectedProducts = 'selectedProductsLbl';
@@ -201,6 +202,15 @@ class AppLabels {
   static const String items = 'itemsLbl';
   static const String itemsSubtotal = 'itemsSubtotalLbl';
   static const String gstLabel = 'gstLbl';
+  static const String tax = 'taxLbl';
+  static const String taxRate = 'taxRateLbl';
+  static const String taxAmount = 'taxAmountLbl';
+  static const String taxableAmount = 'taxableAmountLbl';
+  static const String percentage = 'percentageLbl';
+  static const String fixedAmount = 'fixedAmountLbl';
+  static const String invalidTaxValue = 'invalidTaxValueLbl';
+  static const String selectTax = 'selectTaxLbl';
+  static const String maxRatePrefix = 'maxRateLbl';
   static const String extraChargesLabel = 'extraChargesLabelLbl';
 
   // Order Detail & Delivery Tracking
@@ -373,4 +383,96 @@ class AppLabels {
   static const String designationHint = 'designationHintLbl';
   static const String country = 'countryLbl';
   static const String state = 'stateLbl';
+  static const String unavailable = 'unavailableLbl';
+  static const String unavailableOrderNotice = 'unavailableOrderNoticeLbl';
+  static const String summary = 'summaryLbl';
+  static const String stock = 'stockLbl';
+  static const String monthly = 'monthly';
+  static const String yearly = 'yearly';
+  static const String ordersReport = 'ordersReportLbl';
+  static const String quotationsReport = 'quotationsReportLbl';
+  static const String salesReport = 'salesReportLbl';
+  static const String productReport = 'productReportLbl';
+  static const String ordersReportDesc = 'ordersReportDescLbl';
+  static const String quotationsReportDesc = 'quotationsReportDescLbl';
+  static const String salesReportDesc = 'salesReportDescLbl';
+  static const String productReportDesc = 'productReportDescLbl';
+  static const String salesTarget = 'salesTargetLbl';
+  static const String target = 'targetLbl';
+  static const String achieved = 'achievedLbl';
+  static const String monthlyBreakdown = 'monthlyBreakdownLbl';
+  static const String difference = 'differenceLbl';
+  static const String totalQuotations = 'totalQuotationsLbl';
+  static const String averageQuote = 'averageQuoteLbl';
+  static const String peakDay = 'peakDayLbl';
+  static const String dailyTrend = 'dailyTrendLbl';
+  static const String thisMonth = 'thisMonthLbl';
+  static const String last7Days = 'last7DaysLbl';
+  static const String last30Days = 'last30DaysLbl';
+  static const String share = 'shareLbl';
+  static const String count = 'countLbl';
+  static const String totalSales = 'totalSalesLbl';
+  static const String dailyAverage = 'dailyAverageLbl';
+  static const String activeDays = 'activeDaysLbl';
+  static const String dailySales = 'dailySalesLbl';
+  static const String quotationOverview = 'quotationOverviewLbl';
+  static const String topSelling = 'topSellingLbl';
+  static const String noInternetFoundLbl = 'noInternetFoundLbl';
+
+  // Months (Full & Short)
+  static const String january = 'januaryLbl';
+  static const String february = 'februaryLbl';
+  static const String march = 'marchLbl';
+  static const String april = 'aprilLbl';
+  static const String mayFull = 'mayLbl';
+  static const String june = 'juneLbl';
+  static const String july = 'julyLbl';
+  static const String august = 'augustLbl';
+  static const String september = 'septemberLbl';
+  static const String october = 'octoberLbl';
+  static const String november = 'novemberLbl';
+  static const String december = 'decemberLbl';
+
+  static const String jan = 'janLbl';
+  static const String feb = 'febLbl';
+  static const String mar = 'marLbl';
+  static const String apr = 'aprLbl';
+  static const String mayShort = 'mayShortLbl';
+  static const String jun = 'junLbl';
+  static const String jul = 'julLbl';
+  static const String aug = 'augLbl';
+  static const String sep = 'sepLbl';
+  static const String oct = 'octLbl';
+  static const String nov = 'novLbl';
+  static const String dec = 'decLbl';
+
+  static const List<String> fullMonths = [
+    january,
+    february,
+    march,
+    april,
+    mayFull,
+    june,
+    july,
+    august,
+    september,
+    october,
+    november,
+    december,
+  ];
+
+  static const List<String> shortMonths = [
+    jan,
+    feb,
+    mar,
+    apr,
+    mayShort,
+    jun,
+    jul,
+    aug,
+    sep,
+    oct,
+    nov,
+    dec,
+  ];
 }

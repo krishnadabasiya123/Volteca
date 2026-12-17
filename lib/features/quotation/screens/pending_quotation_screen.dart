@@ -64,8 +64,8 @@ class _PendingQuotationScreenState extends State<PendingQuotationScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      appBar: const CustomAppBar(
-        title: AppLabels.pendingQutoation,
+      appBar: CustomAppBar(
+        title: AppLabels.pendingQutoation.tr,
       ),
       body: RefreshIndicator(
         onRefresh: fetchPendingQuotations,

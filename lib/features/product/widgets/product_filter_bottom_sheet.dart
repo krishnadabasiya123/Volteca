@@ -15,14 +15,17 @@ Future<Map<String, dynamic>?> showProductFilterBottomSheet(
   List<int> initialCategoryIds = const [],
   List<int> initialBrandIds = const [],
 }) {
+  final categoryCubit = context.read<GetCategoryCubit>();
+  final brandCubit = context.read<GetBrandCubit>();
+
   return showCustomBottomSheet<Map<String, dynamic>>(
     context: context,
     title: AppLabels.filters.tr,
     builder: (ctx, setSheetState) {
       return MultiBlocProvider(
         providers: [
-          BlocProvider(create: (_) => GetCategoryCubit()),
-          BlocProvider(create: (_) => GetBrandCubit()),
+          BlocProvider<GetCategoryCubit>.value(value: categoryCubit),
+          BlocProvider<GetBrandCubit>.value(value: brandCubit),
         ],
         child: _FilterBottomSheetContent(
           initialCategoryIds: initialCategoryIds,
@@ -63,8 +66,15 @@ class _FilterBottomSheetContentState extends State<_FilterBottomSheetContent> {
     selectedCategoryIds = Set<int>.from(widget.initialCategoryIds);
     selectedBrandIds = Set<int>.from(widget.initialBrandIds);
 
-    context.read<GetCategoryCubit>().getCategories();
-    context.read<GetBrandCubit>().getBrand();
+    final categoryCubit = context.read<GetCategoryCubit>();
+    if (categoryCubit.state is GetCategoryInitial || categoryCubit.state is GetCategoryFailure) {
+      categoryCubit.getCategories();
+    }
+
+    final brandCubit = context.read<GetBrandCubit>();
+    if (brandCubit.state is GetBrandInitial || brandCubit.state is GetBrandFailure) {
+      brandCubit.getBrand();
+    }
   }
 
   @override

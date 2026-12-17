@@ -127,6 +127,7 @@ class OrderRepository {
     required String deliveryNote,
     required List<Map<String, dynamic>> items,
     List<Map<String, dynamic>> extraCharges = const [],
+    List<Map<String, dynamic>> taxes = const [],
     int refernceId = -1,
     int adressId = -1,
     int tax = -1,
@@ -139,6 +140,7 @@ class OrderRepository {
         'delivery_note': deliveryNote,
         'items': items,
         if (extraCharges.isNotEmpty) 'extra_charges': extraCharges,
+        if (taxes.isNotEmpty) 'taxes': taxes,
         if (refernceId != -1) 'reference_id': refernceId,
         if (adressId != -1) 'address_id': adressId,
         if (tax != -1) 'tax': tax,
@@ -227,13 +229,20 @@ class OrderRepository {
     }
   }
 
-  Future<Map<String, dynamic>> addOrderItem({required int orderId, required String deliveryNote, required List<Map<String, dynamic>> items, required List<Map<String, dynamic>> extraCharges}) async {
+  Future<Map<String, dynamic>> addOrderItem({
+    required int orderId,
+    required String deliveryNote,
+    required List<Map<String, dynamic>> items,
+    required List<Map<String, dynamic>> extraCharges,
+    List<Map<String, dynamic>>? taxes,
+  }) async {
     try {
       final body = <String, dynamic>{
         'order_id': orderId,
         'delivery_note': deliveryNote,
         if (items.isNotEmpty) 'items': items,
         'extra_charges': extraCharges,
+        'taxes': ?taxes,
       };
       final response = await Api.instance.post(
         url: Apis.addOrderItem,

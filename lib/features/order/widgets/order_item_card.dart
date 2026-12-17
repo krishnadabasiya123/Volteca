@@ -5,6 +5,7 @@ import 'package:voltaca/commons/widgets/custom_images_widget.dart';
 import 'package:voltaca/commons/widgets/custom_text_widget.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
+import 'package:voltaca/features/order/models/enums/order_status.dart';
 import 'package:voltaca/features/order/models/order.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 
@@ -13,6 +14,7 @@ class OrderItemCard extends StatelessWidget {
   const OrderItemCard({
     required this.item,
     required this.onDeliver,
+    required this.orderStatus,
     this.onDelete,
     this.onEdit,
     super.key,
@@ -22,13 +24,14 @@ class OrderItemCard extends StatelessWidget {
   final VoidCallback? onDelete;
   final VoidCallback? onEdit;
   final VoidCallback onDeliver;
+  final OrderStatus orderStatus;
 
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDark;
 
     return Container(
-      padding: EdgeInsets.all(14.rw(context)),
+      padding: EdgeInsets.all(10.rw(context)),
       decoration: BoxDecoration(
         color: context.card,
         borderRadius: BorderRadius.circular(16),
@@ -52,12 +55,18 @@ class OrderItemCard extends StatelessWidget {
               Container(
                 width: 44.rw(context),
                 height: 44.rw(context),
-                padding: EdgeInsets.all(10.rw(context)),
                 decoration: BoxDecoration(
-                  color: context.primary.withValues(alpha: isDark ? 0.20 : 0.10),
+                  color: context.primary.withValues(alpha: isDark ? 0.20 : 0.05),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: CustomImage(AppImage.product, color: context.primary),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: CustomImage(
+                    item.image,
+                    color: context.primary,
+                    fit: BoxFit.fill,
+                  ),
+                ),
               ),
               10.rwSizedBox(context),
               Expanded(
@@ -133,59 +142,60 @@ class OrderItemCard extends StatelessWidget {
             ],
           ),
 
-          12.rhSizedBox(context),
-
           // 4. Deliver Button / Completed Badge
-          if (!item.isFullyDelivered)
-            GestureDetector(
-              onTap: () {
-                HapticFeedback.lightImpact();
-                onDeliver();
-              },
-              behavior: HitTestBehavior.opaque,
-              child: Container(
-                height: 38.rh(context),
+          if (orderStatus == OrderStatus.approved) ...[
+            12.rhSizedBox(context),
+            if (!item.isFullyDelivered)
+              GestureDetector(
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  onDeliver();
+                },
+                behavior: HitTestBehavior.opaque,
+                child: Container(
+                  height: 38.rh(context),
+                  decoration: BoxDecoration(
+                    color: context.success.withValues(alpha: isDark ? 0.20 : 0.12),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: context.success.withValues(alpha: 0.35)),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.local_shipping_outlined, size: 17.rh(context), color: context.success),
+                      6.rwSizedBox(context),
+                      CustomText(
+                        '${AppLabels.deliverQty.tr} (${item.pendingQty.formatAmount()} ${item.unit} ${AppLabels.left.tr})',
+                        fontSize: 12.5.rf(context),
+                        fontWeight: FontWeight.w600,
+                        color: context.success,
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else
+              Container(
+                height: 36.rh(context),
                 decoration: BoxDecoration(
-                  color: context.success.withValues(alpha: isDark ? 0.20 : 0.12),
+                  color: context.success.withValues(alpha: isDark ? 0.16 : 0.08),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: context.success.withValues(alpha: 0.35)),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.local_shipping_outlined, size: 17.rh(context), color: context.success),
+                    Icon(Icons.check_circle_outline_rounded, size: 16.rh(context), color: context.success),
                     6.rwSizedBox(context),
                     CustomText(
-                      '${AppLabels.deliverQty.tr} (${item.pendingQty.formatAmount()} ${item.unit} ${AppLabels.left.tr})',
-                      fontSize: 12.5.rf(context),
+                      '${AppLabels.all.tr} ${item.qty.formatAmount()} ${item.unit} ${AppLabels.delivered.tr}',
+                      fontSize: 12.rf(context),
                       fontWeight: FontWeight.w600,
                       color: context.success,
                     ),
                   ],
                 ),
               ),
-            )
-          else
-            Container(
-              height: 36.rh(context),
-              decoration: BoxDecoration(
-                color: context.success.withValues(alpha: isDark ? 0.16 : 0.08),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.check_circle_outline_rounded, size: 16.rh(context), color: context.success),
-                  6.rwSizedBox(context),
-                  CustomText(
-                    '${AppLabels.all.tr} ${item.qty.formatAmount()} ${item.unit} ${AppLabels.delivered.tr}',
-                    fontSize: 12.rf(context),
-                    fontWeight: FontWeight.w600,
-                    color: context.success,
-                  ),
-                ],
-              ),
-            ),
+          ],
         ],
       ),
     );

@@ -46,6 +46,7 @@ class GetBrandCubit extends Cubit<GetBrandState> {
     emit(GetBrandLoading());
     try {
       final brands = await _brandRepository.getBrands();
+      if (isClosed) return;
       emit(GetBrandSuccess(brands: brands));
     } on Exception catch (e) {
       if (isClosed) return;

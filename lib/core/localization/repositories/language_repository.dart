@@ -137,7 +137,7 @@ class LanguageRepository {
     );
   }
 
-  /// Loads bundled json assets as fallback (tries template.json).
+  /// Loads bundled json assets as fallback (merges `<languageCode>.json` over `en.json`).
   Future<Map<String, String>> getFallbackTranslations(
     String languageCode,
   ) async {
@@ -146,9 +146,21 @@ class LanguageRepository {
         'assets/language/en.json',
       );
       final decoded = jsonDecode(jsonString) as Map<String, dynamic>;
-      return decoded.map(
+      final merged = decoded.map(
         (key, value) => MapEntry(key, value.toString()),
       );
+
+      if (languageCode == 'gu') {
+        final langString = await rootBundle.loadString(
+          'assets/language/$languageCode.json',
+        );
+        final langDecoded = jsonDecode(langString) as Map<String, dynamic>;
+        langDecoded.forEach((key, value) {
+          merged[key] = value.toString();
+        });
+      }
+
+      return merged;
     } on Exception catch (e) {
       debugPrint(
         '[Localization] $languageCode: fallback template load failed - $e',

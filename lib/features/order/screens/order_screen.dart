@@ -31,10 +31,13 @@ class _OrderScreenState extends State<OrderScreen> {
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final FocusNode _seachFocusNode = FocusNode();
-  final ValueNotifier<Set<String>> _selectedStatuses = ValueNotifier<Set<String>>({});
+  late final ValueNotifier<Set<String>> _selectedStatuses;
+
+  Set<String> _defaultStatuses() => {OrderStatus.pending.label};
 
   @override
   void initState() {
+    _selectedStatuses = ValueNotifier<Set<String>>(_defaultStatuses());
     _scrollController.addEndListener(
       () {
         final cubit = context.read<GetOrderCubit>();
@@ -68,7 +71,7 @@ class _OrderScreenState extends State<OrderScreen> {
   Future<void> refresh() async {
     _seachFocusNode.unfocus();
     _searchController.clear();
-    _selectedStatuses.value = {};
+    _selectedStatuses.value = _defaultStatuses();
     await fetchOrders();
   }
 
@@ -101,9 +104,17 @@ class _OrderScreenState extends State<OrderScreen> {
                     searchHint: AppLabels.searchOrderHint.tr,
                     statuses: OrderStatus.values.map((e) => e.label).toList(),
                     selectedStatuses: selectedStatuses,
+                    defaultStatuses: _defaultStatuses(),
                     activeColor: context.primary,
                     onSearchChanged: (_) {},
+                    // onStatusesChanged: (statuses) {
+                    //   _selectedStatuses.value = statuses;
+                    //   fetchOrders();
+                    // },
                     onStatusesChanged: (statuses) {
+                      final isUnchanged = statuses.length == selectedStatuses.length && statuses.containsAll(selectedStatuses);
+                      if (isUnchanged) return;
+
                       _selectedStatuses.value = statuses;
                       fetchOrders();
                     },
@@ -152,7 +163,7 @@ class _OrderScreenState extends State<OrderScreen> {
 
                       if (state is GetOrderSuccess) {
                         final orders = state.orders;
-                        debugPrint('OrderScreen rebuild -> len: ${orders.length}, firstId: ${orders.isNotEmpty ? orders.first.id : null}');
+
                         if (orders.isEmpty) {
                           return Center(
                             child: CustomErrorWidget(
@@ -213,7 +224,7 @@ class _OrderScreenState extends State<OrderScreen> {
                                     ? () {
                                         showOrderDeleteDialogue(
                                           context,
-                                          orderId: item.id,
+                                          order: item,
                                         );
                                       }
                                     : null,

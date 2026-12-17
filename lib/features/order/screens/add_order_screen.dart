@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:voltaca/commons/cubits/user_detail_cubit.dart';
 import 'package:voltaca/commons/widgets/app_scaffold.dart';
 import 'package:voltaca/commons/widgets/app_snackbar.dart';
 import 'package:voltaca/commons/widgets/custom_appbar.dart';
@@ -17,8 +18,10 @@ import 'package:voltaca/features/order/cubits/cart/get_order_cart_cubit.dart';
 import 'package:voltaca/features/order/cubits/create_order_cubit.dart';
 import 'package:voltaca/features/order/cubits/get_order_cubit.dart';
 import 'package:voltaca/features/order/models/Cart/order_cart.dart';
+import 'package:voltaca/features/order/models/extra_charge_model.dart';
 import 'package:voltaca/features/order/models/order.dart';
 import 'package:voltaca/features/order/widgets/extra_charges_section.dart';
+import 'package:voltaca/features/product/cubits/get_product_cubit.dart';
 import 'package:voltaca/features/product/models/product.dart';
 import 'package:voltaca/features/product/widgets/empty_products_card.dart';
 import 'package:voltaca/features/product/widgets/order_cart_sheet.dart';
@@ -26,6 +29,8 @@ import 'package:voltaca/features/product/widgets/order_remove_dialogue.dart';
 import 'package:voltaca/features/quotation/cubits/get_quotation_cubit.dart';
 import 'package:voltaca/features/quotation/models/cart/quotation.dart';
 import 'package:voltaca/features/quotation/widgets/quotation_product_card.dart';
+import 'package:voltaca/features/sales/models/tax_charge_model.dart';
+import 'package:voltaca/features/sales/widgets/tax_sheet.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 
 class AddOrderScreen extends StatefulWidget {
@@ -79,8 +84,10 @@ class AddOrderScreen extends StatefulWidget {
 
 class _AddOrderScreenState extends State<AddOrderScreen> {
   int _step = 0; // 0 = Make Sales Order, 1 = Review & Place Order
+  bool _isTaxAllowed = false;
   final ValueNotifier<List<ExtraChargeEntry>> _extraChargesNotifier = ValueNotifier<List<ExtraChargeEntry>>([ExtraChargeEntry()]);
   final ValueNotifier<double> _totalExtraChargesNotifier = ValueNotifier<double>(0);
+  final ValueNotifier<List<TaxChargeModel>> _taxChargesNotifier = ValueNotifier<List<TaxChargeModel>>(const []);
   final TextEditingController _deliveryNoteController = TextEditingController();
   final ScrollController _stepOneScrollController = ScrollController();
 
@@ -107,24 +114,34 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
     _recalculateExtraCharges();
   }
 
+  void _prefillExtraCharges(List<ExtraChargeModel> charges) {
+    if (charges.isEmpty) return;
+    for (final entry in _extraChargesNotifier.value) {
+      entry.dispose();
+    }
+    _extraChargesNotifier.value = charges.map((charge) {
+      final entry = ExtraChargeEntry();
+      entry.titleController.text = charge.title;
+      entry.amountController.text = charge.amount.formatAmount();
+      return entry;
+    }).toList();
+    _recalculateExtraCharges();
+  }
+
   @override
   void initState() {
     super.initState();
+    final userState = context.read<UserDetailsCubit>().state;
+    if (userState is UserDetailsSuccess) {
+      _isTaxAllowed = userState.profileData.isTaxAllowed;
+    }
     if (widget.isEdit) {
       final order = widget.order!;
       customerModel = order.customer;
       _deliveryNoteController.text = order.deliveryNote;
-      if (order.charges.isNotEmpty) {
-        for (final entry in _extraChargesNotifier.value) {
-          entry.dispose();
-        }
-        _extraChargesNotifier.value = order.charges.map((charge) {
-          final entry = ExtraChargeEntry();
-          entry.titleController.text = charge.title;
-          entry.amountController.text = charge.amount.formatAmount();
-          return entry;
-        }).toList();
-        _recalculateExtraCharges();
+      _prefillExtraCharges(order.charges);
+      if (order.taxes.isNotEmpty) {
+        _taxChargesNotifier.value = List<TaxChargeModel>.from(order.taxes);
       }
 
       context.read<AddEditMergeOrderCubit>().getOrderProductById(
@@ -136,6 +153,12 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
       final mergeCubit = context.read<AddEditMergeOrderCubit>()..initAddMode();
       if (widget.quotation?.customerModel != null) {
         customerModel = widget.quotation?.customerModel;
+      }
+      if (widget.quotation != null) {
+        _prefillExtraCharges(widget.quotation!.charges);
+        if (widget.quotation!.taxes.isNotEmpty) {
+          _taxChargesNotifier.value = List<TaxChargeModel>.from(widget.quotation!.taxes);
+        }
       }
       final prefilled = widget.initialProducts;
       if (prefilled != null && prefilled.isNotEmpty) {
@@ -175,7 +198,18 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
     }
     _extraChargesNotifier.dispose();
     _totalExtraChargesNotifier.dispose();
+    _taxChargesNotifier.dispose();
     super.dispose();
+  }
+
+  Future<void> _openTaxSheet(BuildContext context) async {
+    final updated = await showTaxBottomSheet(
+      context,
+      initialTaxes: _taxChargesNotifier.value,
+    );
+    if (updated != null && mounted) {
+      _taxChargesNotifier.value = updated;
+    }
   }
 
   void _handleBack() {
@@ -200,6 +234,8 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
               context.read<GetOrderCubit>().addOrderLocally(order: state.order);
               context.read<GetOrderCartCubit>().clearCartLocally(customerId: state.order.customerId);
               context.read<GetQuotationCubit>().setQuotationStatusDoneLocally(quotationId: widget.quotation?.id ?? 0);
+              context.read<UserDetailsCubit>().updateTotalOrderCount();
+              context.read<GetProductCubit>().updateAvailableStockLocally(order: state.order);
               context.snackbar(state.message);
               Get.back();
             }
@@ -376,6 +412,17 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
                                         })
                                         .where((e) => (e['title'] as String).isNotEmpty || (e['amount'] as double) > 0)
                                         .toList();
+                                    final taxesPayload = _isTaxAllowed
+                                        ? _taxChargesNotifier.value
+                                              .map(
+                                                (tax) => <String, dynamic>{
+                                                  'id': tax.id,
+                                                  'name': tax.name,
+                                                  'rate': tax.rate,
+                                                },
+                                              )
+                                              .toList()
+                                        : const <Map<String, dynamic>>[];
                                     if (widget.isEdit) {
                                       // if (products.length > 1) {
                                       //   context.snackbar(AppLabels.onlyOneProductAllowed.tr);
@@ -388,6 +435,7 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
                                         deliveryNote: _deliveryNoteController.text.trim(),
                                         items: itemsPayload,
                                         extraCharges: extraChargesPayload,
+                                        taxes: _isTaxAllowed ? taxesPayload : null,
                                       );
                                     } else {
                                       context.read<CreateOrderCubit>().createOrder(
@@ -395,6 +443,7 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
                                         deliveryNote: _deliveryNoteController.text.trim(),
                                         items: itemsPayload,
                                         extraCharges: extraChargesPayload,
+                                        taxes: taxesPayload,
                                         quotationId: widget.quotation?.id ?? 0,
                                         // refernceId, adressId, tax, status tamara state variables mujab pass karo
                                       );
@@ -724,6 +773,8 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
                               unitPrice: product.formattedEffectivePrice,
                               totalQty: product.orderCartQty,
                               totalPrice: product.formattedOrderLineTotal,
+                              isSyncWithServer: product.isSyncWithServer,
+                              isUnavailable: product.isActiveDeleted,
                               accentColor: context.primary,
                               isGrouped: true,
                               onRemove: () {
@@ -765,7 +816,14 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
                                   removeBlockedMessage: (products.length <= 1 && product.isSyncWithServer) ? AppLabels.atleastOneProductRequired.tr : null,
                                   actionOnSuccess: (items) {
                                     if (product.isSyncWithServer) {
-                                      context.read<AddEditMergeOrderCubit>().updateProductLocally(item: items);
+                                      final mergeCubit = context.read<AddEditMergeOrderCubit>()..updateProductLocally(item: items);
+                                      final orderState = context.read<GetOrderCubit>().state;
+                                      if (orderState is GetOrderSuccess && widget.order != null) {
+                                        final updatedOrder = orderState.orders.where((o) => o.id == widget.order!.id).firstOrNull;
+                                        if (updatedOrder != null) {
+                                          mergeCubit.updateAvailableStockLocally(order: updatedOrder);
+                                        }
+                                      }
                                     } else {
                                       context.read<AddEditMergeOrderCubit>().updateProductLocally(item: items);
 
@@ -843,6 +901,19 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
                 onChanged: _recalculateExtraCharges,
               ),
 
+              if (_isTaxAllowed) ...[
+                10.rhSizedBox(context),
+                ValueListenableBuilder<List<TaxChargeModel>>(
+                  valueListenable: _taxChargesNotifier,
+                  builder: (context, taxCharges, _) => _buildTaxCard(
+                    context,
+                    isDark: isDark,
+                    taxes: taxCharges,
+                    isDisabled: isSaving,
+                  ),
+                ),
+              ],
+
               10.rhSizedBox(context),
               CustomTextField(
                 controller: _deliveryNoteController,
@@ -866,49 +937,176 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
                 child: ValueListenableBuilder<double>(
                   valueListenable: _totalExtraChargesNotifier,
                   builder: (context, extraChargeValue, _) {
-                    final grandTotal = orderState is AddEditMergeOrderSucess ? cubit.getOrderTotal(extraCharges: extraChargeValue) : extraChargeValue;
+                    return ValueListenableBuilder<List<TaxChargeModel>>(
+                      valueListenable: _taxChargesNotifier,
+                      builder: (context, taxCharges, _) {
+                        final totalTaxRate = taxCharges.fold<double>(0, (sum, t) => sum + t.rate.toDouble());
 
-                    return Column(
-                      children: [
-                        _summaryRow(
-                          '${AppLabels.itemsSubtotal.tr} ($itemCount ${AppLabels.items.tr})',
-                          '₹${itemsSubtotal.formatAmount()}',
-                        ),
-                        10.rhSizedBox(context),
-                        _summaryRow(
-                          AppLabels.extraChargesLabel.tr,
-                          '+₹${extraChargeValue.formatAmount()}',
-                        ),
-                        10.rhSizedBox(context),
-                        Divider(
-                          height: 1,
-                          color: context.border.withValues(alpha: isDark ? 0.30 : 0.55),
-                        ),
-                        10.rhSizedBox(context),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        final grandTotal = orderState is AddEditMergeOrderSucess ? cubit.getOrderTotal() : extraChargeValue;
+
+                        final totalTax = grandTotal * (totalTaxRate / 100);
+                        final finalTotal = grandTotal + totalTax + extraChargeValue;
+                        return Column(
                           children: [
-                            CustomText(
-                              AppLabels.totalAmount.tr.toUpperCase(),
-                              fontSize: 13.rf(context),
-                              fontWeight: FontWeight.w500,
-                              color: context.textPrimary,
+                            _summaryRow(
+                              '${AppLabels.itemsSubtotal.tr} ($itemCount ${AppLabels.items.tr})',
+                              '₹${itemsSubtotal.formatAmount()}',
                             ),
-                            CustomText(
-                              '₹${grandTotal.formatAmount()}',
-                              fontSize: 18.rf(context),
-                              fontWeight: FontWeight.w500,
-                              color: context.primary,
+                            10.rhSizedBox(context),
+                            _summaryRow(
+                              AppLabels.extraChargesLabel.tr,
+                              '+₹${extraChargeValue.formatAmount()}',
+                            ),
+                            if (_isTaxAllowed && taxCharges.isNotEmpty) ...[
+                              10.rhSizedBox(context),
+                              _summaryRow(
+                                AppLabels.tax.tr,
+                                '${totalTaxRate.formatAmount()}%',
+                              ),
+                            ],
+                            10.rhSizedBox(context),
+                            Divider(
+                              height: 1,
+                              color: context.border.withValues(alpha: isDark ? 0.30 : 0.55),
+                            ),
+                            10.rhSizedBox(context),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                CustomText(
+                                  AppLabels.totalAmount.tr.toUpperCase(),
+                                  fontSize: 13.rf(context),
+                                  fontWeight: FontWeight.w500,
+                                  color: context.textPrimary,
+                                ),
+                                CustomText(
+                                  '₹${finalTotal.formatAmount()}',
+                                  fontSize: 18.rf(context),
+                                  fontWeight: FontWeight.w500,
+                                  color: context.primary,
+                                ),
+                              ],
                             ),
                           ],
-                        ),
-                      ],
+                        );
+                      },
                     );
                   },
                 ),
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTaxCard(
+    BuildContext context, {
+    required bool isDark,
+    required List<TaxChargeModel> taxes,
+    required bool isDisabled,
+  }) {
+    return GestureDetector(
+      onTap: isDisabled ? null : () => _openTaxSheet(context),
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        decoration: BoxDecoration(
+          color: context.card,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: context.border.withValues(alpha: isDark ? 0.30 : 0.60),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.03),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(12.rw(context), 10.rh(context), 10.rw(context), 10.rh(context)),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  CustomText(
+                    AppLabels.tax.tr,
+                    fontSize: 13.5.rf(context),
+                    fontWeight: FontWeight.w500,
+                    color: context.textPrimary,
+                  ),
+                  Opacity(
+                    opacity: isDisabled ? 0.5 : 1.0,
+                    child: Container(
+                      padding: EdgeInsets.symmetric(horizontal: 10.rw(context), vertical: 5.rh(context)),
+                      decoration: BoxDecoration(
+                        color: context.primary.withValues(alpha: isDark ? 0.20 : 0.10),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            taxes.isEmpty ? Icons.add_rounded : Icons.edit_outlined,
+                            size: 14.rh(context),
+                            color: context.primary,
+                          ),
+                          3.rwSizedBox(context),
+                          CustomText(
+                            taxes.isEmpty ? AppLabels.add.tr : AppLabels.edit.tr,
+                            fontSize: 11.5.rf(context),
+                            fontWeight: FontWeight.w600,
+                            color: context.primary,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (taxes.isNotEmpty) ...[
+              Divider(
+                height: 1,
+                color: context.border.withValues(alpha: isDark ? 0.24 : 0.45),
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(12.rw(context), 9.rh(context), 12.rw(context), 10.rh(context)),
+                child: Column(
+                  children: [
+                    for (var i = 0; i < taxes.length; i++) ...[
+                      if (i > 0) 6.rhSizedBox(context),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: CustomText(
+                              taxes[i].name.trim().isNotEmpty ? taxes[i].name.trim() : '-',
+                              fontSize: 13.rf(context),
+                              color: context.textSecondary,
+                              maxLines: 1,
+                            ),
+                          ),
+                          12.rwSizedBox(context),
+                          CustomText(
+                            '${taxes[i].rate.formatAmount()}%',
+                            fontSize: 13.5.rf(context),
+                            fontWeight: FontWeight.w600,
+                            color: context.primary,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ],
         ),
       ),
     );

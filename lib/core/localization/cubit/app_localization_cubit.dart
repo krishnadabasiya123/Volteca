@@ -85,7 +85,9 @@ class AppLocalizationFailure extends AppLocalizationState {
 // ==========================================
 
 class AppLocalizationCubit extends Cubit<AppLocalizationState> {
-  AppLocalizationCubit({LanguageRepository? repository}) : _repository = repository ?? LanguageRepository(), super(const AppLocalizationInitial()) {
+  AppLocalizationCubit({LanguageRepository? repository})
+    : _repository = repository ?? LanguageRepository(),
+      super(const AppLocalizationInitial()) {
     loadInitialLanguage();
   }
   final LanguageRepository _repository;
@@ -166,8 +168,13 @@ class AppLocalizationCubit extends Cubit<AppLocalizationState> {
         await _repository.saveLocale(languageCode, isRtl: result.isRtl);
       }
 
-      final fallbackTranslations = await _repository.getFallbackTranslations(languageCode);
-      final translations = mergeTranslations(fallback: fallbackTranslations, remote: result.translations);
+      final fallbackTranslations = await _repository.getFallbackTranslations(
+        languageCode,
+      );
+      final translations = mergeTranslations(
+        fallback: fallbackTranslations,
+        remote: result.translations,
+      );
 
       Get.addTranslations({languageCode: translations});
       if (applyLocaleToApp) {

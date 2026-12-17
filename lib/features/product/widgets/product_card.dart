@@ -60,218 +60,275 @@ class _ProductCardState extends State<ProductCard> {
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDark;
+    final isUnavailable = widget.product.isActiveDeleted;
+    final isButtonDisabled = widget.disableProduct || isUnavailable;
 
     return GestureDetector(
-      onTap: widget.onTap,
-      child: Container(
-        decoration: BoxDecoration(
-          color: context.card,
-          borderRadius: BorderRadius.circular(14.rh(context)),
-          border: Border.all(
-            color: context.border.withValues(alpha: isDark ? 0.30 : 0.45),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.04),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
+      onTap: isUnavailable ? null : widget.onTap,
+      child: Opacity(
+        opacity: isUnavailable ? 0.6 : 1.0,
+        child: Container(
+          decoration: BoxDecoration(
+            color: context.card,
+            borderRadius: BorderRadius.circular(14.rh(context)),
+            border: Border.all(
+              color: context.border.withValues(alpha: isDark ? 0.30 : 0.45),
             ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // IMAGE Section — inset rounded frame like modern catalog cards
-            Expanded(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(6.rw(context), 6.rh(context), 6.rw(context), 0),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10.rh(context)),
-                  child: Container(
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: isDark ? context.scheme.surfaceContainerHighest.withValues(alpha: 0.45) : const Color(0xFFF3F5F8),
-                    ),
-                    alignment: Alignment.center,
-                    child: CustomImage(
-                      widget.product.image,
-                      width: double.infinity,
-                      height: double.infinity,
-                      fit: BoxFit.fill,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.04),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // IMAGE Section — inset rounded frame like modern catalog cards
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(6.rw(context), 6.rh(context), 6.rw(context), 0),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10.rh(context)),
+                    child: Container(
+                      //   width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: isDark ? context.scheme.surfaceContainerHighest.withValues(alpha: 0.45) : const Color(0xFFF3F5F8),
+                      ),
+                      alignment: Alignment.center,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          if (isUnavailable)
+                            Banner(
+                              message: AppLabels.unavailable.tr,
+                              location: BannerLocation.topStart,
+                              color: context.error,
+                              textStyle: const TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                              child: CustomImage(
+                                widget.product.image,
+                                width: double.infinity,
+                                height: double.infinity,
+                                fit: BoxFit.fill,
+                                color: context.primary,
+                              ),
+                            )
+                          else
+                            CustomImage(
+                              widget.product.image,
+                              width: double.infinity,
+                              height: double.infinity,
+                              fit: BoxFit.fill,
+                              color: context.primary,
+                            ),
+                          if (!isUnavailable && widget.product.availableStock > 0)
+                            Positioned(
+                              top: 6.rh(context),
+                              right: 6.rw(context),
+                              child: Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 7.rw(context),
+                                  vertical: 3.rh(context),
+                                ),
+                                decoration: BoxDecoration(
+                                  color: context.card.withValues(alpha: 0.92),
+                                  borderRadius: BorderRadius.circular(8.rh(context)),
+                                  border: Border.all(
+                                    color: context.border.withValues(alpha: isDark ? 0.45 : 0.65),
+                                  ),
+                                ),
+                                child: CustomText(
+                                  '${AppLabels.stock.tr}: ${widget.product.availableStock.formatAmount()}',
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                  color: context.success,
+                                  maxLines: 1,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
 
-            // CONTENT Section — Name, Category, Price (+ Unit), max w500
-            Padding(
-              padding: EdgeInsets.fromLTRB(9.rw(context), 7.rh(context), 9.rw(context), 8.rh(context)),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CustomText(
-                    widget.product.name,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: context.textPrimary,
-                    height: 1.25,
-                    maxLines: 2,
-                  ),
-                  if (widget.product.category.name.isNotEmpty) ...[
-                    2.rhSizedBox(context),
+              // CONTENT Section — Name, Category, Price (+ Unit), max w500
+              Padding(
+                padding: EdgeInsets.fromLTRB(9.rw(context), 7.rh(context), 9.rw(context), 8.rh(context)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
                     CustomText(
-                      widget.product.category.name,
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w400,
-                      color: context.textSecondary,
-                      maxLines: 1,
+                      widget.product.name,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: context.textPrimary,
+                      height: 1.25,
+                      maxLines: 2,
                     ),
-                  ],
-                  5.rhSizedBox(context),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Flexible(
-                        child: CustomText(
-                          '₹${widget.product.actualProductPrice.formatAmount()}',
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          color: context.textPrimary,
-                          maxLines: 1,
-                        ),
+                    if (widget.product.category.name.isNotEmpty) ...[
+                      2.rhSizedBox(context),
+                      CustomText(
+                        widget.product.category.name,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w400,
+                        color: context.textSecondary,
+                        maxLines: 1,
                       ),
-                      if (widget.product.unit.isNotEmpty) ...[
-                        6.rwSizedBox(context),
+                    ],
+                    5.rhSizedBox(context),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
                         Flexible(
-                          child: Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 6.rw(context),
-                              vertical: 2.rh(context),
-                            ),
-                            decoration: BoxDecoration(
-                              color: context.primary.withValues(alpha: isDark ? 0.16 : 0.08),
-                              borderRadius: BorderRadius.circular(6.rh(context)),
-                            ),
-                            child: CustomText(
-                              widget.product.unit,
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w500,
-                              color: context.primary,
-                              maxLines: 1,
-                            ),
+                          child: CustomText(
+                            '₹${widget.product.actualProductPrice.formatAmount()}',
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                            color: context.textPrimary,
+                            maxLines: 1,
                           ),
                         ),
-                      ],
-                    ],
-                  ),
-                  if (widget.showAddButton) ...[
-                    6.rhSizedBox(context),
-                    CustomButton.tonal(
-                      onPressed: widget.disableProduct
-                          ? null
-                          : () {
-                              HapticFeedback.lightImpact();
-                              if (widget.isFromQuotation) {
-                                if (widget.customer == null) return;
-                                final customerId = widget.customer!.id;
-                                showQuotationQtySheet(
-                                  context,
-                                  product: widget.product,
-                                  customerId: customerId,
-                                  initialQty: widget.product.quotationCartQty,
-
-                                  actionOnSuccess: (item) {
-                                    context.read<GetProductCubit>().updateQuotationCartProductQtyLocally(
-                                      customerId: customerId,
-                                      item: item,
-                                    );
-                                    context.read<GetQuotationCartCubit>().updateQuantity(
-                                      customerId: customerId,
-                                      item: item,
-                                    );
-                                  },
-                                  actionOnRemove: (productId) {
-                                    context.read<GetProductCubit>().removeProductQuotationQty(
-                                      customerId: customerId,
-                                      productId: productId,
-                                    );
-                                    context.read<GetQuotationCartCubit>().removeProductLocally(
-                                      customerId: customerId,
-                                      productId: productId,
-                                    );
-                                  },
-                                );
-                              } else {
-                                if (widget.customer == null) return;
-                                final customerId = widget.customer!.id;
-                                showOrderQtySheet(
-                                  context,
-                                  product: widget.product,
-                                  customerId: customerId,
-                                  initialQty: widget.product.orderCartQty,
-                                  actionOnSuccess: (item) {
-                                    context.read<GetProductCubit>().updateOrderCartProductQtyLocally(
-                                      customerId: customerId,
-                                      item: item,
-                                    );
-                                    context.read<GetOrderCartCubit>().updateQuantity(
-                                      customerId: customerId,
-                                      item: item,
-                                    );
-                                  },
-                                  actionOnRemove: (productId) {
-                                    context.read<GetProductCubit>().removeProductOrderQty(
-                                      customerId: customerId,
-                                      productId: productId,
-                                    );
-                                    context.read<GetOrderCartCubit>().removeProductLocally(
-                                      customerId: customerId,
-                                      productId: productId,
-                                    );
-                                  },
-                                );
-                              }
-                            },
-                      text: widget.disableProduct
-                          ? AppLabels.alreadyAdded.tr
-                          : widget.product.getCartButtonText(
-                              isFromQuotation: widget.isFromQuotation,
-                              isFromOrder: widget.isFromOrder, // jo widget ma isFromOrder hoy to
+                        if (widget.product.unit.isNotEmpty) ...[
+                          6.rwSizedBox(context),
+                          Flexible(
+                            child: Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 6.rw(context),
+                                vertical: 2.rh(context),
+                              ),
+                              decoration: BoxDecoration(
+                                color: context.primary.withValues(alpha: isDark ? 0.16 : 0.08),
+                                borderRadius: BorderRadius.circular(6.rh(context)),
+                              ),
+                              child: CustomText(
+                                widget.product.unit,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w500,
+                                color: context.primary,
+                                maxLines: 1,
+                              ),
                             ),
-                      stretch: true,
-                      borderRadius: BorderRadius.circular(10.rh(context)),
-                      height: 30,
+                          ),
+                        ],
+                      ],
                     ),
-                    // CustomButton.tonal(
-                    //   onPressed: () {
-                    //     HapticFeedback.lightImpact();
-                    //     showQuotationQtySheet(
-                    //       context,
-                    //       product: product,
-                    //       customerId: customer!.id,
-                    //       initialQty: product.quotationCartQty,
-                    //       actionOnSuccess: (customer) {},
-                    //       actionOnRemove: (qty) {},
-                    //     );
-                    //   },
-                    //   text: AppLabels.add.tr,
-                    //   fontWeight: FontWeight.w500,
-                    //   icon: Icon(
-                    //     Icons.add_rounded,
-                    //     size: 15.rh(context),
-                    //     color: context.primary,
-                    //   ),
-                    //   stretch: true,
-                    //   borderRadius: BorderRadius.circular(10.rh(context)),
-                    //   height: 30,
-                    // ),
+                    if (widget.showAddButton) ...[
+                      6.rhSizedBox(context),
+                      CustomButton.tonal(
+                        onPressed: isButtonDisabled
+                            ? null
+                            : () {
+                                HapticFeedback.lightImpact();
+                                if (widget.isFromQuotation) {
+                                  if (widget.customer == null) return;
+                                  final customerId = widget.customer!.id;
+                                  showQuotationQtySheet(
+                                    context,
+                                    product: widget.product,
+                                    customerId: customerId,
+                                    initialQty: widget.product.quotationCartQty,
+
+                                    actionOnSuccess: (item) {
+                                      context.read<GetProductCubit>().updateQuotationCartProductQtyLocally(
+                                        customerId: customerId,
+                                        item: item,
+                                      );
+                                      context.read<GetQuotationCartCubit>().updateQuantity(
+                                        customerId: customerId,
+                                        item: item,
+                                      );
+                                    },
+                                    actionOnRemove: (productId) {
+                                      context.read<GetProductCubit>().removeProductQuotationQty(
+                                        customerId: customerId,
+                                        productId: productId,
+                                      );
+                                      context.read<GetQuotationCartCubit>().removeProductLocally(
+                                        customerId: customerId,
+                                        productId: productId,
+                                      );
+                                    },
+                                  );
+                                } else {
+                                  if (widget.customer == null) return;
+                                  final customerId = widget.customer!.id;
+                                  showOrderQtySheet(
+                                    context,
+                                    product: widget.product,
+                                    customerId: customerId,
+                                    initialQty: widget.product.orderCartQty,
+                                    actionOnSuccess: (item) {
+                                      context.read<GetProductCubit>().updateOrderCartProductQtyLocally(
+                                        customerId: customerId,
+                                        item: item,
+                                      );
+                                      context.read<GetOrderCartCubit>().updateQuantity(
+                                        customerId: customerId,
+                                        item: item,
+                                      );
+                                    },
+                                    actionOnRemove: (productId) {
+                                      context.read<GetProductCubit>().removeProductOrderQty(
+                                        customerId: customerId,
+                                        productId: productId,
+                                      );
+                                      context.read<GetOrderCartCubit>().removeProductLocally(
+                                        customerId: customerId,
+                                        productId: productId,
+                                      );
+                                    },
+                                  );
+                                }
+                              },
+                        text: isUnavailable
+                            ? AppLabels.unavailable.tr
+                            : widget.disableProduct
+                            ? AppLabels.alreadyAdded.tr
+                            : widget.product.getCartButtonText(
+                                isFromQuotation: widget.isFromQuotation,
+                                isFromOrder: widget.isFromOrder, // jo widget ma isFromOrder hoy to
+                              ),
+                        stretch: true,
+                        borderRadius: BorderRadius.circular(10.rh(context)),
+                        height: 30,
+                      ),
+                      // CustomButton.tonal(
+                      //   onPressed: () {
+                      //     HapticFeedback.lightImpact();
+                      //     showQuotationQtySheet(
+                      //       context,
+                      //       product: product,
+                      //       customerId: customer!.id,
+                      //       initialQty: product.quotationCartQty,
+                      //       actionOnSuccess: (customer) {},
+                      //       actionOnRemove: (qty) {},
+                      //     );
+                      //   },
+                      //   text: AppLabels.add.tr,
+                      //   fontWeight: FontWeight.w500,
+                      //   icon: Icon(
+                      //     Icons.add_rounded,
+                      //     size: 15.rh(context),
+                      //     color: context.primary,
+                      //   ),
+                      //   stretch: true,
+                      //   borderRadius: BorderRadius.circular(10.rh(context)),
+                      //   height: 30,
+                      // ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

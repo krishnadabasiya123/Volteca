@@ -306,6 +306,7 @@ class _QuotationCardState extends State<QuotationCard> {
                                     _SquareActionButton(
                                       iconPath: AppImage.delete,
                                       color: context.primary,
+                                      iconSize: 17.rh(context),
                                       onTap: widget.onDelete,
                                     ),
                                   ],
@@ -331,11 +332,13 @@ class _SquareActionButton extends StatelessWidget {
     required this.onTap,
     this.icon,
     this.iconPath,
+    this.iconSize,
   });
 
   final IconData? icon;
   final String? iconPath;
   final Color color;
+  final double? iconSize;
   final VoidCallback? onTap;
 
   @override
@@ -358,7 +361,7 @@ class _SquareActionButton extends StatelessWidget {
           border: Border.all(color: color.withValues(alpha: 0.30)),
         ),
         alignment: Alignment.center,
-        child: iconPath != null ? CustomImage(iconPath!, color: color) : Icon(icon, size: 17.rh(context), color: color),
+        child: iconPath != null ? CustomImage(iconPath!, width: iconSize, height: iconSize, color: color) : Icon(icon, size: iconSize ?? 17.rh(context), color: color),
       ),
     );
   }

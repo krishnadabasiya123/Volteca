@@ -3,11 +3,11 @@ class AppImage {
   static const String noDataFound = '$_image/no_data_found_v2.svg';
   static const String noInternet = '$_image/no_internet.png';
   static const String generalError = '$_image/general_error.png';
-  static const String splashLogo = '$_image/download.png';
-  static const String placeHolderImage = '$_image/download.png';
+  static const String splashLogo = '$_image/Volteca-Logo.svg';
+  static const String placeHolderImage = '$_image/Volteca-Logo.svg';
   static const String home = '$_image/home.svg';
   static const String sale = '$_image/sales.svg';
-  static const String report = '$_image/report.svg';
+  static const String report = '$_image/reports.svg';
   static const String settings = '$_image/settings.svg';
 
   static const String customer = '$_image/customers.svg';

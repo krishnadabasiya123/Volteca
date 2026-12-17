@@ -19,6 +19,7 @@ class Product extends Equatable {
     required this.image,
     required this.quantity,
     required this.lastSyncedAt,
+    required this.availableStock,
     this.quotationCartQty = 0,
     this.sellPrice = 0,
     this.discount = 0,
@@ -43,6 +44,7 @@ class Product extends Equatable {
       image: '', // valid asset rakhna taaki error icon na aaye
       lastSyncedAt: '',
       quantity: 0,
+      availableStock: 0,
     );
   }
 
@@ -55,11 +57,14 @@ class Product extends Equatable {
       name: json['name']?.toString() ?? '',
       description: json['description']?.toString() ?? '',
       actualProductPrice: num.tryParse(json['customer_price']?.toString() ?? '0') ?? 0,
-      isActiveDeleted: json['is_active_delete'] as bool? ?? false,
+      isActiveDeleted: json['is_active'] == 0,
       category: Category.fromJson(json['category'] as Map<String, dynamic>? ?? {}),
+      availableStock: num.tryParse(json['available_stock']?.toString() ?? '0') ?? 0,
       brand: Brand.fromJson(json['brand'] as Map<String, dynamic>? ?? {}),
       unit: json['unit']?.toString() ?? '',
-      image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTYxtvl9RHnEm4HvcYH-LQwNtDf_jSo49CldywbLb1vzA&s=10',
+      image:
+          //json['image']?.toString() ?? '',
+          'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTYxtvl9RHnEm4HvcYH-LQwNtDf_jSo49CldywbLb1vzA&s=10',
       lastSyncedAt: json['last_synced_at']?.toString() ?? '',
       quantity: num.tryParse(json['quantity']?.toString() ?? '0') ?? 0,
       sellPrice: num.tryParse(json['selling_price']?.toString() ?? '0') ?? 0,
@@ -75,6 +80,7 @@ class Product extends Equatable {
   final String name;
   final String description;
   final num actualProductPrice;
+  final num availableStock;
   final num sellPrice;
   final num discount;
   final bool isActiveDeleted;
@@ -100,6 +106,7 @@ class Product extends Equatable {
     num? sellPrice,
     num? discount,
     bool? isActiveDeleted,
+    num? availableStock,
     Category? category,
     Brand? brand,
     String? unit,
@@ -122,6 +129,7 @@ class Product extends Equatable {
       isActiveDeleted: isActiveDeleted ?? this.isActiveDeleted,
       category: category ?? this.category,
       brand: brand ?? this.brand,
+      availableStock: availableStock ?? this.availableStock,
       unit: unit ?? this.unit,
       image: image ?? this.image,
       lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
@@ -146,6 +154,7 @@ class Product extends Equatable {
     'sellPrice': sellPrice,
     'discount': discount,
     'isActiveDeleted': isActiveDeleted,
+    'availableStock': availableStock,
     'category': category.toJson(),
     'brand': brand,
     'unit': unit,
@@ -160,7 +169,7 @@ class Product extends Equatable {
 
   @override
   String toString() {
-    return '$id, $uuid, $companyId, $productCode, $name, $description,  $actualProductPrice, $isActiveDeleted, $category, $brand, $unit, $image, $lastSyncedAt, $quotationCartQty  $isSyncWithServer $quantity $sellPrice $discount $netAmount $orderCartQty';
+    return '$id, $uuid, $companyId, $productCode, $name, $description,  $actualProductPrice, $isActiveDeleted, $category, $brand, $unit, $availableStock , $image, $lastSyncedAt, $quotationCartQty  $isSyncWithServer $quantity $sellPrice $discount $netAmount $orderCartQty';
   }
 
   @override
@@ -173,6 +182,7 @@ class Product extends Equatable {
     description,
     actualProductPrice,
     isActiveDeleted,
+    availableStock,
     category,
     brand,
     unit,

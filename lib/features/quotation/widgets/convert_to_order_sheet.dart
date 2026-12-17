@@ -93,7 +93,8 @@ class _ConvertToOrderSheetState extends State<_ConvertToOrderSheet> {
 
   void _toggleAll(List<Product> products) {
     HapticFeedback.selectionClick();
-    final allIds = products.map((e) => e.id).toSet();
+    final allIds = products.where((e) => !e.isActiveDeleted).map((e) => e.id).toSet();
+    if (allIds.isEmpty) return;
     if (_selectedIds.value.length == allIds.length) {
       _selectedIds.value = {};
     } else {
@@ -110,7 +111,7 @@ class _ConvertToOrderSheetState extends State<_ConvertToOrderSheet> {
         widget.onLoadingChanged(state is AddEditMergeQuotationLoading);
         if (state is AddEditMergeQuotationSucess && !_initializedSelection) {
           _initializedSelection = true;
-          _selectedIds.value = state.syncProduts.map((e) => e.id).toSet();
+          _selectedIds.value = state.syncProduts.where((e) => !e.isActiveDeleted).map((e) => e.id).toSet();
         }
       },
       builder: (ctx, state) {
@@ -155,8 +156,10 @@ class _ConvertToOrderSheetState extends State<_ConvertToOrderSheet> {
         return ValueListenableBuilder<Set<int>>(
           valueListenable: _selectedIds,
           builder: (_, selectedIds, _) {
-            final isAllSelected = selectedIds.length == products.length;
-            final selectedProducts = products.where((p) => selectedIds.contains(p.id)).toList();
+            final availableProducts = products.where((p) => !p.isActiveDeleted).toList();
+            final hasUnavailable = availableProducts.length < products.length;
+            final isAllSelected = availableProducts.isNotEmpty && selectedIds.length == availableProducts.length;
+            final selectedProducts = availableProducts.where((p) => selectedIds.contains(p.id)).toList();
             final selectedTotal = selectedProducts.fold<num>(
               0,
               (sum, p) => sum + p.quotationLineTotal,
@@ -230,13 +233,13 @@ class _ConvertToOrderSheetState extends State<_ConvertToOrderSheet> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     CustomText(
-                      '${selectedIds.length} / ${products.length} ${AppLabels.items.tr}',
+                      '${selectedIds.length} / ${availableProducts.length} ${AppLabels.items.tr}',
                       fontSize: 12.5.rf(ctx),
                       fontWeight: FontWeight.w500,
                       color: ctx.textSecondary,
                     ),
                     GestureDetector(
-                      onTap: () => _toggleAll(products),
+                      onTap: availableProducts.isEmpty ? null : () => _toggleAll(products),
                       behavior: HitTestBehavior.opaque,
                       child: Container(
                         padding: EdgeInsets.symmetric(horizontal: 10.rw(ctx), vertical: 5.rh(ctx)),
@@ -269,6 +272,39 @@ class _ConvertToOrderSheetState extends State<_ConvertToOrderSheet> {
                   ],
                 ),
                 10.rhSizedBox(ctx),
+
+                if (hasUnavailable) ...[
+                  Container(
+                    padding: EdgeInsets.symmetric(horizontal: 10.rw(ctx), vertical: 8.rh(ctx)),
+                    decoration: BoxDecoration(
+                      color: ctx.error.withValues(alpha: isDark ? 0.14 : 0.07),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: ctx.error.withValues(alpha: 0.30),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.info_outline_rounded,
+                          size: 16.rh(ctx),
+                          color: ctx.error,
+                        ),
+                        8.rwSizedBox(ctx),
+                        Expanded(
+                          child: CustomText(
+                            AppLabels.unavailableOrderNotice.tr,
+                            fontSize: 12.rf(ctx),
+                            fontWeight: FontWeight.w500,
+                            color: ctx.error,
+                            maxLines: 2,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  10.rhSizedBox(ctx),
+                ],
 
                 // Scrollable Product Cards List Only (shrink-wraps when few items)
                 ConstrainedBox(
@@ -377,20 +413,24 @@ class _SelectableProductTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDark;
+    final isUnavailable = product.isActiveDeleted;
 
     final staticContent = Row(
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: Container(
-            width: 46.rw(context),
-            height: 46.rw(context),
-            color: isDark ? context.scheme.surfaceContainerHighest.withValues(alpha: 0.45) : const Color(0xFFF1F5F9),
-            child: CustomImage(
-              product.image,
+        Opacity(
+          opacity: isUnavailable ? 0.5 : 1.0,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Container(
               width: 46.rw(context),
               height: 46.rw(context),
-              fit: BoxFit.cover,
+              color: isDark ? context.scheme.surfaceContainerHighest.withValues(alpha: 0.45) : const Color(0xFFF1F5F9),
+              child: CustomImage(
+                product.image,
+                width: 46.rw(context),
+                height: 46.rw(context),
+                fit: BoxFit.cover,
+              ),
             ),
           ),
         ),
@@ -399,20 +439,52 @@ class _SelectableProductTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              CustomText(
-                product.name,
-                fontSize: 13.rf(context),
-                fontWeight: FontWeight.w500,
-                color: context.textPrimary,
-                maxLines: 2,
+              Opacity(
+                opacity: isUnavailable ? 0.5 : 1.0,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    CustomText(
+                      product.name,
+                      fontSize: 13.rf(context),
+                      fontWeight: FontWeight.w500,
+                      color: context.textPrimary,
+                      maxLines: 2,
+                    ),
+                    4.rhSizedBox(context),
+                    CustomText(
+                      '${product.quotationCartQty.formatAmount()}${unitName.isNotEmpty ? ' $unitName' : ''} × ${product.formattedEffectivePrice}',
+                      fontSize: 11.5.rf(context),
+                      color: context.textSecondary,
+                      maxLines: 1,
+                    ),
+                  ],
+                ),
               ),
-              4.rhSizedBox(context),
-              CustomText(
-                '${product.quotationCartQty.formatAmount()}${unitName.isNotEmpty ? ' $unitName' : ''} × ${product.formattedEffectivePrice}',
-                fontSize: 11.5.rf(context),
-                color: context.textSecondary,
-                maxLines: 1,
-              ),
+              if (isUnavailable) ...[
+                4.rhSizedBox(context),
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: 6.rw(context), vertical: 2.rh(context)),
+                  decoration: BoxDecoration(
+                    color: context.error.withValues(alpha: isDark ? 0.20 : 0.10),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.block_rounded, size: 11.rh(context), color: context.error),
+                      4.rwSizedBox(context),
+                      CustomText(
+                        AppLabels.unavailable.tr,
+                        fontSize: 10.5.rf(context),
+                        fontWeight: FontWeight.w600,
+                        color: context.error,
+                        maxLines: 1,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -424,17 +496,21 @@ class _SelectableProductTile extends StatelessWidget {
       valueListenable: selectedIds,
       child: staticContent,
       builder: (_, ids, cachedChild) {
-        final isSelected = ids.contains(product.id);
+        final isSelected = !isUnavailable && ids.contains(product.id);
 
         return GestureDetector(
-          onTap: onTap,
+          onTap: isUnavailable ? null : onTap,
           behavior: HitTestBehavior.opaque,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 220),
             curve: Curves.easeOutCubic,
             padding: EdgeInsets.all(10.rw(context)),
             decoration: BoxDecoration(
-              color: isSelected ? context.primary.withValues(alpha: isDark ? 0.12 : 0.05) : (isDark ? Colors.white.withValues(alpha: 0.03) : const Color(0xFFFAFAFC)),
+              color: isUnavailable
+                  ? (isDark ? Colors.white.withValues(alpha: 0.02) : const Color(0xFFF3F4F6))
+                  : isSelected
+                  ? context.primary.withValues(alpha: isDark ? 0.12 : 0.05)
+                  : (isDark ? Colors.white.withValues(alpha: 0.03) : const Color(0xFFFAFAFC)),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: isSelected ? context.primary.withValues(alpha: 0.48) : context.border.withValues(alpha: isDark ? 0.22 : 0.45),
@@ -448,30 +524,47 @@ class _SelectableProductTile extends StatelessWidget {
                   width: 22.rw(context),
                   height: 22.rw(context),
                   decoration: BoxDecoration(
-                    color: isSelected ? context.primary : Colors.transparent,
+                    color: isUnavailable
+                        ? context.textHint.withValues(alpha: 0.15)
+                        : isSelected
+                        ? context.primary
+                        : Colors.transparent,
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(
-                      color: isSelected ? context.primary : context.textHint.withValues(alpha: 0.6),
+                      color: isUnavailable
+                          ? context.textHint.withValues(alpha: 0.35)
+                          : isSelected
+                          ? context.primary
+                          : context.textHint.withValues(alpha: 0.6),
                       width: 1.5,
                     ),
                   ),
-                  child: AnimatedOpacity(
-                    duration: const Duration(milliseconds: 160),
-                    opacity: isSelected ? 1.0 : 0.0,
-                    child: Icon(
-                      Icons.check_rounded,
-                      size: 15.rh(context),
-                      color: context.onPrimary,
-                    ),
-                  ),
+                  child: isUnavailable
+                      ? Icon(
+                          Icons.close_rounded,
+                          size: 13.rh(context),
+                          color: context.textHint,
+                        )
+                      : AnimatedOpacity(
+                          duration: const Duration(milliseconds: 160),
+                          opacity: isSelected ? 1.0 : 0.0,
+                          child: Icon(
+                            Icons.check_rounded,
+                            size: 15.rh(context),
+                            color: context.onPrimary,
+                          ),
+                        ),
                 ),
                 10.rwSizedBox(context),
                 Expanded(child: cachedChild!),
-                CustomText(
-                  product.formattedQuotationLineTotal,
-                  fontSize: 13.5.rf(context),
-                  fontWeight: FontWeight.w600,
-                  color: isSelected ? context.primary : context.textSecondary,
+                Opacity(
+                  opacity: isUnavailable ? 0.45 : 1.0,
+                  child: CustomText(
+                    product.formattedQuotationLineTotal,
+                    fontSize: 13.5.rf(context),
+                    fontWeight: FontWeight.w600,
+                    color: isSelected ? context.primary : context.textSecondary,
+                  ),
                 ),
               ],
             ),

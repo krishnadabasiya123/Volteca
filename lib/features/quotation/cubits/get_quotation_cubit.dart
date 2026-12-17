@@ -231,14 +231,21 @@ class GetQuotationCubit extends Cubit<GetQuotationState> {
       if (updatedItems.length == quotation.items.length) return;
 
       final updatedTotalQty = updatedItems.fold<num>(0, (sum, item) => sum + item.quantity);
-      final updatedGrandTotal = updatedItems.fold<num>(0, (sum, item) {
+      final updatedItemsSubtotal = updatedItems.fold<num>(0, (sum, item) {
         final unitPrice = item.effectivePrice > 0 ? item.effectivePrice : item.actualProductPrice;
         final lineTotal = item.netAmount > 0 ? item.netAmount : unitPrice * item.quantity;
         return sum + lineTotal;
       });
+      final extraChargesTotal = quotation.totalCharges > 0 ? quotation.totalCharges : quotation.charges.fold<num>(0, (sum, charge) => sum + charge.amount);
+      final updatedTax = updatedItems.isEmpty
+          ? 0
+          : (quotation.totalTax > 0 && quotation.taxes.isNotEmpty ? updatedItemsSubtotal * quotation.taxes.fold<num>(0, (sum, t) => sum + t.rate) / 100 : quotation.totalTax);
+      final rawGrandTotal = updatedItemsSubtotal + updatedTax + (updatedItems.isEmpty ? 0 : extraChargesTotal);
+      final updatedGrandTotal = num.parse(rawGrandTotal.toStringAsFixed(2));
       final updatedQuotation = quotation.copyWith(
         items: updatedItems,
         totalQuantity: updatedTotalQty,
+        totalTax: updatedTax,
         grandTotal: updatedGrandTotal,
       );
 

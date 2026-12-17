@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:skeletonizer/skeletonizer.dart';
+import 'package:voltaca/commons/cubits/fetch_taxes_cubit.dart';
 import 'package:voltaca/commons/cubits/theme_cubit.dart';
 import 'package:voltaca/commons/cubits/user_detail_cubit.dart';
 import 'package:voltaca/core/app/all_import_files.dart' hide Transition;
@@ -80,6 +82,9 @@ class MyApp extends StatelessWidget {
         BlocProvider<GetOrderCubit>(
           create: (context) => GetOrderCubit(),
         ),
+        BlocProvider<FetchTaxessCubit>(
+          create: (context) => FetchTaxessCubit(),
+        ),
       ],
       child: Builder(
         builder: (context) {
@@ -97,7 +102,7 @@ class MyApp extends StatelessWidget {
             debugShowCheckedModeBanner: false,
             theme: AppTheme.light,
             darkTheme: AppTheme.dark,
-            themeMode: currentTheme,
+            themeMode: ThemeMode.light,
             localizationsDelegates: const [
               AppLocalization.delegate,
               GlobalMaterialLocalizations.delegate,
@@ -124,38 +129,46 @@ class MyApp extends StatelessWidget {
                 data: MediaQuery.of(context).copyWith(
                   textScaler: TextScaler.noScaling,
                 ),
-                child: AnnotatedRegion<SystemUiOverlayStyle>(
-                  value: overlay,
-                  child: Stack(
-                    children: [
-                      SafeArea(
-                        top: false,
-                        bottom: Platform.isAndroid && !isAndroidGestureNav,
-                        child: child ?? const SizedBox.shrink(),
-                      ),
-                      // Full-screen blocking loader while the user switches
-                      // language (translations download + tree rebuild).
-                      BlocBuilder<AppLocalizationCubit, AppLocalizationState>(
-                        builder: (context, state) {
-                          final switching = state is AppLocalizationLoading && state.isUserSwitch;
-                          if (!switching) {
-                            return const SizedBox.shrink();
-                          }
-                          return const Positioned.fill(
-                            child: AbsorbPointer(
-                              child: ColoredBox(
-                                color: Color(0x73000000),
-                                child: Center(
-                                  child: CircularProgressIndicator(
-                                    color: Colors.white,
+                child: SkeletonizerConfig(
+                  data: SkeletonizerConfigData(
+                    effect: ShimmerEffect(
+                      baseColor: isDark ? const Color(0xFF2E3548) : const Color(0xFFE2E8F0),
+                      highlightColor: isDark ? const Color(0xFF434C66) : const Color(0xFFF1F5F9),
+                    ),
+                  ),
+                  child: AnnotatedRegion<SystemUiOverlayStyle>(
+                    value: overlay,
+                    child: Stack(
+                      children: [
+                        SafeArea(
+                          top: false,
+                          bottom: Platform.isAndroid && !isAndroidGestureNav,
+                          child: child ?? const SizedBox.shrink(),
+                        ),
+                        // Full-screen blocking loader while the user switches
+                        // language (translations download + tree rebuild).
+                        BlocBuilder<AppLocalizationCubit, AppLocalizationState>(
+                          builder: (context, state) {
+                            final switching = state is AppLocalizationLoading && state.isUserSwitch;
+                            if (!switching) {
+                              return const SizedBox.shrink();
+                            }
+                            return const Positioned.fill(
+                              child: AbsorbPointer(
+                                child: ColoredBox(
+                                  color: Color(0x73000000),
+                                  child: Center(
+                                    child: CircularProgressIndicator(
+                                      color: Colors.white,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          );
-                        },
-                      ),
-                    ],
+                            );
+                          },
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               );

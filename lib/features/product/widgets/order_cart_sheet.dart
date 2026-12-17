@@ -137,18 +137,18 @@ class _OrderQtySheetState extends State<_OrderQtySheet> {
     super.initState();
     final initial = widget.initialQty;
     _qty = ValueNotifier<num>(initial);
-    _qtyController.text = initial.toString();
+    // _qtyController.text = initial.toString();
+    _qtyController.text = initial > 0 ? initial.toString() : '';
 
-    final initialSellingPrice = widget.initialQty > 0
-        ? (widget.product.sellPrice > 0 ? widget.product.sellPrice : widget.product.actualProductPrice)
-        : widget.product.actualProductPrice;
+    final initialSellingPrice = widget.initialQty > 0 ? (widget.product.sellPrice > 0 ? widget.product.sellPrice : widget.product.actualProductPrice) : widget.product.actualProductPrice;
     _sellingPrice = ValueNotifier<num>(initialSellingPrice);
     _sellingPriceController.text = initialSellingPrice.formatAmount();
     _sameAsOriginal.value = initialSellingPrice > 0 && initialSellingPrice == widget.product.actualProductPrice;
 
     final initialDiscount = widget.initialQty > 0 ? widget.product.discount : 0;
     _discount = ValueNotifier<num>(initialDiscount);
-    _discountController.text = initialDiscount.formatAmount();
+    // _discountController.text = initialDiscount.formatAmount();
+    _discountController.text = initialDiscount > 0 ? initialDiscount.formatAmount() : '';
   }
 
   @override
@@ -270,12 +270,12 @@ class _OrderQtySheetState extends State<_OrderQtySheet> {
               ctx.showSnack(AppLabels.itemRemovedSuccessfully.tr, type: AppSnackType.success);
               widget.actionOnRemove(widget.product.id);
               Get.back<void>();
-            } else if (state is RemoveOrderCartFailure) {
+            }
+            if (state is RemoveOrderCartFailure) {
               ctx.showSnack(
                 state.exception.errorMessageKey.tr,
                 type: AppSnackType.error,
               );
-              Get.back<void>();
             }
           },
         ),
@@ -285,12 +285,12 @@ class _OrderQtySheetState extends State<_OrderQtySheet> {
             if (state is SetOrderCartSucess) {
               widget.actionOnSuccess(state.item);
               Get.back<void>();
-            } else if (state is SetOrderCartFaluire) {
+            }
+            if (state is SetOrderCartFaluire) {
               ctx.showSnack(
                 state.exception.errorMessageKey.tr,
                 type: AppSnackType.error,
               );
-              Get.back<void>();
             }
           },
         ),
@@ -298,6 +298,7 @@ class _OrderQtySheetState extends State<_OrderQtySheet> {
           listener: (ctx, state) {
             _syncLoading(ctx);
             if (state is UpdateOrderItemSucess) {
+              context.read<GetOrderCubit>().replaceOrder(order: state.order);
               widget.actionOnSuccess(
                 OrderCartProduct(
                   productId: widget.product.id,
@@ -306,8 +307,6 @@ class _OrderQtySheetState extends State<_OrderQtySheet> {
                   discount: _discount.value,
                 ),
               );
-              context.read<GetOrderCubit>().replaceOrder(order: state.order);
-
               ctx.showSnack(state.message, type: AppSnackType.success);
               Get.back<void>();
             } else if (state is UpdateOrderItemFailure) {
@@ -367,7 +366,7 @@ class _OrderQtySheetState extends State<_OrderQtySheet> {
                           ),
                           3.rhSizedBox(context),
                           CustomText(
-                            '$currencySymbol${product.actualProductPrice.formatAmount()}',
+                            product.unit.isNotEmpty ? '$currencySymbol${product.actualProductPrice.formatAmount()} / ${product.unit}' : '$currencySymbol${product.actualProductPrice.formatAmount()}',
                             fontSize: 12.rf(context),
                             fontWeight: FontWeight.w500,
                             color: context.textSecondary,
@@ -380,12 +379,37 @@ class _OrderQtySheetState extends State<_OrderQtySheet> {
               ),
               14.rhSizedBox(context),
 
-              // Qty Label + Stepper & Controller
-              CustomText(
-                AppLabels.quantity.tr,
-                fontSize: 12.rf(context),
-                fontWeight: FontWeight.w600,
-                color: context.textSecondary,
+              // Qty Label + Available Stock Pill + Stepper & Controller
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  CustomText(
+                    AppLabels.quantity.tr,
+                    fontSize: 12.rf(context),
+                    fontWeight: FontWeight.w600,
+                    color: context.textSecondary,
+                  ),
+                  if (product.availableStock > 0)
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 8.rw(context),
+                        vertical: 3.rh(context),
+                      ),
+                      decoration: BoxDecoration(
+                        color: context.success.withValues(alpha: isDark ? 0.18 : 0.10),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: context.success.withValues(alpha: 0.30),
+                        ),
+                      ),
+                      child: CustomText(
+                        '${AppLabels.stock.tr}: ${product.availableStock.formatAmount()}${product.unit.isNotEmpty ? ' ${product.unit}' : ''}',
+                        fontSize: 11.rf(context),
+                        fontWeight: FontWeight.w600,
+                        color: context.success,
+                      ),
+                    ),
+                ],
               ),
               6.rhSizedBox(context),
               Row(
@@ -412,6 +436,7 @@ class _OrderQtySheetState extends State<_OrderQtySheet> {
                       fontSize: 16.rf(context),
                       fontWeight: FontWeight.w500,
                       onChanged: _onQtyChanged,
+                      hintText: '0',
                     ),
                   ),
                   10.rwSizedBox(context),

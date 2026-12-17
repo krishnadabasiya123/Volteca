@@ -120,15 +120,14 @@ class _OrderCartRemoveDialog extends StatelessWidget {
                 productId: productId,
               );
 
-              AppSnack.show(
-                dialogContext,
+              dialogContext.snackbar(
                 state.message,
                 type: AppSnackType.success,
               );
               _handleSuccess();
-            } else if (state is DeleteOrderItemFailure) {
-              AppSnack.show(
-                dialogContext,
+            }
+            if (state is DeleteOrderItemFailure) {
+              dialogContext.snackbar(
                 state.error.errorMessageKey.tr,
                 type: AppSnackType.error,
               );

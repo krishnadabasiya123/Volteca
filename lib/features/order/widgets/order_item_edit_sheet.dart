@@ -161,6 +161,7 @@ class _OrderItemEditSheetState extends State<_OrderItemEditSheet> {
         if (state is UpdateOrderItemSucess) {
           ctx.read<GetOrderCubit>().replaceOrder(order: state.order);
           ctx.showSnack(state.message, type: AppSnackType.success);
+          
           Get.back<OrderModel>(result: state.order);
         } else if (state is UpdateOrderItemFailure) {
           ctx.showSnack(state.error.errorMessageKey, type: AppSnackType.error);
@@ -235,12 +236,37 @@ class _OrderItemEditSheetState extends State<_OrderItemEditSheet> {
             ],
             14.rhSizedBox(context),
 
-            // Quantity Stepper
-            CustomText(
-              unitName.isNotEmpty ? '${AppLabels.quantity.tr} ($unitName)' : AppLabels.quantity.tr,
-              fontSize: 12.rf(context),
-              fontWeight: FontWeight.w500,
-              color: context.textSecondary,
+            // Quantity Label + Available Stock Pill
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                CustomText(
+                  unitName.isNotEmpty ? '${AppLabels.quantity.tr} ($unitName)' : AppLabels.quantity.tr,
+                  fontSize: 12.rf(context),
+                  fontWeight: FontWeight.w500,
+                  color: context.textSecondary,
+                ),
+                if (item.product.availableStock > 0)
+                  Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 8.rw(context),
+                      vertical: 3.rh(context),
+                    ),
+                    decoration: BoxDecoration(
+                      color: context.success.withValues(alpha: isDark ? 0.18 : 0.10),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: context.success.withValues(alpha: 0.30),
+                      ),
+                    ),
+                    child: CustomText(
+                      '${AppLabels.stock.tr}: ${item.product.availableStock.formatAmount()}${unitName.isNotEmpty ? ' $unitName' : ''}',
+                      fontSize: 11.rf(context),
+                      fontWeight: FontWeight.w600,
+                      color: context.success,
+                    ),
+                  ),
+              ],
             ),
             6.rhSizedBox(context),
             Row(

@@ -321,6 +321,8 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                       nextFocus: _phoneFocus,
                       isRequired: true,
                       hintText: AppLabels.customerNameHint.tr,
+                      labelText: AppLabels.customerName.tr,
+                      labelFontWeight: FontWeight.w500,
                       textInputAction: TextInputAction.next,
                       borderRadius: 14,
                       fillColor: context.isDark ? null : const Color(0xFFF8FAFC),
@@ -331,6 +333,8 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                     CustomTextField(
                       controller: _phoneController,
                       focusNode: _phoneFocus,
+                      labelText: AppLabels.phone.tr,
+                      labelFontWeight: FontWeight.w500,
                       nextFocus: _emailFocus,
                       hintText: AppLabels.phoneNumberLbl.tr,
                       isRequired: true,

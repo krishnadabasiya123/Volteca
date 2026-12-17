@@ -97,16 +97,17 @@ class CustomerCard extends StatelessWidget {
               ],
             ),
 
-            12.rhSizedBox(context),
-
             // Subtle Divider
-            Divider(
-              height: 1,
-              thickness: 1,
-              color: context.border.withValues(alpha: isDark ? 0.18 : 0.35),
-            ),
+            if (customer.address.isNotEmpty || customer.phone.isNotEmpty) ...[
+              12.rhSizedBox(context),
+              Divider(
+                height: 1,
+                thickness: 1,
+                color: context.border.withValues(alpha: isDark ? 0.18 : 0.35),
+              ),
 
-            10.rhSizedBox(context),
+              10.rhSizedBox(context),
+            ],
 
             // Address Row
             if (customer.address.isNotEmpty) ...[

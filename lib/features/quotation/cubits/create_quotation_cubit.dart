@@ -37,10 +37,24 @@ class CreateQuotationCubit extends Cubit<CreateQuotationState> {
 
   final _quotationRepository = QuotationRepository();
 
-  Future<void> createQuotation({required String quotationName, required int customerId, required List<Map<String, dynamic>> items, required String companyId}) async {
+  Future<void> createQuotation({
+    required String quotationName,
+    required int customerId,
+    required List<Map<String, dynamic>> items,
+    required String companyId,
+    List<Map<String, dynamic>> extraCharges = const [],
+    List<Map<String, dynamic>> taxes = const [],
+  }) async {
     emit(CreateQuotationLoading());
     try {
-      final response = await _quotationRepository.createQuotation(quotationName: quotationName, customerId: customerId, items: items, companyId: companyId);
+      final response = await _quotationRepository.createQuotation(
+        quotationName: quotationName,
+        customerId: customerId,
+        items: items,
+        companyId: companyId,
+        extraCharges: extraCharges,
+        taxes: taxes,
+      );
       if (isClosed) return;
       emit(
         CreateQuotationSucess(

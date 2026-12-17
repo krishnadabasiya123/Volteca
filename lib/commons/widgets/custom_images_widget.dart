@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:voltaca/core/constants/app_images.dart';
+import 'package:voltaca/core/theme/theme_context.dart';
 
 /// A single image widget that handles every source and format:
 ///
@@ -118,21 +119,49 @@ class CustomImage extends StatelessWidget {
 
   Widget _error(BuildContext context) => error ?? _fallback(context);
 
-  /// Default placeholder/error graphic. Sits on a white card in dark mode so
-  /// the (light) placeholder logo stays legible.
+  /// Default placeholder/error graphic. Centered with [BoxFit.contain] and
+  /// proportional padding so logos never stretch or crowd overlays.
   Widget _fallback(BuildContext context) {
     if (imageUrl == AppImage.placeHolderImage) return const SizedBox.shrink();
-    final image = CustomImage(
-      AppImage.placeHolderImage,
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Container(
       width: width,
       height: height,
-      fit: fit,
+      color: context.primary.withValues(alpha: isDark ? 0.16 : 0.08),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final shortest = constraints.biggest.shortestSide;
+          final pad = shortest.isFinite ? (shortest * 0.22).clamp(6.0, 26.0) : 14.0;
+          return Padding(
+            padding: EdgeInsets.all(pad),
+            child: Center(
+              child: CustomImage(
+                AppImage.placeHolderImage,
+                color: context.primary,
+              ),
+            ),
+          );
+        },
+      ),
     );
-    return Theme.of(context).brightness == Brightness.dark ? ColoredBox(color: Colors.white, child: image) : image;
   }
 
   @override
   Widget build(BuildContext context) {
+    if (imageUrl.trim().isEmpty) {
+      return Container(
+        width: width,
+        height: height,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          shape: isCircular ? BoxShape.circle : BoxShape.rectangle,
+          borderRadius: (isCircular || radius == null) ? null : BorderRadius.circular(radius!),
+        ),
+        child: _error(context),
+      );
+    }
+
     return Container(
       width: width,
       height: height,

@@ -97,26 +97,6 @@ class _IntroScreenState extends State<IntroScreen> with TickerProviderStateMixin
           SafeArea(
             child: Column(
               children: [
-                // ── Top bar: brand mark + theme toggle ──
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(22, 10, 16, 0),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(colors: context.gradientButtonBg),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Icon(Icons.bolt_rounded, color: Colors.white, size: 20),
-                      ),
-                      const Spacer(),
-                      const _ThemeToggle(),
-                    ],
-                  ),
-                ),
-
                 // ── Swipeable artwork ──
                 Expanded(
                   flex: 11,

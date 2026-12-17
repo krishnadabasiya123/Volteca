@@ -19,7 +19,6 @@ import 'package:voltaca/features/auth/repositories/auth_repository.dart';
 import 'package:voltaca/features/profile/models/setting_menu_model.dart';
 import 'package:voltaca/features/profile/widgets/change_password_dialog.dart';
 import 'package:voltaca/features/profile/widgets/language_selector_sheet.dart';
-import 'package:voltaca/features/profile/widgets/theme_selector_sheet.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -78,14 +77,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
               showLanguageBottomSheet(context);
             },
           ),
-          SettingMenuData(
-            icon: Icons.dark_mode_outlined,
-            title: AppLabels.theme.tr,
-            subtitle: AppLabels.themeSubtitle.tr,
-            onTap: () {
-              showThemeBottomSheet(context);
-            },
-          ),
+          // SettingMenuData(
+          //   icon: Icons.dark_mode_outlined,
+          //   title: AppLabels.theme.tr,
+          //   subtitle: AppLabels.themeSubtitle.tr,
+          //   onTap: () {
+          //     showThemeBottomSheet(context);
+          //   },
+          // ),
         ],
       ),
       SettingCategoryData(
@@ -203,7 +202,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                                 Expanded(
                                   child: Column(
+                                    mainAxisSize: MainAxisSize.min,
                                     crossAxisAlignment: CrossAxisAlignment.start,
+                                    mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
                                       CustomText(
                                         userProfile.name,
@@ -211,13 +212,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         fontWeight: FontWeight.w500,
                                         color: context.textPrimary,
                                       ),
-                                      4.rhSizedBox(context),
-                                      CustomText(
-                                        userProfile.email,
-                                        fontSize: 13.rf(context),
-                                        fontWeight: FontWeight.w500,
-                                        color: context.textSecondary,
-                                      ),
+                                      if (userProfile.email.trim().isNotEmpty) ...[
+                                        4.rhSizedBox(context),
+                                        CustomText(
+                                          userProfile.email,
+                                          fontSize: 13.rf(context),
+                                          fontWeight: FontWeight.w500,
+                                          color: context.textSecondary,
+                                        ),
+                                      ],
                                     ],
                                   ),
                                 ),

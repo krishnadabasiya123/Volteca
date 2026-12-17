@@ -3,10 +3,40 @@ import 'package:get/get.dart';
 import 'package:voltaca/core/constants/app_labels.dart';
 
 enum OrderStatus {
-  pending('pending', Color(0xFF1976D2), AppLabels.pending, Icons.schedule_rounded),
-  confirm('confirm', Color(0xFF388E3C), AppLabels.confirm, Icons.check_circle_outline_rounded),
-  partiallyOrder('partially_order', Color(0xFFFF9800), AppLabels.partialOrder, Icons.local_shipping_outlined),
-  cancel('cancel', Color(0xFFF44336), AppLabels.cancel, Icons.cancel_outlined);
+  pending(
+    'pending',
+    Color(0xFF64748B), // Slate
+    AppLabels.pending,
+    Icons.schedule_rounded,
+  ),
+
+  partiallyDelivered(
+    'partially_delivered',
+    Color(0xFFE69A24), // Amber
+    AppLabels.partiallyDelivered,
+    Icons.local_shipping_outlined,
+  ),
+
+  delivered(
+    'delivered',
+    Color(0xFF16A34A), // Green
+    AppLabels.delivered,
+    Icons.local_shipping_rounded,
+  ),
+
+  approved(
+    'approve',
+    Color(0xFF2563EB), // Blue
+    AppLabels.approved,
+    Icons.check_circle_outline_rounded,
+  ),
+
+  cancel(
+    'cancel',
+    Color(0xFFDC2626), // Red
+    AppLabels.cancel,
+    Icons.cancel_outlined,
+  );
 
   const OrderStatus(this.key, this.color, this.labelKey, this.icon);
 

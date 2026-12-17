@@ -19,6 +19,7 @@ import 'package:voltaca/features/quotation/screens/pending_quotation_screen.dart
 import 'package:voltaca/features/quotation/screens/quotation_detail_screen.dart';
 import 'package:voltaca/features/quotation/screens/quotation_screen.dart';
 import 'package:voltaca/features/quotation/widgets/view_quotation_pdf_screen.dart';
+import 'package:voltaca/features/report/screens/report_screen.dart';
 import 'package:voltaca/features/sales/screens/sales_screen.dart';
 import 'package:voltaca/splash_screen.dart';
 
@@ -110,6 +111,10 @@ class AppPages {
       GetPage<dynamic>(
         name: Routes.viewQuotationPdfScreen,
         page: ViewQuotationPdfScreen.route,
+      ),
+      GetPage<dynamic>(
+        name: Routes.reportScreen,
+        page: ReportScreen.new,
       ),
     ];
   }

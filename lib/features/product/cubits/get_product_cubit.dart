@@ -1,6 +1,7 @@
 import 'package:voltaca/core/api/api_config.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/features/order/models/Cart/order_cart.dart';
+import 'package:voltaca/features/order/models/order.dart';
 import 'package:voltaca/features/product/models/product.dart';
 import 'package:voltaca/features/product/repositories/product_repository.dart';
 import 'package:voltaca/features/quotation/models/cart/quotation_cart.dart';
@@ -105,7 +106,63 @@ class GetProductCubit extends Cubit<GetProductState> {
 
   final _productRepository = ProductRepository();
 
-  Future<void> getProducts({required bool isFromOrder, required bool isFromQuotation, int? customerId, List<int> categoryId = const [], List<int> brandId = const [], String search = ''}) async {
+  List<Product> _mergeCartIntoProducts({
+    required List<Product> products,
+    required Object? cartData,
+    required bool isFromOrder,
+    required bool isFromQuotation,
+    int? customerId,
+  }) {
+    if (cartData == null) return products;
+
+    if (isFromQuotation && cartData is QuotationCartCustomer) {
+      if (customerId != null && cartData.customerId != customerId) {
+        return products;
+      }
+      final cartMap = {
+        for (final item in cartData.products) item.productId: item,
+      };
+      return products.map((product) {
+        final item = cartMap[product.id];
+        if (item == null) return product;
+        return product.copyWith(
+          quotationCartQty: item.qty,
+          sellPrice: item.sellPrice,
+          discount: item.discount,
+        );
+      }).toList();
+    }
+
+    if (isFromOrder && cartData is OrderCartCustomer) {
+      if (customerId != null && cartData.customerId != customerId) {
+        return products;
+      }
+      final cartMap = {
+        for (final item in cartData.products) item.productId: item,
+      };
+      return products.map((product) {
+        final item = cartMap[product.id];
+        if (item == null) return product;
+        return product.copyWith(
+          orderCartQty: item.qty,
+          sellPrice: item.sellPrice,
+          discount: item.discount,
+        );
+      }).toList();
+    }
+
+    return products;
+  }
+
+  Future<void> getProducts({
+    required bool isFromOrder,
+    required bool isFromQuotation,
+    int? customerId,
+    List<int> categoryId = const [],
+    List<int> brandId = const [],
+    String search = '',
+    var cartData,
+  }) async {
     emit(GetProductLoading());
 
     try {
@@ -119,9 +176,18 @@ class GetProductCubit extends Cubit<GetProductState> {
         isFromQuotation: isFromQuotation,
       );
 
+      final rawProducts = value['products'] as List<Product>;
+      final mergedProducts = _mergeCartIntoProducts(
+        products: rawProducts,
+        cartData: cartData,
+        isFromOrder: isFromOrder,
+        isFromQuotation: isFromQuotation,
+        customerId: customerId,
+      );
+
       emit(
         GetProductSucess(
-          products: value['products'] as List<Product>,
+          products: mergedProducts,
           total: value['total'] as int,
           searchQuery: search,
           categoryId: categoryId,
@@ -152,7 +218,7 @@ class GetProductCubit extends Cubit<GetProductState> {
     return false;
   }
 
-  Future<void> fetchMoreProducts() async {
+  Future<void> fetchMoreProducts({Object? cartData}) async {
     if (state is GetProductSucess) {
       final currentState = state as GetProductSucess;
       if (currentState.isLoading) return;
@@ -172,9 +238,16 @@ class GetProductCubit extends Cubit<GetProductState> {
           isFromQuotation: currentState.isFromQuotation,
         );
         final newProducts = value['products'] as List<Product>;
+        final mergedNewProducts = _mergeCartIntoProducts(
+          products: newProducts,
+          cartData: cartData,
+          isFromOrder: currentState.isFromOrder,
+          isFromQuotation: currentState.isFromQuotation,
+          customerId: currentState.customerId,
+        );
         emit(
           currentState.copyWith(
-            products: [...currentState.products, ...newProducts],
+            products: [...currentState.products, ...mergedNewProducts],
             total: value['total'] as int,
             isLoading: false,
             isError: false,
@@ -314,5 +387,59 @@ class GetProductCubit extends Cubit<GetProductState> {
     if (currentState.customerId != customerId) return;
     final updatedProducts = currentState.products.map((e) => e.copyWith(orderCartQty: 0, sellPrice: 0, discount: 0)).toList();
     emit(currentState.copyWith(products: updatedProducts));
+  }
+
+  void updateAvailableStockLocally({required OrderModel order}) {
+    if (state is! GetProductSucess) return;
+    final currentState = state as GetProductSucess;
+
+    // Map: productId -> OrderItemModel
+    final orderItemsByProductId = {
+      for (final item in order.items) item.productId: item,
+    };
+
+    var hasChanges = false;
+    final updatedProducts = currentState.products.map((product) {
+      final orderedItem = orderItemsByProductId[product.id];
+      if (orderedItem == null) return product;
+
+      hasChanges = true;
+      // Jo server response ma item.product.availableStock already updated aavtu hoy:
+      return product.copyWith(
+        availableStock: orderedItem.product.availableStock,
+      );
+
+      // Athva jo locally minus karvu hoy (server already minus na kartu hoy to):
+      // final nextStock = (product.availableStock - orderedItem.qty).clamp(0, double.infinity);
+      // return product.copyWith(availableStock: nextStock);
+    }).toList();
+
+    if (hasChanges) {
+      emit(currentState.copyWith(products: updatedProducts));
+    }
+  }
+
+  void restoreAvailableStockLocally({required OrderModel order}) {
+    if (state is! GetProductSucess) return;
+    final currentState = state as GetProductSucess;
+
+    final restoredQtyByProductId = <int, num>{};
+    for (final item in order.items) {
+      restoredQtyByProductId[item.productId] = (restoredQtyByProductId[item.productId] ?? 0) + item.qty;
+    }
+
+    var hasChanges = false;
+    final updatedProducts = currentState.products.map((product) {
+      final addBackQty = restoredQtyByProductId[product.id];
+      if (addBackQty == null) return product;
+      hasChanges = true;
+      return product.copyWith(
+        availableStock: product.availableStock + addBackQty,
+      );
+    }).toList();
+
+    if (hasChanges) {
+      emit(currentState.copyWith(products: updatedProducts));
+    }
   }
 }

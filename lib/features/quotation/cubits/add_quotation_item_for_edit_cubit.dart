@@ -37,10 +37,22 @@ class AddQuotationItemForEditCubit extends Cubit<AddQuotationItemForEditState> {
 
   final _quotationRepository = QuotationRepository();
 
-  Future<void> addQuotationItemForEdit({required int quotationId, required int customerId, required List<Map<String, dynamic>> items}) async {
+  Future<void> addQuotationItemForEdit({
+    required int quotationId,
+    required int customerId,
+    required List<Map<String, dynamic>> items,
+    List<Map<String, dynamic>>? extraCharges,
+    List<Map<String, dynamic>>? taxes,
+  }) async {
     emit(AddQuotationItemForEditLoading());
     try {
-      final response = await _quotationRepository.updateAddProductQuotation(customerId: customerId, items: items, quotationId: quotationId);
+      final response = await _quotationRepository.updateAddProductQuotation(
+        customerId: customerId,
+        items: items,
+        quotationId: quotationId,
+        extraCharges: extraCharges,
+        taxes: taxes,
+      );
       if (isClosed) return;
       emit(
         AddQuotationItemForEditSucess(

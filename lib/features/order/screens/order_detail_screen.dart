@@ -1,22 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:voltaca/commons/cubits/user_detail_cubit.dart';
 import 'package:voltaca/commons/widgets/app_scaffold.dart';
 import 'package:voltaca/commons/widgets/app_snackbar.dart';
 import 'package:voltaca/commons/widgets/custom_appbar.dart';
 import 'package:voltaca/commons/widgets/custom_images_widget.dart';
 import 'package:voltaca/commons/widgets/custom_text_widget.dart';
+import 'package:voltaca/core/api/api_config.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
 import 'package:voltaca/features/order/cubits/get_order_cubit.dart';
 import 'package:voltaca/features/order/cubits/order_detail_cubit.dart';
 import 'package:voltaca/features/order/models/order.dart';
+import 'package:voltaca/features/order/repositories/order_repository.dart';
 import 'package:voltaca/features/order/widgets/order_delivery_sheet.dart';
 import 'package:voltaca/features/order/widgets/order_extra_charges_sheet.dart';
 import 'package:voltaca/features/order/widgets/order_item_add_products_sheet.dart';
 import 'package:voltaca/features/order/widgets/order_item_card.dart';
 import 'package:voltaca/features/order/widgets/order_item_edit_sheet.dart';
 import 'package:voltaca/features/product/widgets/order_remove_dialogue.dart';
+import 'package:voltaca/features/sales/models/tax_charge_model.dart';
+import 'package:voltaca/features/sales/widgets/charges_and_tax_section.dart';
+import 'package:voltaca/features/sales/widgets/tax_sheet.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 import 'package:voltaca/utils/ui_utils.dart';
 
@@ -135,7 +141,7 @@ class _OrderDetailView extends StatelessWidget {
                                   CustomText(
                                     AppLabels.addProduct.tr,
                                     fontSize: 12.rf(context),
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w500,
                                     color: context.primary,
                                   ),
                                 ],
@@ -171,9 +177,11 @@ class _OrderDetailView extends StatelessWidget {
                         physics: const NeverScrollableScrollPhysics(),
                         itemCount: state.items.length,
                         separatorBuilder: (_, _) => 10.rhSizedBox(context),
+
                         itemBuilder: (context, index) {
                           final item = state.items[index];
                           return OrderItemCard(
+                            orderStatus: currentOrder.orderStatus,
                             item: item,
                             onDelete: currentOrder.isDeleteOrder
                                 ? () {
@@ -200,7 +208,9 @@ class _OrderDetailView extends StatelessWidget {
                                     );
                                   }
                                 : null,
-                            onDeliver: () => _handleDeliver(context, index, item),
+                            onDeliver: () {
+                              _handleDeliver(context, index, item);
+                            },
                             onEdit: currentOrder.isEditOrder
                                 ? () => showOrderItemEditSheet(
                                     context,
@@ -212,11 +222,51 @@ class _OrderDetailView extends StatelessWidget {
                         },
                       ),
 
-                    // 4. Extra Charges Section
-                    if (currentOrder.charges.isNotEmpty || currentOrder.isEditOrder) ...[
-                      14.rhSizedBox(context),
-                      _buildExtraChargesCard(context, currentOrder, isDark),
-                    ],
+                    // 4. Extra Charges & Tax Section (combined compact card)
+                    Builder(
+                      builder: (context) {
+                        final userState = context.watch<UserDetailsCubit>().state;
+                        final isTaxAllowed = userState is UserDetailsSuccess && userState.profileData.isTaxAllowed;
+                        final showCharges = currentOrder.charges.isNotEmpty || currentOrder.isEditOrder;
+                        final canEditTax = currentOrder.isEditOrder && isTaxAllowed;
+                        final showTaxes = currentOrder.taxes.isNotEmpty || canEditTax;
+
+                        if (!showCharges && !showTaxes) {
+                          return const SizedBox.shrink();
+                        }
+
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            10.rhSizedBox(context),
+                            ChargesAndTaxSection(
+                              charges: currentOrder.charges,
+                              taxes: currentOrder.taxes,
+                              showCharges: showCharges,
+                              showTaxes: showTaxes,
+                              canEditCharges: currentOrder.isEditOrder,
+                              canEditTaxes: canEditTax,
+                              onEditCharges: () {
+                                HapticFeedback.lightImpact();
+                                showOrderExtraChargesSheet(context, order: currentOrder);
+                              },
+                              onEditTaxes: () {
+                                HapticFeedback.lightImpact();
+                                showTaxBottomSheet(
+                                  context,
+                                  initialTaxes: currentOrder.taxes,
+                                  onSave: (updatedTaxes) => _saveOrderTaxes(
+                                    context,
+                                    order: currentOrder,
+                                    taxes: updatedTaxes,
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        );
+                      },
+                    ),
                   ],
                 ),
               ),
@@ -227,102 +277,48 @@ class _OrderDetailView extends StatelessWidget {
     );
   }
 
-  Widget _buildExtraChargesCard(BuildContext context, OrderModel order, bool isDark) {
-    final charges = order.charges;
-
-    return Container(
-      padding: EdgeInsets.all(14.rw(context)),
-      decoration: BoxDecoration(
-        color: context.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: context.border.withValues(alpha: isDark ? 0.30 : 0.60),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              CustomText(
-                AppLabels.extraChargesLabel.tr,
-                fontSize: 14.5.rf(context),
-                fontWeight: FontWeight.w500,
-                color: context.textPrimary,
-              ),
-              if (order.isEditOrder)
-                GestureDetector(
-                  onTap: () {
-                    HapticFeedback.lightImpact();
-                    showOrderExtraChargesSheet(context, order: order);
-                  },
-                  behavior: HitTestBehavior.opaque,
-                  child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: 10.rw(context), vertical: 5.rh(context)),
-                    decoration: BoxDecoration(
-                      color: context.primary.withValues(alpha: isDark ? 0.20 : 0.10),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          charges.isEmpty ? Icons.add_rounded : Icons.edit_outlined,
-                          size: 14.rh(context),
-                          color: context.primary,
-                        ),
-                        4.rwSizedBox(context),
-                        CustomText(
-                          charges.isEmpty ? AppLabels.add.tr : AppLabels.edit.tr,
-                          fontSize: 12.rf(context),
-                          fontWeight: FontWeight.w600,
-                          color: context.primary,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          if (charges.isNotEmpty) ...[
-            10.rhSizedBox(context),
-            Divider(height: 1, color: context.border.withValues(alpha: isDark ? 0.25 : 0.50)),
-            10.rhSizedBox(context),
-            for (var i = 0; i < charges.length; i++) ...[
-              if (i > 0) 8.rhSizedBox(context),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: CustomText(
-                      charges[i].title.trim().isNotEmpty ? charges[i].title.trim() : '-',
-                      fontSize: 13.rf(context),
-                      color: context.textSecondary,
-                      maxLines: 1,
-                    ),
-                  ),
-                  12.rwSizedBox(context),
-                  CustomText(
-                    '$currencySymbol${charges[i].amount.formatAmount()}',
-                    fontSize: 13.5.rf(context),
-                    fontWeight: FontWeight.w500,
-                    color: context.textPrimary,
-                  ),
-                ],
-              ),
-            ],
-          ],
-        ],
-      ),
-    );
+  Future<bool> _saveOrderTaxes(
+    BuildContext context, {
+    required OrderModel order,
+    required List<TaxChargeModel> taxes,
+  }) async {
+    try {
+      final response = await OrderRepository().addOrderItem(
+        orderId: order.id,
+        deliveryNote: order.deliveryNote,
+        items: const [],
+        extraCharges: order.charges
+            .map(
+              (charge) => <String, dynamic>{
+                'title': charge.title,
+                'amount': charge.amount,
+              },
+            )
+            .toList(),
+        taxes: taxes
+            .map(
+              (tax) => <String, dynamic>{
+                'id': tax.id,
+                'name': tax.name,
+                'rate': tax.rate,
+              },
+            )
+            .toList(),
+      );
+      if (!context.mounted) return false;
+      final updatedOrder = response['order'] as OrderModel;
+      final message = response['message']?.toString() ?? '';
+      context.read<GetOrderCubit>().replaceOrder(order: updatedOrder);
+      if (message.isNotEmpty) {
+        context.showSnack(message, type: AppSnackType.success);
+      }
+      return true;
+    } catch (e) {
+      if (!context.mounted) return false;
+      final errorMsg = e is ApiException ? e.errorMessageKey : e.toString();
+      context.showSnack(errorMsg, type: AppSnackType.error);
+      return false;
+    }
   }
 
   Widget _buildCustomerInfoCard(BuildContext context, OrderDetailState state, bool isDark) {
@@ -377,7 +373,7 @@ class _OrderDetailView extends StatelessWidget {
                 child: CustomText(
                   state.displayStatus,
                   fontSize: 11.5.rf(context),
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   color: statusColor,
                 ),
               ),
@@ -540,12 +536,13 @@ class _OrderDetailView extends StatelessWidget {
                         '${AppLabels.itemsSubtotal.tr} (${state.items.length} ${AppLabels.items.tr})',
                         '$currencySymbol${state.itemsSubtotal.formatAmount()}',
                       ),
-                      if (state.taxAmount > 0) ...[
+
+                      if (state.order.taxes.isNotEmpty) ...[
                         6.rhSizedBox(context),
                         _summaryRow(
                           context,
-                          AppLabels.gstLabel.tr,
-                          '$currencySymbol${state.taxAmount.formatAmount()}',
+                          AppLabels.tax.tr,
+                          '+${state.order.taxes.fold<num>(0, (sum, tax) => sum + tax.rate).formatAmount()}%',
                         ),
                       ],
                       6.rhSizedBox(context),
@@ -595,7 +592,7 @@ class _OrderDetailView extends StatelessWidget {
       child: CustomText(
         text,
         fontSize: 11.rf(context),
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w500,
         color: color,
       ),
     );

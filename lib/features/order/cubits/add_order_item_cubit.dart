@@ -37,10 +37,22 @@ class AddOrderItemForEditCubit extends Cubit<AddOrderItemForEditState> {
 
   final _orderRepository = OrderRepository();
 
-  Future<void> addOrderItemForEdit({required int orderId, required String deliveryNote, required List<Map<String, dynamic>> items, required List<Map<String, dynamic>> extraCharges}) async {
+  Future<void> addOrderItemForEdit({
+    required int orderId,
+    required String deliveryNote,
+    required List<Map<String, dynamic>> items,
+    required List<Map<String, dynamic>> extraCharges,
+    List<Map<String, dynamic>>? taxes,
+  }) async {
     emit(AddOrderItemForEditLoading());
     try {
-      final response = await _orderRepository.addOrderItem(orderId: orderId, deliveryNote: deliveryNote, items: items, extraCharges: extraCharges);
+      final response = await _orderRepository.addOrderItem(
+        orderId: orderId,
+        deliveryNote: deliveryNote,
+        items: items,
+        extraCharges: extraCharges,
+        taxes: taxes,
+      );
       if (isClosed) return;
       emit(
         AddOrderItemForEditSucess(

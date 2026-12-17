@@ -69,6 +69,11 @@ class Apis {
   static final String updateOrderItem = employeeApi('updateOrderItem');
   static final String addOrderItem = employeeApi('addOrderItem');
   static final String updateDeliveredQty = employeeApi('updatePartialOrder');
+  static final String getSalesTarget = employeeApi('getSalesTarget');
+  static final String getQuotationReport = employeeApi('getReport');
+  static final String dailySalesChart = employeeApi('getDailySalesChart');
+  static final String getTopSellingProducts = employeeApi('getTopSellingProducts');
+  static final String getTaxes = employeeApi('getTaxes');
 
   // Common API builder
   static String api(String url, {String? version = 'v1'}) {

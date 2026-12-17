@@ -5,14 +5,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
+import 'package:voltaca/core/localization/cubit/app_localization_cubit.dart' show AppLocalizationCubit;
 
 class AppLocalization {
   AppLocalization(this.locale);
   AppLocalization._internal() : locale = const Locale('en');
   final Locale locale;
 
-  static AppLocalization? of(BuildContext context) =>
-      Localizations.of<AppLocalization>(context, AppLocalization);
+  static AppLocalization? of(BuildContext context) => Localizations.of<AppLocalization>(context, AppLocalization);
 
   /// Singleton instance of AppLocalization.
   static final AppLocalization instance = AppLocalization._internal();
@@ -27,9 +27,7 @@ class AppLocalization {
   Locale? get current {
     final deviceLocale = Get.deviceLocale;
     final savedCode = HiveUtils.instance.getCurrentLanguageCode();
-    final selectedLocale = savedCode.isNotEmpty
-        ? _parseLocale(savedCode)
-        : null;
+    final selectedLocale = savedCode.isNotEmpty ? _parseLocale(savedCode) : null;
 
     return _fallbackLocale ?? selectedLocale ?? deviceLocale;
   }
@@ -44,11 +42,9 @@ class AppLocalization {
   Future<void> init() async {
     final targetLangCode = current?.languageCode ?? locale.languageCode;
     final cachedData = HiveUtils.instance.getTranslations(targetLangCode);
-    final bundled = await _loadBundledTranslations();
+    final bundled = await _loadBundledTranslations(targetLangCode);
 
-    final values = cachedData.isNotEmpty
-        ? <String, String>{...bundled, ...cachedData}
-        : bundled;
+    final values = cachedData.isNotEmpty ? <String, String>{...bundled, ...cachedData} : bundled;
     debugPrint(
       '[AppLocalization] Primed GetX from: ${cachedData.isNotEmpty ? 'Local Cache (merged with Assets)' : 'Assets'}',
     );
@@ -59,15 +55,29 @@ class AppLocalization {
     }
   }
 
-  static Future<Map<String, String>> _loadBundledTranslations() async {
+  static Future<Map<String, String>> _loadBundledTranslations(
+    String languageCode,
+  ) async {
     try {
-      final jsonString = await rootBundle.loadString(
+      final enString = await rootBundle.loadString(
         'assets/language/en.json',
       );
-      final decoded = json.decode(jsonString) as Map<String, dynamic>;
-      return decoded.map(
+      final enDecoded = json.decode(enString) as Map<String, dynamic>;
+      final merged = enDecoded.map(
         (key, value) => MapEntry(key, value.toString()),
       );
+
+      if (languageCode == 'gu') {
+        final langString = await rootBundle.loadString(
+          'assets/language/$languageCode.json',
+        );
+        final langDecoded = json.decode(langString) as Map<String, dynamic>;
+        langDecoded.forEach((key, value) {
+          merged[key] = value.toString();
+        });
+      }
+
+      return merged;
     } on Exception catch (e, stack) {
       log(
         '[AppLocalization] _loadBundledTranslations error reading template.json: $e',
@@ -86,8 +96,7 @@ class AppLocalization {
     return Locale(localeCode);
   }
 
-  static const LocalizationsDelegate<AppLocalization> delegate =
-      _AppLocalizationDelegate();
+  static const LocalizationsDelegate<AppLocalization> delegate = _AppLocalizationDelegate();
 }
 
 class _AppLocalizationDelegate extends LocalizationsDelegate<AppLocalization> {

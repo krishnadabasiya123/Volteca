@@ -107,7 +107,7 @@ class _OrderCardState extends State<OrderCard> {
                               CustomText(
                                 order.customer.name.trim().isNotEmpty ? order.customer.name : '-',
                                 fontSize: 15.rf(context),
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w500,
                                 color: context.textPrimary,
                                 maxLines: 1,
                               ),
@@ -116,7 +116,7 @@ class _OrderCardState extends State<OrderCard> {
                                 order.formattedCreatedDate.isNotEmpty ? '$itemCountText • ${order.formattedCreatedDate}' : itemCountText,
                                 fontSize: 12.5.rf(context),
                                 fontWeight: FontWeight.w500,
-                                color: context.textSecondary,
+                                color: context.textSecondary.withValues(alpha: 0.8),
                                 maxLines: 1,
                               ),
                             ],
@@ -156,43 +156,24 @@ class _OrderCardState extends State<OrderCard> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        // GestureDetector(
-                        //   onTap: widget.onStatusTap != null
-                        //       ? () {
-                        //           HapticFeedback.lightImpact();
-                        //           widget.onStatusTap?.call();
-                        //         }
-                        //       : null,
-                        //   behavior: HitTestBehavior.opaque,
-                        //   child: Container(
-                        //     padding: EdgeInsets.symmetric(horizontal: 10.rw(context), vertical: 4.rh(context)),
-                        //     decoration: BoxDecoration(
-                        //       color: order.orderStatus.color.withValues(alpha: isDark ? 0.20 : 0.10),
-                        //       borderRadius: BorderRadius.circular(14),
-                        //       border: Border.all(color: order.orderStatus.color.withValues(alpha: 0.30)),
-                        //     ),
-                        //     child: Row(
-                        //       mainAxisSize: MainAxisSize.min,
-                        //       children: [
-                        //         CustomText(
-                        //           order.orderStatus.label,
-                        //           fontSize: 11.5.rf(context),
-                        //           fontWeight: FontWeight.w600,
-                        //           color: order.orderStatus.color,
-                        //         ),
-                        //         if (widget.onStatusTap != null) ...[
-                        //           3.rwSizedBox(context),
-                        //           Icon(Icons.keyboard_arrow_down_rounded, size: 15.rh(context), color: order.orderStatus.color),
-                        //         ],
-                        //       ],
-                        //     ),
-                        //   ),
-                        // ),
-                        CustomText(
-                          AppLabels.totalAmount.tr,
-                          fontSize: 13.rf(context),
-                          fontWeight: FontWeight.w500,
-                          color: context.textSecondary,
+                        Container(
+                          padding: EdgeInsets.symmetric(horizontal: 10.rw(context), vertical: 4.rh(context)),
+                          decoration: BoxDecoration(
+                            color: order.orderStatus.color.withValues(alpha: isDark ? 0.20 : 0.10),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: order.orderStatus.color.withValues(alpha: 0.30)),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              CustomText(
+                                order.orderStatus.label,
+                                fontSize: 11.5.rf(context),
+                                fontWeight: FontWeight.w600,
+                                color: order.orderStatus.color,
+                              ),
+                            ],
+                          ),
                         ),
                         CustomText(
                           '$currencySymbol${totalAmount.formatAmount()}',
@@ -228,6 +209,7 @@ class _OrderCardState extends State<OrderCard> {
                                     iconPath: AppImage.edit,
                                     color: context.primary,
                                     onTap: widget.onEdit,
+                                    iconSize: 20.rh(context),
                                   ),
                                   8.rwSizedBox(context),
                                 ],
@@ -265,6 +247,7 @@ class _OrderCardState extends State<OrderCard> {
                                   _OrderActionIcon(
                                     iconPath: AppImage.delete,
                                     color: context.primary,
+                                    iconSize: 16.rh(context),
                                     onTap: widget.onDelete,
                                   ),
                                 ],
@@ -289,11 +272,13 @@ class _OrderActionIcon extends StatelessWidget {
     required this.onTap,
     this.icon,
     this.iconPath,
+    this.iconSize,
   });
 
   final IconData? icon;
   final String? iconPath;
   final Color color;
+  final double? iconSize;
   final VoidCallback? onTap;
 
   @override
@@ -319,9 +304,11 @@ class _OrderActionIcon extends StatelessWidget {
         child: iconPath != null
             ? CustomImage(
                 iconPath!,
+                width: iconSize,
+                height: iconSize,
                 color: color,
               )
-            : Icon(icon, size: 17.rh(context), color: color),
+            : Icon(icon, size: iconSize ?? 17.rh(context), color: color),
       ),
     );
   }

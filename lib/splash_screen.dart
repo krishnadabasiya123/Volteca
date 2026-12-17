@@ -1,9 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart' hide ContextExtensionss;
 import 'package:voltaca/commons/widgets/app_scaffold.dart';
 import 'package:voltaca/commons/widgets/custom_error_widget.dart';
 import 'package:voltaca/commons/widgets/custom_images_widget.dart';
-import 'package:voltaca/commons/widgets/custom_text_widget.dart';
 import 'package:voltaca/core/app/all_import_files.dart' hide Transition;
 import 'package:voltaca/core/localization/cubit/app_localization_cubit.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
@@ -16,8 +17,9 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
-  late final AnimationController _progressController;
-  late final Animation<double> _progressAnimation;
+  late final AnimationController _controller;
+  late final Animation<double> _scaleAnimation;
+  late final Animation<double> _fadeAnimation;
 
   bool _isLanguageReady = false;
   bool _minTimerFinished = false;
@@ -27,25 +29,28 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   void initState() {
     super.initState();
 
-    // Splash screen animation runs for 2.5 seconds minimum
-    _progressController = AnimationController(
+    _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2500),
+      duration: const Duration(milliseconds: 2000),
     );
 
-    _progressAnimation = CurvedAnimation(
-      parent: _progressController,
-      curve: Curves.easeInOut,
+    _scaleAnimation = Tween<double>(begin: 0.8, end: 1).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0, 0.45, curve: Curves.easeOutCubic),
+      ),
     );
 
-    _progressController.forward().then((_) {
-      _minTimerFinished = true;
-      _checkAndNavigate();
-    });
+    _fadeAnimation = Tween<double>(begin: 0, end: 1).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0, 0.4, curve: Curves.easeOut),
+      ),
+    );
 
-    // Check if the localization cubit is already in AppLocalizationSuccess
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      _startSplashTimer();
       final state = context.read<AppLocalizationCubit>().state;
       if (state is AppLocalizationSuccess) {
         _isLanguageReady = true;
@@ -54,14 +59,22 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     });
   }
 
+  void _startSplashTimer() {
+    _controller
+      ..reset()
+      ..forward().then((_) {
+        _minTimerFinished = true;
+        _checkAndNavigate();
+      });
+  }
+
   @override
   void dispose() {
-    _progressController.dispose();
+    _controller.dispose();
     super.dispose();
   }
 
   void _checkAndNavigate() {
-    // Only navigate when both minimum splash duration finished AND language is ready
     if (!_minTimerFinished || !_isLanguageReady || _hasNavigated || !mounted) {
       return;
     }
@@ -82,7 +95,6 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   @override
   Widget build(BuildContext context) {
     final gradientColors = context.heroGradientBg;
-    final progressGradient = context.linearProgressBarGradient;
 
     return BlocListener<AppLocalizationCubit, AppLocalizationState>(
       listener: (context, state) {
@@ -117,11 +129,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                         _hasNavigated = false;
                         _isLanguageReady = false;
                         _minTimerFinished = false;
-                        _progressController.reset();
-                        _progressController.forward().then((_) {
-                          _minTimerFinished = true;
-                          _checkAndNavigate();
-                        });
+                        _startSplashTimer();
                         context.read<AppLocalizationCubit>().loadInitialLanguage();
                       },
                     ),
@@ -129,115 +137,198 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                 );
               }
 
-              return SafeArea(
-                child: Column(
-                  children: [
-                    const Spacer(),
-                    Container(
-                      width: 110,
-                      height: 110,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(30),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.22),
-                          width: 1.5,
-                        ),
-                      ),
-                      alignment: Alignment.center,
-                      child: Container(
-                        width: 76,
-                        height: 76,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(22),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.18),
-                              blurRadius: 18,
-                              offset: const Offset(0, 8),
-                            ),
-                          ],
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        alignment: Alignment.center,
-                        child: const CustomImage(
-                          AppImage.splashLogo,
-                          width: 52,
-                          height: 52,
-                        ),
-                      ),
-                    ),
-
-                    24.rhSizedBox(context),
-
-                    // Title
-                    CustomText(
-                      AppLabels.tallyFlow.tr,
-                      fontSize: 24,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                      letterSpacing: 0.4,
-                    ),
-
-                    8.rhSizedBox(context),
-
-                    // Subtitle
-                    CustomText(
-                      AppLabels.tallyVault.tr,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w400,
-                      color: Colors.white.withValues(alpha: 0.72),
-                      textAlign: TextAlign.center,
-                    ),
-
-                    20.rhSizedBox(context),
-
-                    // Animated Progress Bar
-                    Container(
-                      width: 170,
-                      height: 5,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: AnimatedBuilder(
-                          animation: _progressAnimation,
-                          builder: (context, _) {
-                            return Container(
-                              width: 170 * _progressAnimation.value,
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: progressGradient.isNotEmpty ? progressGradient : const [Color(0xFF34D399), Color(0xFF10B981)],
-                                ),
-                                borderRadius: BorderRadius.circular(10),
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  RepaintBoundary(
+                    child: _SplashBackgroundBubbles(animation: _controller),
+                  ),
+                  Center(
+                    child: RepaintBoundary(
+                      child: FadeTransition(
+                        opacity: _fadeAnimation,
+                        child: ScaleTransition(
+                          scale: _scaleAnimation,
+                          child: Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(34),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.28),
+                                width: 1.5,
                               ),
-                            );
-                          },
+                            ),
+                            child: Container(
+                              width: 224,
+                              height: 110,
+                              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(24),
+                                border: Border.all(
+                                  color: context.primary.withValues(alpha: 0.18),
+                                  width: 1.5,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.18),
+                                    blurRadius: 24,
+                                    offset: const Offset(0, 10),
+                                  ),
+                                ],
+                              ),
+                              alignment: Alignment.center,
+                              child: CustomImage(
+                                AppImage.splashLogo,
+                                width: 184,
+                                height: 78,
+                                color: context.primary,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
-
-                    const Spacer(flex: 4),
-
-                    // Footer Text
-                    CustomText(
-                      AppLabels.tallyPoweredBy.tr,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w400,
-                      color: Colors.white.withValues(alpha: 0.55),
-                      letterSpacing: 0.2,
-                    ),
-
-                    24.rhSizedBox(context),
-                  ],
-                ),
+                  ),
+                ],
               );
             },
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _SplashBackgroundBubbles extends StatelessWidget {
+  const _SplashBackgroundBubbles({required this.animation});
+
+  final Animation<double> animation;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Positioned(
+          top: -70,
+          left: -50,
+          child: _FloatingBubble(
+            animation: animation,
+            dx: 20,
+            dy: 24,
+            child: const _Bubble(size: 220, opacity: 0.08),
+          ),
+        ),
+        Positioned(
+          top: 90,
+          right: -60,
+          child: _FloatingBubble(
+            animation: animation,
+            dx: -18,
+            dy: -20,
+            child: const _Bubble(size: 160, opacity: 0.06, hasBorder: true),
+          ),
+        ),
+        Positioned(
+          top: 190,
+          left: 36,
+          child: _FloatingBubble(
+            animation: animation,
+            dx: 16,
+            dy: -22,
+            child: const _Bubble(size: 46, opacity: 0.09),
+          ),
+        ),
+        Positioned(
+          bottom: 150,
+          right: 42,
+          child: _FloatingBubble(
+            animation: animation,
+            dx: -16,
+            dy: 20,
+            child: const _Bubble(size: 58, opacity: 0.08, hasBorder: true),
+          ),
+        ),
+        Positioned(
+          bottom: -80,
+          left: -40,
+          child: _FloatingBubble(
+            animation: animation,
+            dx: 22,
+            dy: 18,
+            child: const _Bubble(size: 200, opacity: 0.06, hasBorder: true),
+          ),
+        ),
+        Positioned(
+          bottom: -50,
+          right: -70,
+          child: _FloatingBubble(
+            animation: animation,
+            dx: -20,
+            dy: -18,
+            child: const _Bubble(size: 240, opacity: 0.08),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _FloatingBubble extends StatelessWidget {
+  const _FloatingBubble({
+    required this.animation,
+    required this.dx,
+    required this.dy,
+    required this.child,
+  });
+
+  final Animation<double> animation;
+  final double dx;
+  final double dy;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: animation,
+      child: child,
+      builder: (context, cachedChild) {
+        final wave = math.sin(animation.value * math.pi);
+        return Transform.translate(
+          offset: Offset(animation.value * dx, wave * dy),
+          child: cachedChild,
+        );
+      },
+    );
+  }
+}
+
+class _Bubble extends StatelessWidget {
+  const _Bubble({
+    required this.size,
+    required this.opacity,
+    this.hasBorder = false,
+  });
+
+  final double size;
+  final double opacity;
+  final bool hasBorder;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white.withValues(alpha: opacity),
+        border: hasBorder
+            ? Border.all(
+                color: Colors.white.withValues(alpha: opacity * 1.6),
+                width: 1.2,
+              )
+            : null,
       ),
     );
   }

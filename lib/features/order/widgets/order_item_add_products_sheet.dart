@@ -135,12 +135,25 @@ class _OrderAddProductsSheetState extends State<_OrderAddProductsSheet> {
         )
         .toList();
 
+    final taxesPayload = widget.order.taxes.isNotEmpty
+        ? widget.order.taxes
+              .map(
+                (tax) => <String, dynamic>{
+                  'id': tax.id,
+                  'name': tax.name,
+                  'rate': tax.rate,
+                },
+              )
+              .toList()
+        : null;
+
     HapticFeedback.lightImpact();
     context.read<AddOrderItemForEditCubit>().addOrderItemForEdit(
       orderId: widget.order.id,
       deliveryNote: widget.order.deliveryNote,
       items: itemsPayload,
       extraCharges: extraChargesPayload,
+      taxes: taxesPayload,
     );
   }
 
@@ -177,10 +190,7 @@ class _OrderAddProductsSheetState extends State<_OrderAddProductsSheet> {
         ),
         BlocListener<AddEditMergeOrderCubit, AddEditMergeOrderState>(
           listenWhen: (previous, current) =>
-              previous is AddEditMergeOrderSucess &&
-              current is AddEditMergeOrderSucess &&
-              !current.isLoading &&
-              current.nonSyncProducts.length > previous.nonSyncProducts.length,
+              previous is AddEditMergeOrderSucess && current is AddEditMergeOrderSucess && !current.isLoading && current.nonSyncProducts.length > previous.nonSyncProducts.length,
           listener: (ctx, state) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (_scrollController.hasClients) {
@@ -289,65 +299,65 @@ class _OrderAddProductsSheetState extends State<_OrderAddProductsSheet> {
                           controller: _scrollController,
                           shrinkWrap: true,
                           physics: const BouncingScrollPhysics(),
-                        itemCount: products.length,
-                        separatorBuilder: (_, _) => Divider(
-                          height: 1,
-                          indent: 12.rw(ctx),
-                          endIndent: 12.rw(ctx),
-                          color: ctx.border.withValues(alpha: isDark ? 0.25 : 0.45),
+                          itemCount: products.length,
+                          separatorBuilder: (_, _) => Divider(
+                            height: 1,
+                            indent: 12.rw(ctx),
+                            endIndent: 12.rw(ctx),
+                            color: ctx.border.withValues(alpha: isDark ? 0.25 : 0.45),
+                          ),
+                          itemBuilder: (_, index) {
+                            final product = products[index];
+                            return QuotationProductCard(
+                              name: product.name,
+                              image: product.image,
+                              unitName: product.unit,
+                              unitPrice: product.formattedEffectivePrice,
+                              totalQty: product.orderCartQty,
+                              totalPrice: product.formattedOrderLineTotal,
+                              accentColor: ctx.primary,
+                              isGrouped: true,
+                              onRemove: isBusy
+                                  ? null
+                                  : () {
+                                      ctx.read<AddEditMergeOrderCubit>().removeProductLocally(
+                                        productId: product.id,
+                                      );
+                                      ctx.read<GetOrderCartCubit>().removeProductLocally(
+                                        customerId: customerId,
+                                        productId: product.id,
+                                      );
+                                    },
+                              onQtyTap: isBusy
+                                  ? null
+                                  : () {
+                                      showOrderQtySheet(
+                                        ctx,
+                                        product: product,
+                                        customerId: customerId,
+                                        initialQty: product.orderCartQty,
+                                        orderId: widget.order.id,
+                                        actionOnSuccess: (item) {
+                                          ctx.read<AddEditMergeOrderCubit>().updateProductLocally(item: item);
+                                          ctx.read<GetOrderCartCubit>().updateQuantity(
+                                            customerId: customerId,
+                                            item: item,
+                                          );
+                                        },
+                                        actionOnRemove: (productId) {
+                                          ctx.read<AddEditMergeOrderCubit>().removeProductLocally(
+                                            productId: productId,
+                                          );
+                                          ctx.read<GetOrderCartCubit>().removeProductLocally(
+                                            customerId: customerId,
+                                            productId: productId,
+                                          );
+                                        },
+                                      );
+                                    },
+                            );
+                          },
                         ),
-                        itemBuilder: (_, index) {
-                          final product = products[index];
-                          return QuotationProductCard(
-                            name: product.name,
-                            image: product.image,
-                            unitName: product.unit,
-                            unitPrice: product.formattedEffectivePrice,
-                            totalQty: product.orderCartQty,
-                            totalPrice: product.formattedOrderLineTotal,
-                            accentColor: ctx.primary,
-                            isGrouped: true,
-                            onRemove: isBusy
-                                ? null
-                                : () {
-                                    ctx.read<AddEditMergeOrderCubit>().removeProductLocally(
-                                      productId: product.id,
-                                    );
-                                    ctx.read<GetOrderCartCubit>().removeProductLocally(
-                                      customerId: customerId,
-                                      productId: product.id,
-                                    );
-                                  },
-                            onQtyTap: isBusy
-                                ? null
-                                : () {
-                                    showOrderQtySheet(
-                                      ctx,
-                                      product: product,
-                                      customerId: customerId,
-                                      initialQty: product.orderCartQty,
-                                      orderId: widget.order.id,
-                                      actionOnSuccess: (item) {
-                                        ctx.read<AddEditMergeOrderCubit>().updateProductLocally(item: item);
-                                        ctx.read<GetOrderCartCubit>().updateQuantity(
-                                          customerId: customerId,
-                                          item: item,
-                                        );
-                                      },
-                                      actionOnRemove: (productId) {
-                                        ctx.read<AddEditMergeOrderCubit>().removeProductLocally(
-                                          productId: productId,
-                                        );
-                                        ctx.read<GetOrderCartCubit>().removeProductLocally(
-                                          customerId: customerId,
-                                          productId: productId,
-                                        );
-                                      },
-                                    );
-                                  },
-                          );
-                        },
-                      ),
                       ),
                     ),
 

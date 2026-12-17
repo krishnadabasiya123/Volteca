@@ -45,13 +45,22 @@ class QuotationRepository {
     }
   }
 
-  Future<Map<String, dynamic>> createQuotation({required String quotationName, required int customerId, required List<Map<String, dynamic>> items, required String companyId}) async {
+  Future<Map<String, dynamic>> createQuotation({
+    required String quotationName,
+    required int customerId,
+    required List<Map<String, dynamic>> items,
+    required String companyId,
+    List<Map<String, dynamic>> extraCharges = const [],
+    List<Map<String, dynamic>> taxes = const [],
+  }) async {
     try {
       final body = <String, dynamic>{
         'name': quotationName,
         'customer_id': customerId,
         'company_id': companyId,
         'items': items,
+        if (extraCharges.isNotEmpty) 'extra_charges': extraCharges,
+        if (taxes.isNotEmpty) 'taxes': taxes,
       };
       final response = await Api.instance.post(
         url: Apis.addQuotation,
@@ -147,12 +156,20 @@ class QuotationRepository {
     }
   }
 
-  Future<Map<String, dynamic>> updateAddProductQuotation({required int quotationId, required int customerId, required List<Map<String, dynamic>> items}) async {
+  Future<Map<String, dynamic>> updateAddProductQuotation({
+    required int quotationId,
+    required int customerId,
+    required List<Map<String, dynamic>> items,
+    List<Map<String, dynamic>>? extraCharges,
+    List<Map<String, dynamic>>? taxes,
+  }) async {
     try {
       final body = <String, dynamic>{
         'quotation_id': quotationId,
         'customer_id': customerId,
-        'items': items,
+        if (items.isNotEmpty) 'items': items,
+        if (extraCharges != null && extraCharges.isNotEmpty) 'extra_charges': extraCharges,
+        if (taxes != null && taxes.isNotEmpty) 'taxes': taxes,
       };
       final response = await Api.instance.post(
         url: Apis.updateAddProductQuotation,

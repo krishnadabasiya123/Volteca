@@ -118,15 +118,14 @@ class _QuotationCartRemoveDialog extends StatelessWidget {
               dialogContext.read<AddEditMergeQuotationCubit>().removeProductLocally(
                 productId: productId,
               );
-              AppSnack.show(
-                dialogContext,
+              dialogContext.snackbar(
                 state.message,
                 type: AppSnackType.success,
               );
               _handleSuccess();
-            } else if (state is DeleteQuotationItemFailure) {
-              AppSnack.show(
-                dialogContext,
+            }
+            if (state is DeleteQuotationItemFailure) {
+              dialogContext.snackbar(
                 state.error.errorMessageKey.tr,
                 type: AppSnackType.error,
               );

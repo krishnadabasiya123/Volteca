@@ -87,7 +87,7 @@ class _CustomerScreenState extends State<CustomerScreen> {
   Widget build(BuildContext context) {
     return AppScaffold(
       appBar: CustomAppBar(
-        automaticallyImplyLeading: false,
+        automaticallyImplyLeading: widget.isFromQuotationScreen || widget.isFromOrderScreen,
         title: AppLabels.customer.tr,
 
         //automaticallyImplyLeading: false,

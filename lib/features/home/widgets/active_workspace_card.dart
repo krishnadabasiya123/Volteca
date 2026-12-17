@@ -41,7 +41,6 @@ class WorkspaceMetricTile extends StatelessWidget {
           ),
         ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
             CustomText(
@@ -76,15 +75,13 @@ class WorkspaceMetricTile extends StatelessWidget {
 class ActiveWorkspaceCard extends StatelessWidget {
   const ActiveWorkspaceCard({
     super.key,
-    this.totalRevenue = '₹22,10,000',
     this.financialYear,
-    this.quotesAmount = '₹9,20,000',
-    this.ordersAmount = '₹24,60,000',
+    this.quotesAmount = '0',
+    this.ordersAmount = '0',
     this.onQuotesTap,
     this.onOrdersTap,
   });
 
-  final String totalRevenue;
   final String? financialYear;
   final String quotesAmount;
   final String ordersAmount;
@@ -151,28 +148,29 @@ class ActiveWorkspaceCard extends StatelessWidget {
 
           // Total Revenue Billed
           CustomText(
-            AppLabels.totalRevenueBilled.tr,
-            fontSize: 12.5.rf(context),
-            fontWeight: FontWeight.w400,
-            color: Colors.white.withValues(alpha: 0.72),
-          ),
-          4.rhSizedBox(context),
-
-          // Revenue Amount with FittedBox
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: CustomText(
-              totalRevenue,
-              fontSize: 20.rf(context),
-              fontWeight: FontWeight.w800,
-              color: Colors.white,
-            ),
+            AppLabels.summary.tr,
+            fontSize: 18.rf(context),
+            fontWeight: FontWeight.w500,
+            color: Colors.white,
           ),
           10.rhSizedBox(context),
 
+          // Revenue Amount with FittedBox
+          // FittedBox(
+          //   fit: BoxFit.scaleDown,
+          //   alignment: Alignment.centerLeft,
+          //   child: CustomText(
+          //     totalRevenue,
+          //     fontSize: 20.rf(context),
+          //     fontWeight: FontWeight.w800,
+          //     color: Colors.white,
+          //   ),
+          // ),
+          // 10.rhSizedBox(context),
+
           // Stat Tiles Row (Quotes & Orders only, per design requirement)
           Row(
+            mainAxisAlignment: .center,
             children: [
               Expanded(
                 child: WorkspaceMetricTile(

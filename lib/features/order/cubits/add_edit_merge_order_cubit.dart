@@ -1,6 +1,7 @@
 import 'package:voltaca/core/api/api_config.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/features/order/models/Cart/order_cart.dart';
+import 'package:voltaca/features/order/models/order.dart';
 import 'package:voltaca/features/order/repositories/order_repository.dart';
 import 'package:voltaca/features/product/models/product.dart';
 import 'package:voltaca/features/product/repositories/update_order_cart_repository.dart';
@@ -193,6 +194,33 @@ class AddEditMergeOrderCubit extends Cubit<AddEditMergeOrderState> {
     );
   }
 
+  /// Syncs `availableStock` from the server's updated [order] into local lists
+  /// so reopening the qty sheet shows the latest remaining stock.
+  void updateAvailableStockLocally({required OrderModel order}) {
+    if (state is! AddEditMergeOrderSucess || isClosed) return;
+    final current = state as AddEditMergeOrderSucess;
+
+    final stockByProductId = {
+      for (final item in order.items) item.productId: item.product.availableStock,
+    };
+
+    List<Product> updateList(List<Product> list) {
+      return list.map((p) {
+        final nextStock = stockByProductId[p.id];
+        if (nextStock == null) return p;
+        return p.copyWith(availableStock: nextStock);
+      }).toList();
+    }
+
+    emit(
+      current.copyWith(
+        syncProduts: updateList(current.syncProduts),
+        nonSyncProducts: updateList(current.nonSyncProducts),
+        isError: false,
+      ),
+    );
+  }
+
   void removeProductLocally({required int productId}) {
     if (state is! AddEditMergeOrderSucess || isClosed) return;
     final current = state as AddEditMergeOrderSucess;
@@ -244,8 +272,7 @@ class AddEditMergeOrderCubit extends Cubit<AddEditMergeOrderState> {
     );
   }
 
-  double getOrderTotal({double extraCharges = 0}) {
-    final safeExtra = extraCharges.isNaN ? 0.0 : extraCharges;
-    return getItemsSubtotal() + safeExtra;
+  double getOrderTotal() {
+    return getItemsSubtotal() ;
   }
 }

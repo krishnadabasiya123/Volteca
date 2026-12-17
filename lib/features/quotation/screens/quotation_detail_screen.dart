@@ -1,19 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:voltaca/commons/cubits/user_detail_cubit.dart';
 import 'package:voltaca/commons/widgets/app_scaffold.dart';
 import 'package:voltaca/commons/widgets/app_snackbar.dart';
 import 'package:voltaca/commons/widgets/custom_appbar.dart';
 import 'package:voltaca/commons/widgets/custom_images_widget.dart';
 import 'package:voltaca/commons/widgets/custom_text_widget.dart';
+import 'package:voltaca/core/api/api_config.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
+import 'package:voltaca/features/order/models/extra_charge_model.dart';
 import 'package:voltaca/features/product/widgets/quotation_cart_sheet.dart';
 import 'package:voltaca/features/quotation/cubits/get_quotation_cubit.dart';
 import 'package:voltaca/features/quotation/models/cart/quotation.dart';
+import 'package:voltaca/features/quotation/repositories/quotation_repository.dart';
 import 'package:voltaca/features/quotation/widgets/quotation_detail_item_card.dart';
+import 'package:voltaca/features/quotation/widgets/quotation_extra_charges_sheet.dart';
 import 'package:voltaca/features/quotation/widgets/quotation_item_add_products_sheet.dart';
 import 'package:voltaca/features/quotation/widgets/quotation_item_remove_dialogue.dart';
+import 'package:voltaca/features/sales/models/tax_charge_model.dart';
+import 'package:voltaca/features/sales/widgets/charges_and_tax_section.dart';
+import 'package:voltaca/features/sales/widgets/tax_sheet.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 import 'package:voltaca/utils/ui_utils.dart';
 
@@ -37,6 +45,7 @@ class QuotationDetailScreen extends StatefulWidget {
 
 class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
   final ValueNotifier<bool> _isSummaryExpanded = ValueNotifier<bool>(false);
+  final QuotationRepository _quotationRepository = QuotationRepository();
 
   @override
   void initState() {
@@ -49,9 +58,56 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
     super.dispose();
   }
 
+  Future<bool> _saveChargesAndTaxes(
+    BuildContext context, {
+    required Quotation quotation,
+    required List<ExtraChargeModel> extraCharges,
+    required List<TaxChargeModel>? taxes,
+  }) async {
+    try {
+      final response = await _quotationRepository.updateAddProductQuotation(
+        quotationId: quotation.id,
+        customerId: quotation.customerModel.id,
+        items: const [],
+        extraCharges: extraCharges
+            .map(
+              (charge) => <String, dynamic>{
+                'title': charge.title,
+                'amount': charge.amount,
+              },
+            )
+            .toList(),
+        taxes: taxes
+            ?.map(
+              (tax) => <String, dynamic>{
+                'id': tax.id,
+                'name': tax.name,
+                'rate': tax.rate,
+              },
+            )
+            .toList(),
+      );
+      if (!context.mounted) return false;
+      final updatedQuotation = response['quotation'] as Quotation;
+      final message = response['message']?.toString() ?? '';
+      context.read<GetQuotationCubit>().replaceQuotation(quotation: updatedQuotation);
+      if (message.isNotEmpty) {
+        context.showSnack(message, type: AppSnackType.success);
+      }
+      return true;
+    } catch (e) {
+      if (!context.mounted) return false;
+      final errorMsg = e is ApiException ? e.errorMessageKey : e.toString();
+      context.showSnack(errorMsg, type: AppSnackType.error);
+      return false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDark;
+    final userState = context.watch<UserDetailsCubit>().state;
+    final isTaxAllowed = userState is UserDetailsSuccess && userState.profileData.isTaxAllowed;
 
     return BlocBuilder<GetQuotationCubit, GetQuotationState>(
       builder: (context, quotationListState) {
@@ -63,6 +119,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
             : widget.quotation;
         final items = quotation.items;
         final title = quotation.quotationName;
+        final canEdit = quotation.isEditQuotation && widget.isShowAction;
 
         return AppScaffold(
           appBar: CustomAppBar(
@@ -114,7 +171,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
                               CustomText(
                                 AppLabels.addProduct.tr,
                                 fontSize: 12.rf(context),
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w500,
                                 color: context.primary,
                               ),
                             ],
@@ -200,6 +257,45 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
                           : null,
                     ),
                   ),
+
+                // 4. Extra Charges & Tax Section (combined compact card)
+                if (quotation.charges.isNotEmpty || canEdit || quotation.taxes.isNotEmpty || (canEdit && isTaxAllowed)) ...[
+                  10.rhSizedBox(context),
+                  ChargesAndTaxSection(
+                    charges: quotation.charges,
+                    taxes: quotation.taxes,
+                    showCharges: quotation.charges.isNotEmpty || canEdit,
+                    showTaxes: quotation.taxes.isNotEmpty || (canEdit && isTaxAllowed),
+                    canEditCharges: canEdit,
+                    canEditTaxes: canEdit && isTaxAllowed,
+                    onEditCharges: () {
+                      HapticFeedback.lightImpact();
+                      showQuotationExtraChargesSheet(
+                        context,
+                        initialCharges: quotation.charges,
+                        onSave: (updatedCharges) => _saveChargesAndTaxes(
+                          context,
+                          quotation: quotation,
+                          extraCharges: updatedCharges,
+                          taxes: (isTaxAllowed || quotation.taxes.isNotEmpty) ? quotation.taxes : null,
+                        ),
+                      );
+                    },
+                    onEditTaxes: () {
+                      HapticFeedback.lightImpact();
+                      showTaxBottomSheet(
+                        context,
+                        initialTaxes: quotation.taxes,
+                        onSave: (updatedTaxes) => _saveChargesAndTaxes(
+                          context,
+                          quotation: quotation,
+                          extraCharges: quotation.charges,
+                          taxes: updatedTaxes,
+                        ),
+                      );
+                    },
+                  ),
+                ],
               ],
             ),
           ),
@@ -314,9 +410,10 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
 
   Widget _buildStickyQuotationSummary(Quotation quotation, bool isDark) {
     final items = quotation.items;
-    //final itemsSubtotal = context.read<GetQuotationCubit>().calculateItemsSubtotal(quotation);
     final totalQty = quotation.totalQuantity;
     final grandTotal = quotation.grandTotal;
+    final extraChargesTotal = quotation.totalCharges > 0 ? quotation.totalCharges : quotation.charges.fold<num>(0, (sum, charge) => sum + charge.amount);
+    final totalTaxRate = quotation.taxes.fold<num>(0, (sum, tax) => sum + tax.rate);
 
     return Container(
       padding: EdgeInsets.fromLTRB(16.rw(context), 12.rh(context), 16.rw(context), 12.rh(context)),
@@ -372,7 +469,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
                           child: CustomText(
                             '${items.length} ${AppLabels.items.tr}',
                             fontSize: 11.rf(context),
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                             color: context.primary,
                           ),
                         ),
@@ -406,11 +503,20 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
                             AppLabels.quantity.tr,
                             '${totalQty.formatAmount()} ${AppLabels.qty.tr}',
                           ),
-                          // 6.rhSizedBox(context),
-                          // _summaryRow(
-                          //   '${AppLabels.itemsSubtotal.tr} (${items.length} ${AppLabels.items.tr})',
-                          //   '$currencySymbol${itemsSubtotal.formatAmount()}',
-                          // ),
+                          if (extraChargesTotal > 0 || quotation.charges.isNotEmpty) ...[
+                            6.rhSizedBox(context),
+                            _summaryRow(
+                              AppLabels.extraChargesLabel.tr,
+                              '+$currencySymbol${extraChargesTotal.formatAmount()}',
+                            ),
+                          ],
+                          if (quotation.taxes.isNotEmpty) ...[
+                            6.rhSizedBox(context),
+                            _summaryRow(
+                              AppLabels.tax.tr,
+                              '${totalTaxRate.formatAmount()}%',
+                            ),
+                          ],
                         ],
                       )
                     : const SizedBox.shrink(),

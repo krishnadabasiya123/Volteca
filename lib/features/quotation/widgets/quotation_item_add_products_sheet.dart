@@ -126,11 +126,32 @@ class _QuotationAddProductsSheetState extends State<_QuotationAddProductsSheet> 
         )
         .toList();
 
+    final extraChargesPayload = widget.quotation.charges
+        .map(
+          (charge) => <String, dynamic>{
+            'title': charge.title,
+            'amount': charge.amount,
+          },
+        )
+        .toList();
+
+    final taxesPayload = widget.quotation.taxes
+        .map(
+          (tax) => <String, dynamic>{
+            'id': tax.id,
+            'name': tax.name,
+            'rate': tax.rate,
+          },
+        )
+        .toList();
+
     HapticFeedback.lightImpact();
     context.read<AddQuotationItemForEditCubit>().addQuotationItemForEdit(
       quotationId: widget.quotation.id,
       customerId: widget.quotation.customerModel.id,
       items: itemsPayload,
+      extraCharges: extraChargesPayload,
+      taxes: taxesPayload,
     );
   }
 

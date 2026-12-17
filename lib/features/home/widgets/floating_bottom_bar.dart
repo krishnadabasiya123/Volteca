@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/utils.dart';
+import 'package:voltaca/commons/cubits/user_detail_cubit.dart';
 import 'package:voltaca/commons/widgets/custom_images_widget.dart';
 import 'package:voltaca/commons/widgets/custom_text_widget.dart';
+import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
 import 'package:voltaca/features/home/models/nav_item_model.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
@@ -75,10 +77,14 @@ class FloatingBottomBar extends StatelessWidget {
             ),
 
             // Smooth Scale + Fade + Slide Floating Action Button (Shows on Sales tab)
-            _AnimatedFabSlot(
-              isVisible: currentIndex == 1,
-              fabColor: fabColor ?? context.primary,
-              onFabTap: onFabTap,
+            BlocBuilder<UserDetailsCubit, UserDetailsState>(
+              builder: (context, userState) {
+                return _AnimatedFabSlot(
+                  isVisible: currentIndex == 1 && userState is UserDetailsSuccess,
+                  fabColor: fabColor ?? context.primary,
+                  onFabTap: onFabTap,
+                );
+              },
             ),
           ],
         ),

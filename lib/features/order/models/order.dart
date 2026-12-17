@@ -1,7 +1,10 @@
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/features/customer/models/customer_model.dart';
 import 'package:voltaca/features/order/models/enums/order_status.dart';
+import 'package:voltaca/features/order/models/extra_charge_model.dart';
 import 'package:voltaca/features/product/models/product.dart';
+import 'package:voltaca/features/sales/models/tax_charge_model.dart';
+import 'package:voltaca/utils/ui_utils.dart';
 
 class OrderModel extends Equatable {
   const OrderModel({
@@ -24,6 +27,7 @@ class OrderModel extends Equatable {
     this.createdAt,
     this.totalCharges = 0,
     this.charges = const [],
+    this.taxes = const [],
     this.items = const [],
   });
 
@@ -81,7 +85,8 @@ class OrderModel extends Equatable {
       userName: json['user_name']?.toString() ?? '',
       createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),
       totalCharges: json['total_charges'] as num? ?? 0,
-      charges: (json['charges'] as List<dynamic>?)?.map((e) => OrderChargeModel.fromJson(e as Map<String, dynamic>)).toList() ?? const [],
+      charges: (json['charges'] as List<dynamic>?)?.map((e) => ExtraChargeModel.fromJson(e as Map<String, dynamic>)).toList() ?? const [],
+      taxes: (json['taxes'] as List<dynamic>?)?.map((e) => TaxChargeModel.fromJson(e as Map<String, dynamic>)).toList() ?? const [],
       items: (json['items'] as List<dynamic>?)?.map((e) => OrderItemModel.fromJson(e as Map<String, dynamic>)).toList() ?? const [],
     );
   }
@@ -104,23 +109,9 @@ class OrderModel extends Equatable {
   final String userName;
   final DateTime? createdAt;
   final num totalCharges;
-  final List<OrderChargeModel> charges;
+  final List<ExtraChargeModel> charges;
+  final List<TaxChargeModel> taxes;
   final List<OrderItemModel> items;
-
-  static const _months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
 
   num get totalQty => items.fold<num>(0, (sum, item) => sum + item.qty);
 
@@ -130,10 +121,13 @@ class OrderModel extends Equatable {
 
   bool get isDeleteOrder => orderStatus == OrderStatus.pending;
 
+  bool get isDeliverOrder => orderStatus == OrderStatus.approved;
+
   String get formattedCreatedDate {
+    const months = UiUtils.months;
     final dt = createdAt?.toLocal();
     if (dt == null) return '';
-    return '${dt.day.toString().padLeft(2, '0')} ${_months[dt.month - 1]} ${dt.year}';
+    return '${dt.day.toString().padLeft(2, '0')} ${months[dt.month - 1]} ${dt.year}';
   }
 
   String get itemsPreviewText {
@@ -159,7 +153,8 @@ class OrderModel extends Equatable {
     String? userName,
     DateTime? createdAt,
     num? totalCharges,
-    List<OrderChargeModel>? charges,
+    List<ExtraChargeModel>? charges,
+    List<TaxChargeModel>? taxes,
     List<OrderItemModel>? items,
   }) {
     return OrderModel(
@@ -182,6 +177,7 @@ class OrderModel extends Equatable {
       createdAt: createdAt ?? this.createdAt,
       totalCharges: totalCharges ?? this.totalCharges,
       charges: charges ?? this.charges,
+      taxes: taxes ?? this.taxes,
       items: items ?? this.items,
     );
   }
@@ -205,12 +201,13 @@ class OrderModel extends Equatable {
     if (createdAt != null) 'created_at': createdAt!.toIso8601String(),
     'total_charges': totalCharges,
     'charges': charges.map((e) => e.toJson()).toList(),
+    'taxes': taxes.map((e) => e.toJson()).toList(),
     'items': items.map((e) => e.toJson()).toList(),
   };
 
   @override
   String toString() {
-    return '$id, $uuid, $companyId, $userId, $customerId, $customer, $referenceId, $addressId, $amount, $tax, $grandTotal, $deliveryNote, $status, $orderStatus, $source, $userName, $createdAt, $totalCharges, $charges, $items';
+    return '$id, $uuid, $companyId, $userId, $customerId, $customer, $referenceId, $addressId, $amount, $tax, $grandTotal, $deliveryNote, $status, $orderStatus, $source, $userName, $createdAt, $totalCharges, $charges, $taxes, $items';
   }
 
   @override
@@ -234,59 +231,13 @@ class OrderModel extends Equatable {
     createdAt,
     totalCharges,
     charges,
+    taxes,
     items,
   ];
 }
 
-/// Extra charge entry attached to an [OrderModel].
-class OrderChargeModel extends Equatable {
-  const OrderChargeModel({
-    required this.id,
-    required this.title,
-    required this.amount,
-  });
+/// Extra charge entry attached to an [OrderModel] or [Quotation].
 
-  factory OrderChargeModel.empty() {
-    return const OrderChargeModel(
-      id: 0,
-      title: '',
-      amount: 0,
-    );
-  }
-
-  factory OrderChargeModel.fromJson(Map<String, dynamic> json) {
-    return OrderChargeModel(
-      id: (json['id'] as num?)?.toInt() ?? 0,
-      title: json['title']?.toString() ?? '',
-      amount: (json['amount'] as num?) ?? num.tryParse(json['amount']?.toString() ?? '0') ?? 0,
-    );
-  }
-
-  final int id;
-  final String title;
-  final num amount;
-
-  OrderChargeModel copyWith({
-    int? id,
-    String? title,
-    num? amount,
-  }) {
-    return OrderChargeModel(
-      id: id ?? this.id,
-      title: title ?? this.title,
-      amount: amount ?? this.amount,
-    );
-  }
-
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'title': title,
-    'amount': amount,
-  };
-
-  @override
-  List<Object?> get props => [id, title, amount];
-}
 
 class OrderItemModel extends Equatable {
   const OrderItemModel({
@@ -301,6 +252,7 @@ class OrderItemModel extends Equatable {
     required this.unit,
     required this.baseUnit,
     required this.conversionRate,
+    required this.image,
     required this.qty,
     required this.deliveredQty,
     required this.pendingQty,
@@ -326,6 +278,7 @@ class OrderItemModel extends Equatable {
       baseUnit: '',
       conversionRate: 0,
       qty: 0,
+      image: '',
       deliveredQty: 0,
       pendingQty: 0,
       returnedQty: 0,
@@ -349,6 +302,8 @@ class OrderItemModel extends Equatable {
       unitId: json['unit_id'] as int? ?? 0,
       unit: json['unit']?.toString() ?? '',
       baseUnit: json['base_unit']?.toString() ?? '',
+      image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTYxtvl9RHnEm4HvcYH-LQwNtDf_jSo49CldywbLb1vzA&s=10',
+      //json['image']?.toString() ?? '',
       conversionRate: json['conversion_rate'] as num? ?? 0,
       qty: json['qty'] as num? ?? 0,
       deliveredQty: json['delivered_qty'] as num? ?? 0,
@@ -369,6 +324,7 @@ class OrderItemModel extends Equatable {
   final String productName;
   final Product product;
   final int productStockId;
+  final String image;
   final int unitId;
   final String unit;
   final String baseUnit;
@@ -399,6 +355,7 @@ class OrderItemModel extends Equatable {
     num? conversionRate,
     num? qty,
     num? deliveredQty,
+    String? image,
     num? pendingQty,
     num? returnedQty,
     num? mainPrice,
@@ -423,6 +380,7 @@ class OrderItemModel extends Equatable {
       deliveredQty: deliveredQty ?? this.deliveredQty,
       pendingQty: pendingQty ?? this.pendingQty,
       returnedQty: returnedQty ?? this.returnedQty,
+      image: image ?? this.image,
       mainPrice: mainPrice ?? this.mainPrice,
       sellingPrice: sellingPrice ?? this.sellingPrice,
       netAmount: netAmount ?? this.netAmount,
@@ -442,6 +400,7 @@ class OrderItemModel extends Equatable {
     'unit_id': unitId,
     'unit': unit,
     'base_unit': baseUnit,
+    'image': image,
     'conversion_rate': conversionRate,
     'qty': qty,
     'delivered_qty': deliveredQty,
@@ -456,7 +415,7 @@ class OrderItemModel extends Equatable {
 
   @override
   String toString() {
-    return '$id, $uuid, $employeeOrderId, $productId, $productName, $product, $productStockId, $unitId, $unit, $baseUnit, $conversionRate, $qty, $deliveredQty, $pendingQty, $returnedQty, $mainPrice, $sellingPrice, $netAmount, $status , $discountPercentage';
+    return '$id, $uuid, $employeeOrderId, $productId, $productName, $product, $productStockId, $unitId, $unit, $baseUnit, $conversionRate, $qty, $deliveredQty, $pendingQty, $returnedQty, $mainPrice, $sellingPrice, $netAmount, $status , $discountPercentage , $image ';
   }
 
   @override
@@ -475,6 +434,7 @@ class OrderItemModel extends Equatable {
     qty,
     deliveredQty,
     pendingQty,
+    image,
     returnedQty,
     mainPrice,
     sellingPrice,

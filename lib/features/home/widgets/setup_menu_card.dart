@@ -16,6 +16,7 @@ class SetupMenuCard extends StatelessWidget {
     required this.iconBgColor,
     super.key,
     this.iconColor,
+    this.iconSize,
     this.onTap,
   });
 
@@ -27,6 +28,7 @@ class SetupMenuCard extends StatelessWidget {
       iconPath: item.iconPath,
       iconBgColor: item.iconBgColor,
       iconColor: item.iconColor,
+      iconSize: item.iconSize,
       onTap: item.onTap,
     );
   }
@@ -35,6 +37,7 @@ class SetupMenuCard extends StatelessWidget {
   final String iconPath;
   final Color iconBgColor;
   final Color? iconColor;
+  final double? iconSize;
   final VoidCallback? onTap;
 
   @override
@@ -79,8 +82,8 @@ class SetupMenuCard extends StatelessWidget {
               alignment: Alignment.center,
               child: CustomImage(
                 iconPath,
-                width: 20.rw(context),
-                height: 20.rw(context),
+                width: (iconSize ?? 20).rw(context),
+                height: (iconSize ?? 20).rw(context),
                 color: iconColor,
               ),
             ),
@@ -136,6 +139,7 @@ class SetupMenuRow extends StatelessWidget {
               iconPath: item.iconPath,
               iconBgColor: item.iconBgColor,
               iconColor: item.iconColor,
+              iconSize: item.iconSize,
               onTap: onTap,
             ),
           ),

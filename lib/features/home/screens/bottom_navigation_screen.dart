@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:voltaca/commons/cubits/fetch_taxes_cubit.dart';
 import 'package:voltaca/commons/cubits/user_detail_cubit.dart';
 import 'package:voltaca/commons/widgets/app_scaffold.dart';
 import 'package:voltaca/commons/widgets/custom_appbar.dart';
@@ -15,8 +16,10 @@ import 'package:voltaca/features/customer/screens/customer_screen.dart';
 import 'package:voltaca/features/home/screens/home_screen.dart';
 import 'package:voltaca/features/home/widgets/floating_bottom_bar.dart';
 import 'package:voltaca/features/order/cubits/get_order_cubit.dart';
+import 'package:voltaca/features/order/models/enums/order_status.dart';
 import 'package:voltaca/features/profile/screens/profile_screen.dart';
 import 'package:voltaca/features/quotation/cubits/get_quotation_cubit.dart';
+import 'package:voltaca/features/quotation/models/enums/quotation_status.dart';
 import 'package:voltaca/features/sales/screens/sales_screen.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 
@@ -102,8 +105,19 @@ class _BottomNavigationScreenState extends State<BottomNavigationScreen> {
               body: BlocConsumer<UserDetailsCubit, UserDetailsState>(
                 listener: (context, state) {
                   if (state is UserDetailsSuccess) {
-                    context.read<GetQuotationCubit>().getQuotations(companyId: '');
-                    context.read<GetOrderCubit>().getOrder(companyId: '');
+                    context.read<GetQuotationCubit>().getQuotations(
+                      companyId: '',
+                      quotationStatuses: [
+                        QuotationStatus.inprogress.key,
+                      ],
+                    );
+                    context.read<GetOrderCubit>().getOrder(
+                      companyId: '',
+                      orderStatuses: [OrderStatus.pending.key],
+                    );
+                    if (state.profileData.isTaxAllowed) {
+                      context.read<FetchTaxessCubit>().getTaxes();
+                    }
                   }
                 },
                 builder: (context, state) {

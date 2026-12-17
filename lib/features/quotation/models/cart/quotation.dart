@@ -1,8 +1,10 @@
 import 'package:equatable/equatable.dart';
 import 'package:voltaca/features/customer/models/customer_model.dart';
+import 'package:voltaca/features/order/models/extra_charge_model.dart';
 import 'package:voltaca/features/product/models/category.dart';
 import 'package:voltaca/features/product/models/product.dart';
 import 'package:voltaca/features/quotation/models/enums/quotation_status.dart';
+import 'package:voltaca/features/sales/models/tax_charge_model.dart';
 
 class Quotation extends Equatable {
   const Quotation({
@@ -18,6 +20,10 @@ class Quotation extends Equatable {
     required this.totalQuantity,
     required this.grandTotal,
     required this.items,
+    this.totalCharges = 0,
+    this.charges = const [],
+    this.totalTax = 0,
+    this.taxes = const [],
     this.createdAt,
   });
 
@@ -52,6 +58,10 @@ class Quotation extends Equatable {
       quotationStatus: QuotationStatus.fromKey(json['quotation_status']?.toString() ?? ''),
       totalQuantity: json['total_quantity'] as num? ?? 0,
       grandTotal: json['grand_total'] as num? ?? 0,
+      totalCharges: json['total_charges'] as num? ?? 0,
+      charges: (json['charges'] as List<dynamic>?)?.map((e) => ExtraChargeModel.fromJson(e as Map<String, dynamic>)).toList() ?? const [],
+      totalTax: json['total_tax'] as num? ?? json['tax'] as num? ?? 0,
+      taxes: (json['taxes'] as List<dynamic>?)?.map((e) => TaxChargeModel.fromJson(e as Map<String, dynamic>)).toList() ?? const [],
       items: (json['items'] as List<dynamic>? ?? []).map((x) => Product.fromJson(x as Map<String, dynamic>)).toList(),
       createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),
     );
@@ -68,6 +78,10 @@ class Quotation extends Equatable {
   final QuotationStatus quotationStatus;
   final num totalQuantity;
   final num grandTotal;
+  final num totalCharges;
+  final List<ExtraChargeModel> charges;
+  final num totalTax;
+  final List<TaxChargeModel> taxes;
   final List<Product> items;
   final DateTime? createdAt;
 
@@ -82,6 +96,10 @@ class Quotation extends Equatable {
     QuotationStatus? quotationStatus,
     num? totalQuantity,
     num? grandTotal,
+    num? totalCharges,
+    List<ExtraChargeModel>? charges,
+    num? totalTax,
+    List<TaxChargeModel>? taxes,
     List<Product>? items,
     CustomerModel? customerModel,
     DateTime? createdAt,
@@ -97,6 +115,10 @@ class Quotation extends Equatable {
       quotationStatus: quotationStatus ?? this.quotationStatus,
       totalQuantity: totalQuantity ?? this.totalQuantity,
       grandTotal: grandTotal ?? this.grandTotal,
+      totalCharges: totalCharges ?? this.totalCharges,
+      charges: charges ?? this.charges,
+      totalTax: totalTax ?? this.totalTax,
+      taxes: taxes ?? this.taxes,
       items: items ?? this.items,
       customerModel: customerModel ?? this.customerModel,
       createdAt: createdAt ?? this.createdAt,
@@ -114,6 +136,10 @@ class Quotation extends Equatable {
     'quotation_status': quotationStatus,
     'total_quantity': totalQuantity,
     'grand_total': grandTotal,
+    'total_charges': totalCharges,
+    'charges': charges.map((e) => e.toJson()).toList(),
+    'total_tax': totalTax,
+    'taxes': taxes.map((e) => e.toJson()).toList(),
     'items': items.map((x) => x.toJson()).toList(),
     'customer_model': customerModel.toJson(),
     'created_at': createdAt?.toIso8601String(),
@@ -121,7 +147,7 @@ class Quotation extends Equatable {
 
   @override
   String toString() {
-    return '$id, $uuid, $companyId, $customerId, $customer, $referenceId, $quotationName, $quotationStatus, $totalQuantity, $grandTotal, $items, $customerModel, $createdAt';
+    return '$id, $uuid, $companyId, $customerId, $customer, $referenceId, $quotationName, $quotationStatus, $totalQuantity, $grandTotal, $totalCharges, $charges, $totalTax, $taxes, $items, $customerModel, $createdAt';
   }
 
   @override
@@ -136,6 +162,10 @@ class Quotation extends Equatable {
     quotationStatus,
     totalQuantity,
     grandTotal,
+    totalCharges,
+    charges,
+    totalTax,
+    taxes,
     items,
     customerModel,
     createdAt,

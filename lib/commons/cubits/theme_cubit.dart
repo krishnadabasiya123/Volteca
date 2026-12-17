@@ -18,7 +18,7 @@ class ThemeCubit extends Cubit<ThemeMode> {
     return switch (HiveUtils.instance.getCurrentTheme()) {
       'dark' => ThemeMode.dark,
       'light' => ThemeMode.light,
-      _ => ThemeMode.system,
+      _ => ThemeMode.light,
     };
   }
 

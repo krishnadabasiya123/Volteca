@@ -8,6 +8,7 @@ class UserDetails extends Equatable {
     required this.username,
     required this.email,
     required this.type,
+    this.isTaxAllowed = false,
     this.fullName = '',
     this.countryCode = '+91',
     this.mobileNumber = '',
@@ -17,12 +18,12 @@ class UserDetails extends Equatable {
     this.stateId = 0,
     this.cityId = 0,
     this.pincode = '',
+    this.totalQuotation = 0,
+    this.totalOrders = 0,
   });
 
   factory UserDetails.fromJson(Map<String, dynamic> json) {
-    final employee = json['employee'] is Map<String, dynamic>
-        ? json['employee'] as Map<String, dynamic>
-        : null;
+    final employee = json['employee'] is Map<String, dynamic> ? json['employee'] as Map<String, dynamic> : null;
     return UserDetails(
       id: json['id'] as int? ?? 0,
       uuid: json['uuid']?.toString() ?? '',
@@ -39,6 +40,9 @@ class UserDetails extends Equatable {
       stateId: (employee?['state_id'] ?? json['state_id']) as int? ?? 0,
       cityId: (employee?['city_id'] ?? json['city_id']) as int? ?? 0,
       pincode: (employee?['pincode'] ?? json['pincode'])?.toString() ?? '',
+      totalQuotation: json['total_quotations'] as num? ?? 0,
+      totalOrders: json['total_orders'] as num? ?? 0,
+      isTaxAllowed: json['apply_tax'] as bool? ?? false,
     );
   }
 
@@ -68,6 +72,9 @@ class UserDetails extends Equatable {
   final int stateId;
   final int cityId;
   final String pincode;
+  final num totalQuotation;
+  final num totalOrders;
+  final bool isTaxAllowed;
 
   UserDetails copyWith({
     int? id,
@@ -85,6 +92,9 @@ class UserDetails extends Equatable {
     int? stateId,
     int? cityId,
     String? pincode,
+    num? totalQuotation,
+    num? totalOrders,
+    bool? isTaxAllowed,
   }) {
     return UserDetails(
       id: id ?? this.id,
@@ -102,6 +112,9 @@ class UserDetails extends Equatable {
       stateId: stateId ?? this.stateId,
       cityId: cityId ?? this.cityId,
       pincode: pincode ?? this.pincode,
+      totalQuotation: totalQuotation ?? this.totalQuotation,
+      totalOrders: totalOrders ?? this.totalOrders,
+      isTaxAllowed: isTaxAllowed ?? this.isTaxAllowed,
     );
   }
 
@@ -121,11 +134,14 @@ class UserDetails extends Equatable {
     'state_id': stateId,
     'city_id': cityId,
     'pincode': pincode,
+    'total_quotation': totalQuotation,
+    'total_orders': totalOrders,
+    'is_tax_allowed': isTaxAllowed,
   };
 
   @override
   String toString() {
-    return '$id, $uuid, $name, $username, $email, $type, $fullName, $countryCode, $mobileNumber, $designation, $address, $countryId, $stateId, $cityId, $pincode';
+    return '$id, $uuid, $name, $username, $email, $type, $fullName, $countryCode, $mobileNumber, $designation, $address, $countryId, $stateId, $cityId, $pincode $totalQuotation, $totalOrders $isTaxAllowed ';
   }
 
   @override
@@ -145,5 +161,8 @@ class UserDetails extends Equatable {
     stateId,
     cityId,
     pincode,
+    totalQuotation,
+    totalOrders,
+    isTaxAllowed,
   ];
 }

@@ -8,13 +8,21 @@ class CountryLocalizations {
   final Locale locale;
 
   static CountryLocalizations? of(BuildContext context) {
-    return Localizations.of<CountryLocalizations>(context, CountryLocalizations);
+    return Localizations.of<CountryLocalizations>(
+      context,
+      CountryLocalizations,
+    );
   }
 
-  static const LocalizationsDelegate<CountryLocalizations> delegate = _CountryLocalizationsDelegate();
+  static const LocalizationsDelegate<CountryLocalizations> delegate =
+      _CountryLocalizationsDelegate();
 
-  static LocalizationsDelegate<CountryLocalizations> getDelegate({bool enableLocalization = true}) {
-    return _CountryLocalizationsDelegate(enableLocalization: enableLocalization);
+  static LocalizationsDelegate<CountryLocalizations> getDelegate({
+    bool enableLocalization = true,
+  }) {
+    return _CountryLocalizationsDelegate(
+      enableLocalization: enableLocalization,
+    );
   }
 
   late Map<String, String> _localizedStrings;
@@ -22,7 +30,9 @@ class CountryLocalizations {
   /// Loads localized country strings from country_code_picker bundle, with fallback policies.
   Future<bool> load() async {
     try {
-      final jsonString = await rootBundle.loadString('packages/country_code_picker/src/i18n/${locale.languageCode}.json');
+      final jsonString = await rootBundle.loadString(
+        'packages/country_code_picker/src/i18n/${locale.languageCode}.json',
+      );
       final jsonMap = json.decode(jsonString) as Map<String, dynamic>;
 
       _localizedStrings = jsonMap.map((key, value) {
@@ -31,7 +41,9 @@ class CountryLocalizations {
     } on Exception catch (_) {
       try {
         // Fallback to English if the specific language asset is missing
-        final jsonString = await rootBundle.loadString('packages/country_code_picker/src/i18n/en.json');
+        final jsonString = await rootBundle.loadString(
+          'packages/country_code_picker/src/i18n/en.json',
+        );
         final jsonMap = json.decode(jsonString) as Map<String, dynamic>;
 
         _localizedStrings = jsonMap.map((key, value) {
@@ -52,7 +64,8 @@ class CountryLocalizations {
   }
 }
 
-class _CountryLocalizationsDelegate extends LocalizationsDelegate<CountryLocalizations> {
+class _CountryLocalizationsDelegate
+    extends LocalizationsDelegate<CountryLocalizations> {
   const _CountryLocalizationsDelegate({this.enableLocalization = true});
   final bool enableLocalization;
 

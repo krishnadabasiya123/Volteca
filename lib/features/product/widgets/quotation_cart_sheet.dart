@@ -119,18 +119,18 @@ class _QuotationQtySheetState extends State<_QuotationQtySheet> {
     super.initState();
     final initial = widget.initialQty;
     _qty = ValueNotifier<num>(initial);
-    _qtyController.text = initial.toString();
+    // _qtyController.text = initial.toString();
+    _qtyController.text = initial > 0 ? initial.toString() : '';
 
-    final initialSellingPrice = widget.initialQty > 0
-        ? (widget.product.sellPrice > 0 ? widget.product.sellPrice : widget.product.actualProductPrice)
-        : widget.product.actualProductPrice;
+    final initialSellingPrice = widget.initialQty > 0 ? (widget.product.sellPrice > 0 ? widget.product.sellPrice : widget.product.actualProductPrice) : widget.product.actualProductPrice;
     _sellingPrice = ValueNotifier<num>(initialSellingPrice);
     _sellingPriceController.text = initialSellingPrice.formatAmount();
     _sameAsOriginal.value = initialSellingPrice > 0 && initialSellingPrice == widget.product.actualProductPrice;
 
     final initialDiscount = widget.initialQty > 0 ? widget.product.discount : 0;
     _discount = ValueNotifier<num>(initialDiscount);
-    _discountController.text = initialDiscount.formatAmount();
+    // _discountController.text = initialDiscount.formatAmount();
+    _discountController.text = initialDiscount > 0 ? initialDiscount.formatAmount() : '';
   }
 
   @override
@@ -257,7 +257,6 @@ class _QuotationQtySheetState extends State<_QuotationQtySheet> {
                 state.exception.errorMessageKey.tr,
                 type: AppSnackType.error,
               );
-              Get.back<void>();
             }
           },
         ),
@@ -297,7 +296,6 @@ class _QuotationQtySheetState extends State<_QuotationQtySheet> {
                 state.error.errorMessageKey.tr,
                 type: AppSnackType.error,
               );
-              Get.back<void>();
             }
           },
         ),
@@ -387,6 +385,7 @@ class _QuotationQtySheetState extends State<_QuotationQtySheet> {
                     child: CustomTextField(
                       controller: _qtyController,
                       textAlign: TextAlign.center,
+                      hintText: '0',
                       keyboardType: TextInputType.number,
                       inputFormatters: [
                         FilteringTextInputFormatter.digitsOnly,
