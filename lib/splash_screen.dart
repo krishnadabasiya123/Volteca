@@ -430,14 +430,16 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     _hasNavigated = true;
 
     final settingData = context.read<AppConfigCubit>().fetchConfig();
-    if (settingData.isForceUpdate) {
-      Get.offNamed<void>(Routes.forceUpdate, arguments: {'appUrl': settingData.url});
-      return;
-    }
+
     if (settingData.isMaintance) {
       Get.offNamed<void>(
         Routes.maintenanceScreen,
       );
+      return;
+    }
+
+    if (settingData.isForceUpdate) {
+      Get.offNamed<void>(Routes.forceUpdate, arguments: {'appUrl': settingData.url});
       return;
     }
 
