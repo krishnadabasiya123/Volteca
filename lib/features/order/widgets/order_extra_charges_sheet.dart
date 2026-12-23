@@ -121,25 +121,12 @@ class _OrderExtraChargesSheetState extends State<_OrderExtraChargesSheet> {
         .where((e) => (e['title'] as String).isNotEmpty || (e['amount'] as double) > 0)
         .toList();
 
-    final taxesPayload = widget.order.taxes.isNotEmpty
-        ? widget.order.taxes
-              .map(
-                (tax) => <String, dynamic>{
-                  'id': tax.id,
-                  'name': tax.name,
-                  'rate': tax.rate,
-                },
-              )
-              .toList()
-        : null;
-
     HapticFeedback.lightImpact();
     ctx.read<AddOrderItemForEditCubit>().addOrderItemForEdit(
       orderId: widget.order.id,
       deliveryNote: widget.order.deliveryNote,
       items: const [],
       extraCharges: payload,
-      taxes: taxesPayload,
     );
   }
 

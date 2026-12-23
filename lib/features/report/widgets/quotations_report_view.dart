@@ -336,7 +336,7 @@ class _QuotationHeroSummaryCard extends StatelessWidget {
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: CustomText(
-              '$currencySymbol${report.totalQuotationAmount.formatAmount()}',
+              report.totalQuotationAmount.formatIndianCompact(symbol: currencySymbol),
               fontSize: 22.rf(context),
               fontWeight: FontWeight.w700,
               color: isLoading ? context.textSecondary : Colors.white,
@@ -791,7 +791,7 @@ class _SelectedDayInspector extends StatelessWidget {
               Expanded(
                 child: _DayStat(
                   label: AppLabels.amount.tr,
-                  value: '$currencySymbol${selected.quotationAmount.formatAmount()}',
+                  value: selected.quotationAmount.formatIndianCompact(symbol: currencySymbol),
                   valueColor: isLoading ? context.textSecondary : context.success,
                   dotColor: isLoading ? context.textSecondary : context.success,
                 ),
@@ -1016,9 +1016,9 @@ class _InteractiveDailyChartState extends State<_InteractiveDailyChart> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              _AxisLabel(_formatCompact(widget.axisMax)),
-              _AxisLabel(_formatCompact(widget.axisMax * 0.66)),
-              _AxisLabel(_formatCompact(widget.axisMax * 0.33)),
+              _AxisLabel(widget.axisMax.formatIndianCompact()),
+              _AxisLabel((widget.axisMax * 0.66).formatIndianCompact()),
+              _AxisLabel((widget.axisMax * 0.33).formatIndianCompact()),
               const _AxisLabel('0'),
             ],
           ),
@@ -1727,16 +1727,4 @@ void _paintDashedLine(
     canvas.drawLine(start + unit * dist, start + unit * segEnd, paint);
     dist += dashLen + gapLen;
   }
-}
-
-String _formatCompact(num value) {
-  if (value >= 100000) {
-    final l = value / 100000;
-    return '${l == l.roundToDouble() ? l.toInt() : l.toStringAsFixed(1)}L';
-  }
-  if (value >= 1000) {
-    final k = value / 1000;
-    return '${k == k.roundToDouble() ? k.toInt() : k.toStringAsFixed(1)}K';
-  }
-  return value.toInt().toString();
 }

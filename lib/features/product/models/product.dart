@@ -2,6 +2,8 @@ import 'package:get/get.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/features/product/models/brand.dart';
 import 'package:voltaca/features/product/models/category.dart';
+import 'package:voltaca/features/product/models/enums/tax_type.dart';
+import 'package:voltaca/features/sales/models/tax_charge_model.dart';
 
 class Product extends Equatable {
   const Product({
@@ -26,6 +28,8 @@ class Product extends Equatable {
     this.isSyncWithServer = false,
     this.netAmount = 0,
     this.orderCartQty = 0,
+    this.tax = const TaxChargeModel(id: 0, name: '', rate: 0),
+    this.taxtype = TaxType.excluded,
   });
 
   factory Product.empty() {
@@ -70,6 +74,8 @@ class Product extends Equatable {
       sellPrice: num.tryParse(json['selling_price']?.toString() ?? '0') ?? 0,
       discount: num.tryParse(json['discount_percentage']?.toString() ?? '0') ?? 0,
       netAmount: num.tryParse(json['net_amount']?.toString() ?? '0') ?? 0,
+      tax: json['tax'] is Map ? TaxChargeModel.fromJson(Map<String, dynamic>.from(json['tax'] as Map)) : TaxChargeModel.empty(),
+      taxtype: TaxType.fromKey(json['tax_type']?.toString() ?? ''),
     );
   }
 
@@ -94,6 +100,8 @@ class Product extends Equatable {
   final bool isSyncWithServer;
   final num netAmount;
   final num orderCartQty;
+  final TaxChargeModel tax;
+  final TaxType taxtype;
 
   Product copyWith({
     int? id,
@@ -117,6 +125,8 @@ class Product extends Equatable {
     num? quantity,
     num? netAmount,
     num? orderCartQty,
+    TaxChargeModel? tax,
+    TaxType? taxtype,
   }) {
     return Product(
       id: id ?? this.id,
@@ -140,6 +150,8 @@ class Product extends Equatable {
       discount: discount ?? this.discount,
       netAmount: netAmount ?? this.netAmount,
       orderCartQty: orderCartQty ?? this.orderCartQty,
+      tax: tax ?? this.tax,
+      taxtype: taxtype ?? this.taxtype,
     );
   }
 
@@ -165,11 +177,13 @@ class Product extends Equatable {
     'quantity': quantity,
     'net_amount': netAmount,
     'order_cart_qty': orderCartQty,
+    'tax': tax.toJson(),
+    'tax_type': taxtype.key,
   };
 
   @override
   String toString() {
-    return '$id, $uuid, $companyId, $productCode, $name, $description,  $actualProductPrice, $isActiveDeleted, $category, $brand, $unit, $availableStock , $image, $lastSyncedAt, $quotationCartQty  $isSyncWithServer $quantity $sellPrice $discount $netAmount $orderCartQty';
+    return '$id, $uuid, $companyId, $productCode, $name, $description,  $actualProductPrice, $isActiveDeleted, $category, $brand, $unit, $availableStock , $image, $lastSyncedAt, $quotationCartQty  $isSyncWithServer $quantity $sellPrice $discount $netAmount $orderCartQty $tax $taxtype';
   }
 
   @override
@@ -195,19 +209,30 @@ class Product extends Equatable {
     discount,
     netAmount,
     orderCartQty,
+    tax,
+    taxtype,
   ];
 
-  num get finalPrice => sellPrice - (sellPrice * discount / 100);
+  num get basePrice => sellPrice > 0 ? sellPrice : actualProductPrice;
 
-  num get effectivePrice => finalPrice;
+  num get calculateSellPrice {
+    if (taxtype == TaxType.included && tax.rate > 0) {
+      return basePrice / (1 + tax.rate / 100);
+    }
+    return basePrice;
+  }
 
-  num get quotationLineTotal => finalPrice * quotationCartQty;
+  num get finalPrice => calculateSellPrice - (calculateSellPrice * discount / 100);
+
+  num get effectivePrice => finalPrice + (finalPrice * tax.rate / 100);
+
+  num get quotationLineTotal => effectivePrice * quotationCartQty;
 
   String get formattedEffectivePrice => '₹${effectivePrice.formatAmount()}';
 
   String get formattedQuotationLineTotal => '₹${quotationLineTotal.formatAmount()}';
 
-  num get orderLineTotal => finalPrice * orderCartQty;
+  num get orderLineTotal => effectivePrice * orderCartQty;
 
   String get formattedOrderLineTotal => '₹${orderLineTotal.formatAmount()}';
 

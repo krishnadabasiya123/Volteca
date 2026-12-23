@@ -1,28 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:voltaca/commons/cubits/user_detail_cubit.dart';
 import 'package:voltaca/commons/widgets/app_scaffold.dart';
 import 'package:voltaca/commons/widgets/app_snackbar.dart';
 import 'package:voltaca/commons/widgets/custom_appbar.dart';
 import 'package:voltaca/commons/widgets/custom_images_widget.dart';
 import 'package:voltaca/commons/widgets/custom_text_widget.dart';
-import 'package:voltaca/core/api/api_config.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
 import 'package:voltaca/features/order/cubits/get_order_cubit.dart';
 import 'package:voltaca/features/order/cubits/order_detail_cubit.dart';
 import 'package:voltaca/features/order/models/order.dart';
-import 'package:voltaca/features/order/repositories/order_repository.dart';
 import 'package:voltaca/features/order/widgets/order_delivery_sheet.dart';
 import 'package:voltaca/features/order/widgets/order_extra_charges_sheet.dart';
 import 'package:voltaca/features/order/widgets/order_item_add_products_sheet.dart';
 import 'package:voltaca/features/order/widgets/order_item_card.dart';
 import 'package:voltaca/features/order/widgets/order_item_edit_sheet.dart';
 import 'package:voltaca/features/product/widgets/order_remove_dialogue.dart';
-import 'package:voltaca/features/sales/models/tax_charge_model.dart';
 import 'package:voltaca/features/sales/widgets/charges_and_tax_section.dart';
-import 'package:voltaca/features/sales/widgets/tax_sheet.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 import 'package:voltaca/utils/ui_utils.dart';
 
@@ -100,8 +95,9 @@ class _OrderDetailView extends StatelessWidget {
                 // ],
               ),
               bottomNavigation: _buildStickyOrderSummary(context, state, isDark),
-              body: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
+              body: SizedBox.expand(
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
                 padding: EdgeInsets.fromLTRB(14.rw(context), 12.rh(context), 14.rw(context), 20.rh(context)),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -200,10 +196,10 @@ class _OrderDetailView extends StatelessWidget {
                                       orderId: currentOrder.id,
                                       onConfirm: () {
                                         if (!context.mounted) return;
-                                        context.read<GetOrderCubit>().removeOrderItemLocally(
-                                          orderId: currentOrder.id,
-                                          productId: item.productId,
-                                        );
+                                        // context.read<GetOrderCubit>().removeOrderItemLocally(
+                                        //   orderId: currentOrder.id,
+                                        //   productId: item.productId,
+                                        // );
                                       },
                                     );
                                   }
@@ -225,13 +221,9 @@ class _OrderDetailView extends StatelessWidget {
                     // 4. Extra Charges & Tax Section (combined compact card)
                     Builder(
                       builder: (context) {
-                        final userState = context.watch<UserDetailsCubit>().state;
-                        final isTaxAllowed = userState is UserDetailsSuccess && userState.profileData.isTaxAllowed;
                         final showCharges = currentOrder.charges.isNotEmpty || currentOrder.isEditOrder;
-                        final canEditTax = currentOrder.isEditOrder && isTaxAllowed;
-                        final showTaxes = currentOrder.taxes.isNotEmpty || canEditTax;
 
-                        if (!showCharges && !showTaxes) {
+                        if (!showCharges) {
                           return const SizedBox.shrink();
                         }
 
@@ -241,26 +233,11 @@ class _OrderDetailView extends StatelessWidget {
                             10.rhSizedBox(context),
                             ChargesAndTaxSection(
                               charges: currentOrder.charges,
-                              taxes: currentOrder.taxes,
                               showCharges: showCharges,
-                              showTaxes: showTaxes,
                               canEditCharges: currentOrder.isEditOrder,
-                              canEditTaxes: canEditTax,
                               onEditCharges: () {
                                 HapticFeedback.lightImpact();
                                 showOrderExtraChargesSheet(context, order: currentOrder);
-                              },
-                              onEditTaxes: () {
-                                HapticFeedback.lightImpact();
-                                showTaxBottomSheet(
-                                  context,
-                                  initialTaxes: currentOrder.taxes,
-                                  onSave: (updatedTaxes) => _saveOrderTaxes(
-                                    context,
-                                    order: currentOrder,
-                                    taxes: updatedTaxes,
-                                  ),
-                                );
                               },
                             ),
                           ],
@@ -269,56 +246,13 @@ class _OrderDetailView extends StatelessWidget {
                     ),
                   ],
                 ),
+                ),
               ),
             );
           },
         );
       },
     );
-  }
-
-  Future<bool> _saveOrderTaxes(
-    BuildContext context, {
-    required OrderModel order,
-    required List<TaxChargeModel> taxes,
-  }) async {
-    try {
-      final response = await OrderRepository().addOrderItem(
-        orderId: order.id,
-        deliveryNote: order.deliveryNote,
-        items: const [],
-        extraCharges: order.charges
-            .map(
-              (charge) => <String, dynamic>{
-                'title': charge.title,
-                'amount': charge.amount,
-              },
-            )
-            .toList(),
-        taxes: taxes
-            .map(
-              (tax) => <String, dynamic>{
-                'id': tax.id,
-                'name': tax.name,
-                'rate': tax.rate,
-              },
-            )
-            .toList(),
-      );
-      if (!context.mounted) return false;
-      final updatedOrder = response['order'] as OrderModel;
-      final message = response['message']?.toString() ?? '';
-      context.read<GetOrderCubit>().replaceOrder(order: updatedOrder);
-      if (message.isNotEmpty) {
-        context.showSnack(message, type: AppSnackType.success);
-      }
-      return true;
-    } catch (e) {
-      if (!context.mounted) return false;
-      final errorMsg = e is ApiException ? e.errorMessageKey : e.toString();
-      context.showSnack(errorMsg, type: AppSnackType.error);
-      return false;
-    }
   }
 
   Widget _buildCustomerInfoCard(BuildContext context, OrderDetailState state, bool isDark) {
@@ -537,14 +471,6 @@ class _OrderDetailView extends StatelessWidget {
                         '$currencySymbol${state.itemsSubtotal.formatAmount()}',
                       ),
 
-                      if (state.order.taxes.isNotEmpty) ...[
-                        6.rhSizedBox(context),
-                        _summaryRow(
-                          context,
-                          AppLabels.tax.tr,
-                          '+${state.order.taxes.fold<num>(0, (sum, tax) => sum + tax.rate).formatAmount()}%',
-                        ),
-                      ],
                       6.rhSizedBox(context),
                       _summaryRow(
                         context,

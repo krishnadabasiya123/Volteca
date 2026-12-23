@@ -21,4 +21,6 @@ class Routes {
   static const productDetailScreen = '/productDetailScreen';
   static const viewQuotationPdfScreen = '/viewQuotationPdfScreen';
   static const reportScreen = '/reportScreen';
+  static const forceUpdate = '/forceUpdateScreen';
+  static const maintenanceScreen = '/maintenanceScreen';
 }

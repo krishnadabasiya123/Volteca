@@ -217,49 +217,38 @@ class GetQuotationCubit extends Cubit<GetQuotationState> {
     }
   }
 
-  void removeQuotationItemLocally({
-    required int quotationId,
-    required int productId,
-  }) {
-    if (state is GetQuotationSuccess && !isClosed) {
-      final currentState = state as GetQuotationSuccess;
-      final index = currentState.quotations.indexWhere((q) => q.id == quotationId);
-      if (index == -1) return;
+  // Future<void> setQuotationStatusDoneLocally({required int quotationId}) async {
+  //   if (state is GetQuotationSuccess && !isClosed) {
+  //     final currentState = state as GetQuotationSuccess;
+  //     final index = currentState.quotations.indexWhere((q) => q.id == quotationId);
+  //     if (index == -1) return;
 
-      final quotation = currentState.quotations[index];
-      final updatedItems = quotation.items.where((item) => item.id != productId).toList();
-      if (updatedItems.length == quotation.items.length) return;
+  //     final quotation = currentState.quotations[index];
+  //     final updatedQuotation = quotation.copyWith(quotationStatus: QuotationStatus.done);
 
-      final updatedTotalQty = updatedItems.fold<num>(0, (sum, item) => sum + item.quantity);
-      final updatedItemsSubtotal = updatedItems.fold<num>(0, (sum, item) {
-        final unitPrice = item.effectivePrice > 0 ? item.effectivePrice : item.actualProductPrice;
-        final lineTotal = item.netAmount > 0 ? item.netAmount : unitPrice * item.quantity;
-        return sum + lineTotal;
-      });
-      final extraChargesTotal = quotation.totalCharges > 0 ? quotation.totalCharges : quotation.charges.fold<num>(0, (sum, charge) => sum + charge.amount);
-      final updatedTax = updatedItems.isEmpty
-          ? 0
-          : (quotation.totalTax > 0 && quotation.taxes.isNotEmpty ? updatedItemsSubtotal * quotation.taxes.fold<num>(0, (sum, t) => sum + t.rate) / 100 : quotation.totalTax);
-      final rawGrandTotal = updatedItemsSubtotal + updatedTax + (updatedItems.isEmpty ? 0 : extraChargesTotal);
-      final updatedGrandTotal = num.parse(rawGrandTotal.toStringAsFixed(2));
-      final updatedQuotation = quotation.copyWith(
-        items: updatedItems,
-        totalQuantity: updatedTotalQty,
-        totalTax: updatedTax,
-        grandTotal: updatedGrandTotal,
-      );
-
-      final updatedList = [...currentState.quotations];
-      updatedList[index] = updatedQuotation;
-      emit(currentState.copyWith(quotations: updatedList));
-    }
-  }
-
+  //     final updatedList = [...currentState.quotations];
+  //     updatedList[index] = updatedQuotation;
+  //     emit(currentState.copyWith(quotations: updatedList));
+  //   }
+  // }
   Future<void> setQuotationStatusDoneLocally({required int quotationId}) async {
     if (state is GetQuotationSuccess && !isClosed) {
       final currentState = state as GetQuotationSuccess;
       final index = currentState.quotations.indexWhere((q) => q.id == quotationId);
       if (index == -1) return;
+
+      final showDone = currentState.quotationStatuses.isEmpty || currentState.quotationStatuses.contains(QuotationStatus.done.key);
+
+      if (!showDone) {
+        final updatedList = [...currentState.quotations]..removeAt(index);
+        emit(
+          currentState.copyWith(
+            quotations: updatedList,
+            total: (currentState.total - 1).clamp(0, currentState.total),
+          ),
+        );
+        return;
+      }
 
       final quotation = currentState.quotations[index];
       final updatedQuotation = quotation.copyWith(quotationStatus: QuotationStatus.done);

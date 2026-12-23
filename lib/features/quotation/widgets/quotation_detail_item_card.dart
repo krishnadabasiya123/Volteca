@@ -5,6 +5,7 @@ import 'package:voltaca/commons/widgets/custom_images_widget.dart';
 import 'package:voltaca/commons/widgets/custom_text_widget.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
+import 'package:voltaca/features/product/models/enums/tax_type.dart';
 import 'package:voltaca/features/product/models/product.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 
@@ -81,15 +82,40 @@ class QuotationDetailItemCard extends StatelessWidget {
                       color: context.textSecondary.withValues(alpha: 0.8),
                       maxLines: 1,
                     ),
-                    if (item.discount > 0) ...[
+                    if (item.discount > 0 || item.tax.rate > 0) ...[
                       3.rhSizedBox(context),
-                      CustomText(
-                        '${AppLabels.appliedDiscount.tr} : ${item.discount.formatAmount()}%',
-                        fontSize: 11.5.rf(context),
-                        fontWeight: FontWeight.w500,
-                        color: context.success,
-                        maxLines: 1,
+                      Wrap(
+                        spacing: 10.rw(context),
+                        runSpacing: 2.rh(context),
+                        children: [
+                          if (item.discount > 0)
+                            CustomText(
+                              '${AppLabels.appliedDiscount.tr} : ${item.discount.formatAmount()}%',
+                              fontSize: 11.5.rf(context),
+                              fontWeight: FontWeight.w500,
+                              color: context.success,
+                              maxLines: 1,
+                            ),
+                          if (item.tax.rate > 0)
+                            CustomText(
+                              '${AppLabels.tax.tr} : ${item.tax.rate.formatAmount()}%',
+                              fontSize: 11.5.rf(context),
+                              fontWeight: FontWeight.w500,
+                              color: context.error,
+                              maxLines: 1,
+                            ),
+                        ],
                       ),
+                      if (item.tax.rate > 0 && item.taxtype == TaxType.excluded) ...[
+                        2.rhSizedBox(context),
+                        CustomText(
+                          '$currencySymbol${item.finalPrice.toStringAsFixed(2)} + $currencySymbol${(item.effectivePrice - item.finalPrice).toStringAsFixed(2)} (${AppLabels.tax.tr})',
+                          fontSize: 11.rf(context),
+                          fontWeight: FontWeight.w500,
+                          color: context.primary,
+                          maxLines: 2,
+                        ),
+                      ],
                     ],
                   ],
                 ),
@@ -118,11 +144,32 @@ class QuotationDetailItemCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              CustomText(
-                '${item.quantity.formatAmount()}${item.unit.isNotEmpty ? ' ${item.unit}' : ''} × $currencySymbol${item.effectivePrice.formatAmount()}',
-                fontSize: 12.5.rf(context),
-                fontWeight: FontWeight.w500,
-                color: context.textSecondary,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CustomText(
+                    '${item.quantity.formatAmount()}${item.unit.isNotEmpty ? ' ${item.unit}' : ''} × ',
+                    fontSize: 12.5.rf(context),
+                    fontWeight: FontWeight.w500,
+                    color: context.textSecondary,
+                  ),
+                  if (item.sellPrice > 0 && item.sellPrice.formatAmount() != item.effectivePrice.formatAmount()) ...[
+                    CustomText(
+                      '$currencySymbol${item.sellPrice.formatAmount()}',
+                      fontSize: 11.5.rf(context),
+                      fontWeight: FontWeight.w400,
+                      color: context.textSecondary.withValues(alpha: 0.7),
+                      showLineThrough: true,
+                    ),
+                    4.rwSizedBox(context),
+                  ],
+                  CustomText(
+                    '$currencySymbol${item.effectivePrice.formatAmount()}',
+                    fontSize: 12.5.rf(context),
+                    fontWeight: FontWeight.w500,
+                    color: context.textSecondary,
+                  ),
+                ],
               ),
               CustomText(
                 '$currencySymbol${item.netAmount.formatAmount()}',

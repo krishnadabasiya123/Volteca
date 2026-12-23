@@ -22,8 +22,11 @@ import 'package:voltaca/utils/extensions/search_extensions.dart';
 
 class QuotationScreen extends StatefulWidget {
   const QuotationScreen({
+    this.onConvertToOrderSuccess,
     super.key,
   });
+
+  final VoidCallback? onConvertToOrderSuccess;
 
   @override
   State<QuotationScreen> createState() => _QuotationScreenState();
@@ -201,18 +204,20 @@ class _QuotationScreenState extends State<QuotationScreen> {
                                 quotation: item,
                                 actionShow: true,
                                 // initiallyExpanded: index == 0,
-                                onStatusTap: () => showQuotationStatusSheet(
-                                  context,
-                                  quotationId: item.id,
-                                  currentStatus: item.quotationStatus,
-                                ),
+                                onStatusTap: item.quotationStatus == QuotationStatus.done
+                                    ? null
+                                    : () => showQuotationStatusSheet(
+                                        context,
+                                        quotationId: item.id,
+                                        currentStatus: item.quotationStatus,
+                                      ),
                                 onConvertToOrder: () async {
                                   final selectedProducts = await showConvertToOrderSheet(
                                     context,
                                     quotation: item,
                                   );
                                   if (selectedProducts == null || selectedProducts.isEmpty) return;
-                                  Get.toNamed<void>(
+                                  final created = await Get.toNamed<dynamic>(
                                     Routes.addOrderScreen,
                                     arguments: {
                                       'isFromConvertOrder': true,
@@ -221,6 +226,9 @@ class _QuotationScreenState extends State<QuotationScreen> {
                                       'products': selectedProducts,
                                     },
                                   );
+                                  if (created == true && mounted) {
+                                    widget.onConvertToOrderSuccess?.call();
+                                  }
                                 },
                                 onViewPdf: () async {
                                   final pdfType = await showQuotationPdfOptionDialogue(context);

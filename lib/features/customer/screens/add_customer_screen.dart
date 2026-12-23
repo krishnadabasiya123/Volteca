@@ -1,5 +1,3 @@
-import 'dart:developer';
-
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -98,7 +96,6 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
   void initState() {
     super.initState();
     context.read<GetCountryCubit>().getCountry();
-    log('widget.isEdit ${widget.isEdit}');
     if (widget.isEdit && widget.customer != null) {
       final c = widget.customer!;
       _nameController.text = c.name;
@@ -107,7 +104,6 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
       _addressController.text = c.address;
       _pincodeController.text = c.pincode;
       _selectedCountryCode = c.countryCode.isNotEmpty ? c.countryCode : '+91';
-
       selectedCountryId.value = c.countryId > 0 ? c.countryId : -1;
       selectedStateId.value = c.stateId > 0 ? c.stateId : -1;
       selectedCityId.value = c.cityId > 0 ? c.cityId : -1;
@@ -215,7 +211,6 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                             final disable = countryState is GetCountryLoading || stateState is GetStateLoading || cityState is GetCityLoading;
                             final isAddLoading = addState is AddCustomerLoading;
                             final isUpdateLoading = updateState is UpdateCustomerLoading;
-
                             return Container(
                               padding: EdgeInsets.symmetric(
                                 horizontal: 16.rw(context),
@@ -239,7 +234,6 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                               child: CustomButton.filled(
                                 isLoading: widget.isEdit ? isUpdateLoading : isAddLoading,
                                 text: widget.isEdit ? AppLabels.updateCustomer.tr : AppLabels.saveCustomer.tr,
-
                                 stretch: true,
                                 height: 48.rh(context),
                                 borderRadius: BorderRadius.circular(14),
@@ -309,7 +303,6 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                   ),
                 ),
                 10.rhSizedBox(context),
-
                 // Section 1 Container
                 _buildCardContainer(
                   context: context,
@@ -328,7 +321,6 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                       fillColor: context.isDark ? null : const Color(0xFFF8FAFC),
                     ),
                     14.rhSizedBox(context),
-
                     // Phone Number
                     CustomTextField(
                       controller: _phoneController,
@@ -412,9 +404,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                     ),
                   ],
                 ),
-
                 10.rhSizedBox(context),
-
                 // Section 2: Address & Location Title (Outside Container)
                 Padding(
                   padding: EdgeInsets.only(left: 4.rw(context)),
@@ -426,7 +416,6 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                   ),
                 ),
                 10.rhSizedBox(context),
-
                 // Section 2 Container
                 _buildCardContainer(
                   context: context,
@@ -434,63 +423,27 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                     // Address Field (Multi-line)
                     CustomTextField(
                       controller: _addressController,
-
                       focusNode: _addressFocus,
-                      nextFocus: _cityFocus,
-
+                      nextFocus: _countryFocus,
                       hintText: AppLabels.addressHint.tr,
                       maxLines: 3,
-                      keyboardType: TextInputType.streetAddress,
+                      textInputAction: TextInputAction.next,
+
+                      // keyboardType: TextInputType.,
                       borderRadius: 14,
                       fillColor: context.isDark ? null : const Color(0xFFF8FAFC),
                     ),
                     14.rhSizedBox(context),
-
-                    // City & District Side by Side
-                    // CustomTextField(
-                    //   controller: _countryController,
-                    //   focusNode: _countryFocus,
-                    //   nextFocus: _stateFocus,
-
-                    //   isRequired: true,
-                    //   hintText: AppLabels.countryHint.tr,
-                    //   textInputAction: TextInputAction.next,
-                    //   borderRadius: 14,
-                    //   fillColor: context.isDark ? null : const Color(0xFFF8FAFC),
-                    // ),
                     _buildCountryField(),
                     14.rhSizedBox(context),
                     _buildStateField(),
-
-                    // District
-                    // CustomTextField(
-                    //   controller: _stateController,
-                    //   focusNode: _stateFocus,
-                    //   nextFocus: _cityFocus,
-
-                    //   hintText: AppLabels.stateHint.tr,
-                    //   textInputAction: TextInputAction.next,
-                    //   borderRadius: 14,
-                    //   fillColor: context.isDark ? null : const Color(0xFFF8FAFC),
-                    // ),
                     14.rhSizedBox(context),
                     _buildCityField(),
-                    // CustomTextField(
-                    //   controller: _cityController,
-                    //   focusNode: _cityFocus,
-                    //   nextFocus: _pincodeFocus,
-                    //   hintText: AppLabels.cityHint.tr,
-                    //   textInputAction: TextInputAction.next,
-                    //   borderRadius: 14,
-                    //   fillColor: context.isDark ? null : const Color(0xFFF8FAFC),
-                    // ),
                     14.rhSizedBox(context),
-
                     // Pincode
                     CustomTextField(
                       controller: _pincodeController,
                       focusNode: _pincodeFocus,
-
                       hintText: AppLabels.pincodeHint.tr,
                       keyboardType: TextInputType.number,
                       textInputAction: TextInputAction.done,
@@ -500,7 +453,6 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                     ),
                   ],
                 ),
-
                 24.rhSizedBox(context),
               ],
             ),
@@ -718,6 +670,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
             CustomTextField(
               controller: _cityController,
               focusNode: _cityFocus,
+              nextFocus: _pincodeFocus,
 
               hintText: isLoading
                   ? AppLabels.pleaseWait.tr

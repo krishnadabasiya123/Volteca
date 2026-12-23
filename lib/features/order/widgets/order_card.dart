@@ -6,7 +6,6 @@ import 'package:voltaca/commons/widgets/custom_images_widget.dart';
 import 'package:voltaca/commons/widgets/custom_text_widget.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
-import 'package:voltaca/features/order/cubits/get_order_cubit.dart';
 import 'package:voltaca/features/order/models/order.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 
@@ -56,7 +55,7 @@ class _OrderCardState extends State<OrderCard> {
     final isDark = context.isDark;
     final order = widget.order;
     final itemCountText = '${order.items.length} ${AppLabels.items.tr}';
-    final totalAmount = context.read<GetOrderCubit>().calculateOrderTotal(order);
+    // final totalAmount = context.read<GetOrderCubit>().calculateOrderTotal(order);
 
     return Container(
       decoration: BoxDecoration(
@@ -176,7 +175,7 @@ class _OrderCardState extends State<OrderCard> {
                           ),
                         ),
                         CustomText(
-                          '$currencySymbol${totalAmount.formatAmount()}',
+                          '$currencySymbol${order.grandTotal.formatAmount()}',
                           fontSize: 16.rf(context),
                           fontWeight: FontWeight.w500,
                           color: context.textPrimary,

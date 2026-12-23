@@ -295,9 +295,15 @@ class _SalesScreenState extends State<SalesScreen> with SingleTickerProviderStat
           Expanded(
             child: TabBarView(
               controller: _tabController,
-              children: const [
-                QuotationScreen(),
-                OrderScreen(),
+              children: [
+                QuotationScreen(
+                  onConvertToOrderSuccess: () {
+                    if (_tabController.index != 1) {
+                      _tabController.animateTo(1);
+                    }
+                  },
+                ),
+                const OrderScreen(),
               ],
             ),
           ),

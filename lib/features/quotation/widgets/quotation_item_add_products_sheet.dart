@@ -122,6 +122,10 @@ class _QuotationAddProductsSheetState extends State<_QuotationAddProductsSheet> 
             'quantity': item.quotationCartQty,
             'selling_price': item.sellPrice,
             'discount_percentage': item.discount,
+            'tax_percentage': {
+              'tax_id': item.tax.id,
+              'rate': item.tax.rate,
+            },
           },
         )
         .toList();
@@ -135,23 +139,12 @@ class _QuotationAddProductsSheetState extends State<_QuotationAddProductsSheet> 
         )
         .toList();
 
-    final taxesPayload = widget.quotation.taxes
-        .map(
-          (tax) => <String, dynamic>{
-            'id': tax.id,
-            'name': tax.name,
-            'rate': tax.rate,
-          },
-        )
-        .toList();
-
     HapticFeedback.lightImpact();
     context.read<AddQuotationItemForEditCubit>().addQuotationItemForEdit(
       quotationId: widget.quotation.id,
       customerId: widget.quotation.customerModel.id,
       items: itemsPayload,
       extraCharges: extraChargesPayload,
-      taxes: taxesPayload,
     );
   }
 
@@ -311,6 +304,12 @@ class _QuotationAddProductsSheetState extends State<_QuotationAddProductsSheet> 
                               image: product.image,
                               unitName: product.unit,
                               unitPrice: product.formattedEffectivePrice,
+                              sellPrice: product.sellPrice,
+                              discount: product.discount,
+                              taxPercentage: product.tax,
+                              taxType: product.taxtype,
+                              baseAfterDiscount: product.finalPrice,
+                              unitPriceWithTax: product.effectivePrice,
                               totalQty: product.quotationCartQty,
                               totalPrice: product.formattedQuotationLineTotal,
                               accentColor: ctx.primary,

@@ -333,34 +333,34 @@ class _ConvertToOrderSheetState extends State<_ConvertToOrderSheet> {
                 12.rhSizedBox(ctx),
 
                 // Live Selected Total Bar
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 14.rw(ctx), vertical: 10.rh(ctx)),
-                  decoration: BoxDecoration(
-                    color: isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: ctx.border.withValues(alpha: isDark ? 0.24 : 0.45),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      CustomText(
-                        AppLabels.totalAmount.tr,
-                        fontSize: 13.rf(ctx),
-                        fontWeight: FontWeight.w500,
-                        color: ctx.textSecondary,
-                      ),
-                      CustomText(
-                        '$currencySymbol${selectedTotal.formatAmount()}',
-                        fontSize: 16.rf(ctx),
-                        fontWeight: FontWeight.w600,
-                        color: ctx.primary,
-                      ),
-                    ],
-                  ),
-                ),
-                14.rhSizedBox(ctx),
+                // Container(
+                //   padding: EdgeInsets.symmetric(horizontal: 14.rw(ctx), vertical: 10.rh(ctx)),
+                //   decoration: BoxDecoration(
+                //     color: isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC),
+                //     borderRadius: BorderRadius.circular(12),
+                //     border: Border.all(
+                //       color: ctx.border.withValues(alpha: isDark ? 0.24 : 0.45),
+                //     ),
+                //   ),
+                //   child: Row(
+                //     mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                //     children: [
+                //       CustomText(
+                //         AppLabels.totalAmount.tr,
+                //         fontSize: 13.rf(ctx),
+                //         fontWeight: FontWeight.w500,
+                //         color: ctx.textSecondary,
+                //       ),
+                //       CustomText(
+                //         '$currencySymbol${selectedTotal.formatAmount()}',
+                //         fontSize: 16.rf(ctx),
+                //         fontWeight: FontWeight.w600,
+                //         color: ctx.primary,
+                //       ),
+                //     ],
+                //   ),
+                // ),
+                // 14.rhSizedBox(ctx),
 
                 // Bottom Action Buttons
                 Row(
@@ -453,7 +453,7 @@ class _SelectableProductTile extends StatelessWidget {
                     ),
                     4.rhSizedBox(context),
                     CustomText(
-                      '${product.quotationCartQty.formatAmount()}${unitName.isNotEmpty ? ' $unitName' : ''} × ${product.formattedEffectivePrice}',
+                      '${product.quotationCartQty.formatAmount()}${unitName.isNotEmpty ? ' $unitName' : ''}',
                       fontSize: 11.5.rf(context),
                       color: context.textSecondary,
                       maxLines: 1,

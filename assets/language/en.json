@@ -314,7 +314,7 @@
   "addSelectedItemsLbl": "Add Selected Items?",
   "addSelectedItemsDescLbl": "You have unselected items in your cart. Do you want to add them?",
   "discardLbl": "Discard",
-  "appliedDiscountLbl": "Applied Discount",
+  "appliedDiscountLbl": "Discount",
   "pendingQutoationLbl": "Pending Quotations",
   "nameLbl": "Name",
   "nameHintLbl": "Enter name",
@@ -383,5 +383,14 @@
   "dailySalesLbl": "Daily Sales",
   "quotationOverviewLbl": "Quotes & Amount",
   "topSellingLbl": "Top Selling",
-  "noInternetFoundLbl": "No Internet Found"
+  "noInternetFoundLbl": "No Internet Found",
+  "exclusiveLbl": "Exclusive",
+  "inclusiveLbl": "Inclusive",
+  "pleaseTryAgainLater": "Please Try Again Later",
+  "forceUpdateTitleLbl": "New Version Available",
+  "forceUpdateMsgLbl": "A new version of the app is available with essential improvements and features. Please update to continue using the app.",
+  "updateNowBtn": "Update Now",
+  "underMaintenanceLbl": "Under Maintenance",
+  "underMaintenanceMsgLbl": "We are currently performing scheduled maintenance to serve you better. Please try again shortly.",
+  "retry": "Retry"
 }

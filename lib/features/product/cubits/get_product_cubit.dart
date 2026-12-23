@@ -5,6 +5,7 @@ import 'package:voltaca/features/order/models/order.dart';
 import 'package:voltaca/features/product/models/product.dart';
 import 'package:voltaca/features/product/repositories/product_repository.dart';
 import 'package:voltaca/features/quotation/models/cart/quotation_cart.dart';
+import 'package:voltaca/features/sales/models/tax_charge_model.dart';
 
 sealed class GetProductState extends Equatable {
   const GetProductState();
@@ -129,6 +130,7 @@ class GetProductCubit extends Cubit<GetProductState> {
           quotationCartQty: item.qty,
           sellPrice: item.sellPrice,
           discount: item.discount,
+          tax: item.taxPercentage,
         );
       }).toList();
     }
@@ -147,6 +149,7 @@ class GetProductCubit extends Cubit<GetProductState> {
           orderCartQty: item.qty,
           sellPrice: item.sellPrice,
           discount: item.discount,
+          tax: item.taxPercentage,
         );
       }).toList();
     }
@@ -292,6 +295,7 @@ class GetProductCubit extends Cubit<GetProductState> {
       quotationCartQty: item.qty <= 0 ? 0 : item.qty,
       sellPrice: item.sellPrice,
       discount: item.discount,
+      tax: item.taxPercentage,
     );
 
     emit(currentState.copyWith(products: updatedProducts));
@@ -310,7 +314,7 @@ class GetProductCubit extends Cubit<GetProductState> {
     if (index == -1) return;
 
     final updatedProducts = List<Product>.from(currentState.products);
-    updatedProducts[index] = updatedProducts[index].copyWith(quotationCartQty: 0, sellPrice: 0, discount: 0);
+    updatedProducts[index] = updatedProducts[index].copyWith(quotationCartQty: 0, sellPrice: 0, discount: 0, tax: TaxChargeModel.empty());
 
     emit(currentState.copyWith(products: updatedProducts));
   }
@@ -335,7 +339,7 @@ class GetProductCubit extends Cubit<GetProductState> {
     if (state is! GetProductSucess || isClosed) return;
     final currentState = state as GetProductSucess;
     if (currentState.customerId != customerId) return;
-    final updatedProducts = currentState.products.map((e) => e.copyWith(quotationCartQty: 0, sellPrice: 0, discount: 0)).toList();
+    final updatedProducts = currentState.products.map((e) => e.copyWith(quotationCartQty: 0, sellPrice: 0, discount: 0, tax: TaxChargeModel.empty())).toList();
     emit(currentState.copyWith(products: updatedProducts));
   }
 
@@ -358,6 +362,7 @@ class GetProductCubit extends Cubit<GetProductState> {
       orderCartQty: item.qty <= 0 ? 0 : item.qty,
       sellPrice: item.sellPrice,
       discount: item.discount,
+      tax: item.taxPercentage,
     );
 
     emit(currentState.copyWith(products: updatedProducts));
@@ -376,7 +381,7 @@ class GetProductCubit extends Cubit<GetProductState> {
     if (index == -1) return;
 
     final updatedProducts = List<Product>.from(currentState.products);
-    updatedProducts[index] = updatedProducts[index].copyWith(orderCartQty: 0, sellPrice: 0, discount: 0);
+    updatedProducts[index] = updatedProducts[index].copyWith(orderCartQty: 0, sellPrice: 0, discount: 0, tax: TaxChargeModel.empty());
 
     emit(currentState.copyWith(products: updatedProducts));
   }
@@ -385,7 +390,7 @@ class GetProductCubit extends Cubit<GetProductState> {
     if (state is! GetProductSucess || isClosed) return;
     final currentState = state as GetProductSucess;
     if (currentState.customerId != customerId) return;
-    final updatedProducts = currentState.products.map((e) => e.copyWith(orderCartQty: 0, sellPrice: 0, discount: 0)).toList();
+    final updatedProducts = currentState.products.map((e) => e.copyWith(orderCartQty: 0, sellPrice: 0, discount: 0, tax: TaxChargeModel.empty())).toList();
     emit(currentState.copyWith(products: updatedProducts));
   }
 

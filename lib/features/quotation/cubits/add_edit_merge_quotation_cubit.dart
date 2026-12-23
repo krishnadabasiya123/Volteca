@@ -176,6 +176,7 @@ class AddEditMergeQuotationCubit extends Cubit<AddEditMergeQuotationState> {
           quotationCartQty: item.qty,
           sellPrice: item.sellPrice,
           discount: item.discount,
+          tax: item.taxPercentage,
         );
       }).toList();
     }

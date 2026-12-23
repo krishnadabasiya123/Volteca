@@ -181,6 +181,7 @@ class AddEditMergeOrderCubit extends Cubit<AddEditMergeOrderState> {
           orderCartQty: item.qty,
           sellPrice: item.sellPrice,
           discount: item.discount,
+          tax: item.taxPercentage,
         );
       }).toList();
     }
@@ -273,6 +274,6 @@ class AddEditMergeOrderCubit extends Cubit<AddEditMergeOrderState> {
   }
 
   double getOrderTotal() {
-    return getItemsSubtotal() ;
+    return getItemsSubtotal();
   }
 }

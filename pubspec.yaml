@@ -55,6 +55,10 @@ dependencies:
   flutter_pdfview: ^1.4.5
   share_plus: ^11.1.0
   open_filex: ^5.0.0
+  intl: ^0.20.2
+  package_info_plus: ^9.0.1
+  url_launcher: ^6.3.3
+  pdf: ^3.14.0
 
 dev_dependencies:
   flutter_test:
@@ -65,10 +69,10 @@ dev_dependencies:
 flutter_launcher_icons:
   android: "ic_launcher"
   ios: true
-  image_path: "assets/images/app_icon.png"
+  image_path: "assets/images/app_icon_2.png"
   remove_alpha_ios: true
   adaptive_icon_background: "#FFFFFF"
-  adaptive_icon_foreground: "assets/images/app_icon.png"
+  adaptive_icon_foreground: "assets/images/app_icon_2.png"
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:skeletonizer/skeletonizer.dart';
-import 'package:voltaca/commons/cubits/fetch_taxes_cubit.dart';
+import 'package:voltaca/commons/cubits/app_config_cubit.dart';
 import 'package:voltaca/commons/cubits/theme_cubit.dart';
 import 'package:voltaca/commons/cubits/user_detail_cubit.dart';
 import 'package:voltaca/core/app/all_import_files.dart' hide Transition;
@@ -82,8 +82,8 @@ class MyApp extends StatelessWidget {
         BlocProvider<GetOrderCubit>(
           create: (context) => GetOrderCubit(),
         ),
-        BlocProvider<FetchTaxessCubit>(
-          create: (context) => FetchTaxessCubit(),
+          BlocProvider<AppConfigCubit>(
+          create: (context) => AppConfigCubit(),
         ),
       ],
       child: Builder(

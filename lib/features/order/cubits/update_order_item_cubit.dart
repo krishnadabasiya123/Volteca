@@ -2,6 +2,7 @@ import 'package:voltaca/core/api/api_config.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/features/order/models/order.dart';
 import 'package:voltaca/features/order/repositories/order_repository.dart';
+import 'package:voltaca/features/sales/models/tax_charge_model.dart';
 
 sealed class UpdateOrderItemState extends Equatable {
   const UpdateOrderItemState();
@@ -37,10 +38,10 @@ class UpdateOrderItemCubit extends Cubit<UpdateOrderItemState> {
 
   final _orderRepository = OrderRepository();
 
-  Future<void> updateOrderItem({required int orderId, required int productId, required int quantity, required num discount, required num sellingPrice}) async {
+  Future<void> updateOrderItem({required int orderId, required int productId, required int quantity, required num discount, required num sellingPrice, required TaxChargeModel taxes}) async {
     emit(UpdateOrderItemLoading());
     try {
-      final response = await _orderRepository.updateOrderItem(orderId: orderId, productId: productId, qty: quantity, discount: discount, sellingPrice: sellingPrice);
+      final response = await _orderRepository.updateOrderItem(orderId: orderId, productId: productId, qty: quantity, discount: discount, sellingPrice: sellingPrice, taxes: taxes);
       if (isClosed) return;
       emit(
         UpdateOrderItemSucess(

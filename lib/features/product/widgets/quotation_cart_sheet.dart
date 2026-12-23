@@ -1,3 +1,5 @@
+import 'dart:developer';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -9,6 +11,7 @@ import 'package:voltaca/commons/widgets/custom_text_widget.dart';
 import 'package:voltaca/commons/widgets/custom_textformfiled_widget.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
+import 'package:voltaca/features/product/models/enums/tax_type.dart';
 import 'package:voltaca/features/product/models/product.dart';
 import 'package:voltaca/features/product/widgets/qty_step_button.dart';
 import 'package:voltaca/features/quotation/cubits/Cart/remove_quotation_cart_cubit.dart';
@@ -111,21 +114,20 @@ class _QuotationQtySheetState extends State<_QuotationQtySheet> {
   late final ValueNotifier<num> _qty;
   late final ValueNotifier<num> _sellingPrice;
   late final ValueNotifier<num> _discount;
-  final ValueNotifier<bool> _sameAsOriginal = ValueNotifier<bool>(false);
   final ValueNotifier<String?> _errorText = ValueNotifier<String?>(null);
 
   @override
   void initState() {
     super.initState();
+
     final initial = widget.initialQty;
     _qty = ValueNotifier<num>(initial);
     // _qtyController.text = initial.toString();
     _qtyController.text = initial > 0 ? initial.toString() : '';
-
-    final initialSellingPrice = widget.initialQty > 0 ? (widget.product.sellPrice > 0 ? widget.product.sellPrice : widget.product.actualProductPrice) : widget.product.actualProductPrice;
+    final initialSellingPrice = widget.product.basePrice;
+    log('initialSellingPrice (UI): $initialSellingPrice, calculateSellPrice (bg): ${widget.product.calculateSellPrice}');
     _sellingPrice = ValueNotifier<num>(initialSellingPrice);
     _sellingPriceController.text = initialSellingPrice.formatAmount();
-    _sameAsOriginal.value = initialSellingPrice > 0 && initialSellingPrice == widget.product.actualProductPrice;
 
     final initialDiscount = widget.initialQty > 0 ? widget.product.discount : 0;
     _discount = ValueNotifier<num>(initialDiscount);
@@ -141,7 +143,6 @@ class _QuotationQtySheetState extends State<_QuotationQtySheet> {
     _qty.dispose();
     _sellingPrice.dispose();
     _discount.dispose();
-    _sameAsOriginal.dispose();
     _errorText.dispose();
     super.dispose();
   }
@@ -160,34 +161,28 @@ class _QuotationQtySheetState extends State<_QuotationQtySheet> {
     _qty.value = int.tryParse(value.trim()) ?? 0;
   }
 
-  void _onSameAsOriginalChanged(bool? value) {
-    final checked = value ?? false;
-    HapticFeedback.selectionClick();
-    _sameAsOriginal.value = checked;
-
-    if (checked) {
-      final original = widget.product.actualProductPrice;
-      _sellingPriceController.text = original.formatAmount();
-      _sellingPriceController.selection = TextSelection.collapsed(offset: _sellingPriceController.text.length);
-      _sellingPrice.value = original;
-      _formKey.currentState?.validate();
-    } else {
-      _sellingPriceController.clear();
-      _sellingPrice.value = 0;
-    }
-  }
-
   void _onSellingPriceChanged(String value) {
     final parsed = num.tryParse(value.trim()) ?? 0;
     _sellingPrice.value = parsed;
-    if (_sameAsOriginal.value && parsed != widget.product.actualProductPrice) {
-      _sameAsOriginal.value = false;
-    }
   }
 
   void _onDiscountChanged(String value) {
-    final parsed = num.tryParse(value.trim()) ?? 0;
-    _discount.value = parsed.clamp(0, 100);
+    final text = value.trim();
+    if (text.isEmpty) {
+      _discount.value = 0;
+      return;
+    }
+    final parsed = num.tryParse(text);
+    if (parsed != null && parsed > 100) {
+      _discountController.text = '100';
+      // Cursor ne end ma rakhva mate
+      _discountController.selection = TextSelection.fromPosition(
+        TextPosition(offset: _discountController.text.length),
+      );
+      _discount.value = 100;
+    } else {
+      _discount.value = parsed ?? 0;
+    }
   }
 
   void _syncLoading(BuildContext ctx) {
@@ -212,6 +207,7 @@ class _QuotationQtySheetState extends State<_QuotationQtySheet> {
         quantity: qty.toInt(),
         discount: discount,
         sellingPrice: sellingPrice,
+        taxes: widget.product.tax,
       );
     } else {
       context.read<SetQuotationCartCubit>().addQuotationCartItem(
@@ -220,6 +216,7 @@ class _QuotationQtySheetState extends State<_QuotationQtySheet> {
           qty: qty,
           sellPrice: sellingPrice,
           discount: discount,
+          taxPercentage: widget.product.tax,
         ),
         customerId: widget.customerId,
       );
@@ -285,6 +282,7 @@ class _QuotationQtySheetState extends State<_QuotationQtySheet> {
                   qty: _qty.value,
                   sellPrice: _sellingPrice.value,
                   discount: _discount.value,
+                  taxPercentage: widget.product.tax,
                 ),
               );
               context.read<GetQuotationCubit>().replaceQuotation(quotation: state.quotation);
@@ -495,59 +493,36 @@ class _QuotationQtySheetState extends State<_QuotationQtySheet> {
                   ),
                 ],
               ),
-              8.rhSizedBox(context),
-              ValueListenableBuilder<bool>(
-                valueListenable: _sameAsOriginal,
-                builder: (_, isSameAsOriginal, _) {
-                  return GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => _onSameAsOriginalChanged(!isSameAsOriginal),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SizedBox(
-                          width: 22.rw(context),
-                          height: 22.rw(context),
-                          child: Checkbox(
-                            value: isSameAsOriginal,
-                            onChanged: _onSameAsOriginalChanged,
-                            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            visualDensity: VisualDensity.compact,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(5),
-                            ),
-                          ),
-                        ),
-                        8.rwSizedBox(context),
-                        Flexible(
-                          child: CustomText(
-                            '${AppLabels.sameAsActualPrice.tr} ($currencySymbol${product.actualProductPrice.formatAmount()})',
-                            fontSize: 12.5.rf(context),
-                            fontWeight: FontWeight.w500,
-                            color: context.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
+
               12.rhSizedBox(context),
 
-              // Live Line Total Strip (calculated via Product.finalPrice & quotationLineTotal)
+              // Live Line Total Strip (calculated via Product.finalPrice, tax & quotationLineTotal)
               ListenableBuilder(
-                listenable: Listenable.merge([_qty, _sellingPrice, _discount]),
+                listenable: Listenable.merge([
+                  _qty,
+                  _sellingPrice,
+                  _discount,
+                ]),
                 builder: (_, _) {
                   final qty = _qty.value;
                   final sellingPrice = _sellingPrice.value > 0 ? _sellingPrice.value : 0;
                   final discount = _discount.value.clamp(0, 100);
+                  final selectedTax = widget.product.tax;
+                  final hasTax = selectedTax.id > 0 && selectedTax.rate > 0;
+                  final taxName = selectedTax.name.trim().isNotEmpty ? selectedTax.name.trim() : AppLabels.tax.tr;
+
                   final previewProduct = product.copyWith(
                     quotationCartQty: qty,
                     sellPrice: sellingPrice,
                     discount: discount,
+                    tax: selectedTax,
                   );
-                  final finalUnitPrice = previewProduct.finalPrice;
+
+                  final baseAfterDiscount = previewProduct.finalPrice;
+                  final unitPriceWithTax = previewProduct.effectivePrice;
+                  final taxPerUnit = unitPriceWithTax - baseAfterDiscount;
                   final lineTotal = previewProduct.quotationLineTotal;
+
                   return Container(
                     padding: EdgeInsets.symmetric(
                       horizontal: 14.rw(context),
@@ -563,16 +538,37 @@ class _QuotationQtySheetState extends State<_QuotationQtySheet> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        CustomText(
-                          '$qty $unitName  ×  $currencySymbol${finalUnitPrice.toStringAsFixed(2)}',
-                          fontSize: 12.5.rf(context),
-                          fontWeight: FontWeight.w500,
-                          color: context.textSecondary,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              CustomText(
+                                '$qty $unitName × $currencySymbol${unitPriceWithTax.toStringAsFixed(2)}',
+                                fontSize: 12.5.rf(context),
+                                fontWeight: FontWeight.w500,
+                                color: context.textSecondary,
+                              ),
+                              if (hasTax) ...[
+                                2.rhSizedBox(context),
+                                CustomText(
+                                  product.taxtype == TaxType.included
+                                      ? '$taxName ${selectedTax.rate.formatAmount()}% (${product.taxtype.label})'
+                                      : '$currencySymbol${baseAfterDiscount.toStringAsFixed(2)} + $currencySymbol${taxPerUnit.toStringAsFixed(2)} $taxName ${selectedTax.rate.formatAmount()}% (${product.taxtype.label})',
+                                  fontSize: 11.5.rf(context),
+                                  fontWeight: FontWeight.w500,
+                                  color: context.primary,
+                                  maxLines: 2,
+                                ),
+                              ],
+                            ],
+                          ),
                         ),
+                        10.rwSizedBox(context),
                         CustomText(
-                          '$currencySymbol ${lineTotal.toStringAsFixed(2)}',
+                          '$currencySymbol${lineTotal.toStringAsFixed(2)}',
                           fontSize: 15.5.rf(context),
-                          fontWeight: FontWeight.w500,
+                          fontWeight: FontWeight.w600,
                           color: context.primary,
                         ),
                       ],

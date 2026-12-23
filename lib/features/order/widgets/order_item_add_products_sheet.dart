@@ -122,6 +122,10 @@ class _OrderAddProductsSheetState extends State<_OrderAddProductsSheet> {
             'qty': item.orderCartQty,
             'price': item.sellPrice,
             'discount_percentage': item.discount,
+            'tax_percentage': {
+              'tax_id': item.tax.id,
+              'rate': item.tax.rate,
+            },
           },
         )
         .toList();
@@ -135,25 +139,12 @@ class _OrderAddProductsSheetState extends State<_OrderAddProductsSheet> {
         )
         .toList();
 
-    final taxesPayload = widget.order.taxes.isNotEmpty
-        ? widget.order.taxes
-              .map(
-                (tax) => <String, dynamic>{
-                  'id': tax.id,
-                  'name': tax.name,
-                  'rate': tax.rate,
-                },
-              )
-              .toList()
-        : null;
-
     HapticFeedback.lightImpact();
     context.read<AddOrderItemForEditCubit>().addOrderItemForEdit(
       orderId: widget.order.id,
       deliveryNote: widget.order.deliveryNote,
       items: itemsPayload,
       extraCharges: extraChargesPayload,
-      taxes: taxesPayload,
     );
   }
 
@@ -313,6 +304,12 @@ class _OrderAddProductsSheetState extends State<_OrderAddProductsSheet> {
                               image: product.image,
                               unitName: product.unit,
                               unitPrice: product.formattedEffectivePrice,
+                              sellPrice: product.sellPrice,
+                              discount: product.discount,
+                              taxPercentage: product.tax,
+                              taxType: product.taxtype,
+                              baseAfterDiscount: product.finalPrice,
+                              unitPriceWithTax: product.effectivePrice,
                               totalQty: product.orderCartQty,
                               totalPrice: product.formattedOrderLineTotal,
                               accentColor: ctx.primary,

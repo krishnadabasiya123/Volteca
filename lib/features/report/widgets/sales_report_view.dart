@@ -147,7 +147,7 @@ class _SalesReportViewState extends State<SalesReportView> with AutomaticKeepAli
         final isDark = context.isDark;
         final skeletonBase = isDark ? const Color(0xFF2D333B) : const Color(0xFFE2E8F0);
         final skeletonHighlight = isDark ? const Color(0xFF3E4652) : const Color(0xFFF1F5F9);
-        final model = state is FetchDailySaleTargetReportSuccess ? state.dailySalesChartModel : DailySalesChartModel.dummy;
+        final model = state is FetchDailySaleTargetReportSuccess ? state.dailySalesChartModel : const DailySalesChartModel.empty();
         final modelFilter = model.filter.toDateFilter;
         final activeFilter = (state is FetchDailySaleTargetReportSuccess && modelFilter.fromDate != null) ? modelFilter : cubit.activeFilter;
 
@@ -342,7 +342,7 @@ class _SalesHeroSummaryCard extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
                       child: CustomText(
-                        '$currencySymbol${model.totalSales.formatAmount()}',
+                        model.totalSales.formatIndianCompact(symbol: currencySymbol),
                         fontSize: 22.rf(context),
                         fontWeight: FontWeight.w700,
                         color: isLoading ? context.textSecondary : Colors.white,
@@ -779,7 +779,7 @@ class _SelectedSalesDayInspector extends StatelessWidget {
                       color: context.textSecondary,
                     ),
                     CustomText(
-                      '$currencySymbol${selected.sales.formatAmount()}',
+                      selected.sales.formatIndianCompact(symbol: currencySymbol),
                       fontSize: 13.5.rf(context),
                       fontWeight: FontWeight.w700,
                       color: isLoading ? context.textSecondary : (selected.sales > 0 ? context.success : context.primary),
@@ -959,9 +959,9 @@ class _InteractiveSalesChartState extends State<_InteractiveSalesChart> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              _AxisLabel(_formatCompact(widget.axisMax)),
-              _AxisLabel(_formatCompact(widget.axisMax * 0.66)),
-              _AxisLabel(_formatCompact(widget.axisMax * 0.33)),
+              _AxisLabel(widget.axisMax.formatIndianCompact()),
+              _AxisLabel((widget.axisMax * 0.66).formatIndianCompact()),
+              _AxisLabel((widget.axisMax * 0.33).formatIndianCompact()),
               const _AxisLabel('0'),
             ],
           ),
@@ -1665,16 +1665,4 @@ void _paintSalesDashedLine(
     canvas.drawLine(start + unit * dist, start + unit * segEnd, paint);
     dist += dashLen + gapLen;
   }
-}
-
-String _formatCompact(num value) {
-  if (value >= 100000) {
-    final l = value / 100000;
-    return '${l == l.roundToDouble() ? l.toInt() : l.toStringAsFixed(1)}L';
-  }
-  if (value >= 1000) {
-    final k = value / 1000;
-    return '${k == k.roundToDouble() ? k.toInt() : k.toStringAsFixed(1)}K';
-  }
-  return value.toInt().toString();
 }

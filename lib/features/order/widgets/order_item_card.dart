@@ -7,6 +7,7 @@ import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
 import 'package:voltaca/features/order/models/enums/order_status.dart';
 import 'package:voltaca/features/order/models/order.dart';
+import 'package:voltaca/features/product/models/enums/tax_type.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 
 /// Displays an order line item with rate/total, delete action, and a Deliver button.
@@ -83,21 +84,46 @@ class OrderItemCard extends StatelessWidget {
                     ),
                     3.rhSizedBox(context),
                     CustomText(
-                      '$currencySymbol${item.mainPrice.formatAmount()}${item.unit.isNotEmpty ? ' / ${item.unit}' : ''}',
+                      '$currencySymbol${item.basePrice.formatAmount()}${item.unit.isNotEmpty ? ' / ${item.unit}' : ''}',
                       fontSize: 11.5.rf(context),
                       fontWeight: FontWeight.w500,
                       color: context.textSecondary.withValues(alpha: 0.8),
                       maxLines: 1,
                     ),
-                    if (item.discountPercentage > 0) ...[
+                    if (item.discountPercentage > 0 || item.tax.rate > 0) ...[
                       3.rhSizedBox(context),
-                      CustomText(
-                        '${AppLabels.appliedDiscount.tr} : ${item.discountPercentage.formatAmount()}%',
-                        fontSize: 11.5.rf(context),
-                        fontWeight: FontWeight.w500,
-                        color: context.success,
-                        maxLines: 1,
+                      Wrap(
+                        spacing: 10.rw(context),
+                        runSpacing: 2.rh(context),
+                        children: [
+                          if (item.discountPercentage > 0)
+                            CustomText(
+                              '${AppLabels.appliedDiscount.tr} : ${item.discountPercentage.formatAmount()}%',
+                              fontSize: 11.5.rf(context),
+                              fontWeight: FontWeight.w500,
+                              color: context.success,
+                              maxLines: 1,
+                            ),
+                          if (item.tax.rate > 0)
+                            CustomText(
+                              '${AppLabels.tax.tr} : ${item.tax.rate.formatAmount()}%',
+                              fontSize: 11.5.rf(context),
+                              fontWeight: FontWeight.w500,
+                              color: context.error,
+                              maxLines: 1,
+                            ),
+                        ],
                       ),
+                      if (item.tax.rate > 0 && item.taxtype == TaxType.excluded) ...[
+                        2.rhSizedBox(context),
+                        CustomText(
+                          '$currencySymbol${item.finalPrice.toStringAsFixed(2)} + $currencySymbol${(item.effectivePrice - item.finalPrice).toStringAsFixed(2)} (${AppLabels.tax.tr})',
+                          fontSize: 11.rf(context),
+                          fontWeight: FontWeight.w500,
+                          color: context.primary,
+                          maxLines: 2,
+                        ),
+                      ],
                     ],
                   ],
                 ),
@@ -127,11 +153,32 @@ class OrderItemCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              CustomText(
-                '${item.qty.formatAmount()} ${item.unit} × $currencySymbol${item.effectivePrice.formatAmount()}',
-                fontSize: 12.5.rf(context),
-                fontWeight: FontWeight.w500,
-                color: context.textSecondary,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CustomText(
+                    '${item.qty.formatAmount()} ${item.unit} × ',
+                    fontSize: 12.5.rf(context),
+                    fontWeight: FontWeight.w500,
+                    color: context.textSecondary,
+                  ),
+                  if (item.sellingPrice > 0 && item.sellingPrice.formatAmount() != item.effectivePrice.formatAmount()) ...[
+                    CustomText(
+                      '$currencySymbol${item.sellingPrice.formatAmount()}',
+                      fontSize: 11.5.rf(context),
+                      fontWeight: FontWeight.w400,
+                      color: context.textSecondary.withValues(alpha: 0.7),
+                      showLineThrough: true,
+                    ),
+                    4.rwSizedBox(context),
+                  ],
+                  CustomText(
+                    '$currencySymbol${item.effectivePrice.formatAmount()}',
+                    fontSize: 12.5.rf(context),
+                    fontWeight: FontWeight.w500,
+                    color: context.textSecondary,
+                  ),
+                ],
               ),
               CustomText(
                 '$currencySymbol${item.netAmount.formatAmount()}',
@@ -143,7 +190,7 @@ class OrderItemCard extends StatelessWidget {
           ),
 
           // 4. Deliver Button / Completed Badge
-          if (orderStatus == OrderStatus.approved) ...[
+          if (orderStatus == OrderStatus.approved || orderStatus == OrderStatus.partiallyDelivered) ...[
             12.rhSizedBox(context),
             if (!item.isFullyDelivered)
               GestureDetector(

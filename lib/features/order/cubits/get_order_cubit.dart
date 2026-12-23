@@ -220,33 +220,33 @@ class GetOrderCubit extends Cubit<GetOrderState> {
     return itemsSubtotal + order.tax + (order.items.isEmpty ? 0 : order.totalCharges);
   }
 
-  void removeOrderItemLocally({
-    required int orderId,
-    required int productId,
-  }) {
-    if (state is GetOrderSuccess && !isClosed) {
-      final currentState = state as GetOrderSuccess;
-      final index = currentState.orders.indexWhere((o) => o.id == orderId);
-      if (index == -1) return;
+  // void removeOrderItemLocally({
+  //   required int orderId,
+  //   required int productId,
+  // }) {
+  //   if (state is GetOrderSuccess && !isClosed) {
+  //     final currentState = state as GetOrderSuccess;
+  //     final index = currentState.orders.indexWhere((o) => o.id == orderId);
+  //     if (index == -1) return;
 
-      final order = currentState.orders[index];
-      final updatedItems = order.items.where((item) => item.productId != productId).toList();
-      if (updatedItems.length == order.items.length) return;
+  //     final order = currentState.orders[index];
+  //     final updatedItems = order.items.where((item) => item.productId != productId).toList();
+  //     if (updatedItems.length == order.items.length) return;
 
-      final updatedSubtotal = updatedItems.fold<num>(0, (sum, item) => sum + item.netAmount);
-      final extraChargesTotal = order.totalCharges > 0 ? order.totalCharges : order.charges.fold<num>(0, (sum, charge) => sum + charge.amount);
-      final updatedTax = updatedItems.isEmpty ? 0 : (order.tax > 0 && order.taxes.isNotEmpty ? updatedSubtotal * order.taxes.fold<num>(0, (sum, t) => sum + t.rate) / 100 : order.tax);
-      final rawGrandTotal = updatedSubtotal + updatedTax + (updatedItems.isEmpty ? 0 : extraChargesTotal);
-      final updatedOrder = order.copyWith(
-        items: updatedItems,
-        amount: updatedSubtotal,
-        tax: updatedTax,
-        grandTotal: num.parse(rawGrandTotal.toStringAsFixed(2)),
-      );
+  //     final updatedSubtotal = updatedItems.fold<num>(0, (sum, item) => sum + item.netAmount);
+  //     final extraChargesTotal = order.totalCharges > 0 ? order.totalCharges : order.charges.fold<num>(0, (sum, charge) => sum + charge.amount);
+  //     final updatedTax = updatedItems.isEmpty ? 0 : (order.tax > 0 && order.taxes.isNotEmpty ? updatedSubtotal * order.taxes.fold<num>(0, (sum, t) => sum + t.rate) / 100 : order.tax);
+  //     final rawGrandTotal = updatedSubtotal + updatedTax + (updatedItems.isEmpty ? 0 : extraChargesTotal);
+  //     final updatedOrder = order.copyWith(
+  //       items: updatedItems,
+  //       amount: updatedSubtotal,
+  //       tax: updatedTax,
+  //       grandTotal: num.parse(rawGrandTotal.toStringAsFixed(2)),
+  //     );
 
-      final updatedList = [...currentState.orders];
-      updatedList[index] = updatedOrder;
-      emit(currentState.copyWith(orders: updatedList));
-    }
-  }
+  //     final updatedList = [...currentState.orders];
+  //     updatedList[index] = updatedOrder;
+  //     emit(currentState.copyWith(orders: updatedList));
+  //   }
+  // }
 }

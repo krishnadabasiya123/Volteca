@@ -4,7 +4,6 @@ import 'package:voltaca/commons/widgets/custom_text_widget.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
 import 'package:voltaca/features/order/models/extra_charge_model.dart';
-import 'package:voltaca/features/sales/models/tax_charge_model.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 
 /// Compact combined card displaying Extra Charges and Taxes in a single container
@@ -12,28 +11,21 @@ import 'package:voltaca/utils/extensions/responsive_size.dart';
 class ChargesAndTaxSection extends StatelessWidget {
   const ChargesAndTaxSection({
     required this.charges,
-    required this.taxes,
     required this.showCharges,
-    required this.showTaxes,
     required this.canEditCharges,
-    required this.canEditTaxes,
     required this.onEditCharges,
-    required this.onEditTaxes,
     super.key,
   });
 
   final List<ExtraChargeModel> charges;
-  final List<TaxChargeModel> taxes;
+
   final bool showCharges;
-  final bool showTaxes;
   final bool canEditCharges;
-  final bool canEditTaxes;
   final VoidCallback onEditCharges;
-  final VoidCallback onEditTaxes;
 
   @override
   Widget build(BuildContext context) {
-    if (!showCharges && !showTaxes) {
+    if (!showCharges) {
       return const SizedBox.shrink();
     }
 
@@ -71,28 +63,6 @@ class ChargesAndTaxSection extends StatelessWidget {
                     (charge) => (
                       label: charge.title.trim().isNotEmpty ? charge.title.trim() : '-',
                       value: '$currencySymbol${charge.amount.formatAmount()}',
-                    ),
-                  )
-                  .toList(),
-            ),
-          if (showCharges && showTaxes) ...[
-            8.rhSizedBox(context),
-            Divider(
-              height: 1,
-              color: context.border.withValues(alpha: isDark ? 0.25 : 0.50),
-            ),
-            8.rhSizedBox(context),
-          ],
-          if (showTaxes)
-            _AddonGroup(
-              title: AppLabels.tax.tr,
-              canEdit: canEditTaxes,
-              onEditTap: onEditTaxes,
-              rows: taxes
-                  .map(
-                    (tax) => (
-                      label: tax.name.trim().isNotEmpty ? tax.name.trim() : '-',
-                      value: '${tax.rate.formatAmount()}%',
                     ),
                   )
                   .toList(),

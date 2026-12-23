@@ -87,11 +87,11 @@ class GetOrderCartCubit extends Cubit<GetOrderCartState> {
       if (quantity <= 0) {
         updatedProducts.removeAt(index);
       } else {
-        updatedProducts[index] = updatedProducts[index].copyWith(qty: quantity, sellPrice: sellPrice, discount: item.discount);
+        updatedProducts[index] = updatedProducts[index].copyWith(qty: quantity, sellPrice: sellPrice, discount: item.discount, taxPercentage: item.taxPercentage);
       }
     } else if (quantity > 0) {
       updatedProducts.add(
-        OrderCartProduct(productId: item.productId, qty: quantity, sellPrice: sellPrice, discount: item.discount),
+        OrderCartProduct(productId: item.productId, qty: quantity, sellPrice: sellPrice, discount: item.discount, taxPercentage: item.taxPercentage),
       );
     }
 

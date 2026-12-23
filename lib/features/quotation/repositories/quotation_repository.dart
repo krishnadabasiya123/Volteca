@@ -8,6 +8,7 @@ import 'package:voltaca/features/product/models/product.dart';
 import 'package:voltaca/features/quotation/models/cart/quotation.dart';
 import 'package:voltaca/features/quotation/models/enums/quotation_pdf_type.dart';
 import 'package:voltaca/features/quotation/models/enums/quotation_status.dart';
+import 'package:voltaca/features/sales/models/tax_charge_model.dart';
 
 class QuotationRepository {
   Future<Map<String, dynamic>> getQuotations({
@@ -40,7 +41,8 @@ class QuotationRepository {
       };
     } on ApiException catch (_) {
       rethrow;
-    } catch (e) {
+    } catch (e, st) {
+      log(e.toString(), stackTrace: st);
       throw ApiException(errorMessageKey: e.toString());
     }
   }
@@ -93,7 +95,7 @@ class QuotationRepository {
       if (response['error'] as bool) {
         throw ApiException(errorMessageKey: response['message']?.toString() ?? 'Error');
       }
-      return {'message': response['message'] as String};
+      return {'message': response['message'] as String, 'quotation': Quotation.fromJson(response['data'] as Map<String, dynamic>)};
     } on ApiException catch (_) {
       rethrow;
     } catch (e, st) {
@@ -126,6 +128,7 @@ class QuotationRepository {
           quotationCartQty: product.quantity,
           sellPrice: product.sellPrice,
           discount: product.discount,
+          tax: product.tax,
         );
       }).toList();
     } on ApiException catch (_) {
@@ -136,8 +139,26 @@ class QuotationRepository {
     }
   }
 
-  Future<Map<String, dynamic>> updateQuotation({required int quotationId, required int productId, required num qty, required num discount, required num sellingPrice}) async {
-    final body = <String, dynamic>{'quotation_id': quotationId, 'product_id': productId, 'quantity': qty, 'discount_percentage': discount, 'selling_price': sellingPrice};
+  Future<Map<String, dynamic>> updateQuotation({
+    required int quotationId,
+    required int productId,
+    required num qty,
+    required num discount,
+    required num sellingPrice,
+    required TaxChargeModel taxPercentage,
+  }) async {
+    final body = <String, dynamic>{
+      'quotation_id': quotationId,
+      'product_id': productId,
+      'quantity': qty,
+      'discount_percentage': discount,
+      'selling_price': sellingPrice,
+      if (taxPercentage.id > 0)
+        'tax_percentage': <String, dynamic>{
+          'tax_id': taxPercentage.id,
+          'rate': taxPercentage.rate,
+        },
+    };
     try {
       final response = await Api.instance.post(
         url: Apis.updateQuotation,

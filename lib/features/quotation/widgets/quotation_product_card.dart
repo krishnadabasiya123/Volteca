@@ -5,6 +5,8 @@ import 'package:voltaca/commons/widgets/custom_images_widget.dart';
 import 'package:voltaca/commons/widgets/custom_text_widget.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
+import 'package:voltaca/features/product/models/enums/tax_type.dart';
+import 'package:voltaca/features/sales/models/tax_charge_model.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 
 /// Clean product row card for displaying a selected quotation or order item.
@@ -23,6 +25,12 @@ class QuotationProductCard extends StatelessWidget {
     this.onQtyTap,
     this.isSyncWithServer = false,
     this.isUnavailable = false,
+    this.discount = 0,
+    this.taxPercentage = const TaxChargeModel(id: 0, name: '', rate: 0),
+    this.taxType = TaxType.excluded,
+    this.baseAfterDiscount,
+    this.unitPriceWithTax,
+    this.sellPrice,
   });
 
   final String name;
@@ -37,10 +45,22 @@ class QuotationProductCard extends StatelessWidget {
   final VoidCallback? onQtyTap;
   final bool isSyncWithServer;
   final bool isUnavailable;
+  final num discount;
+  final TaxChargeModel taxPercentage;
+  final TaxType taxType;
+  final num? baseAfterDiscount;
+  final num? unitPriceWithTax;
+  final num? sellPrice;
 
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDark;
+    final showStrikePrice =
+        sellPrice != null &&
+        sellPrice! > 0 &&
+        (unitPriceWithTax != null
+            ? sellPrice!.formatAmount() != unitPriceWithTax!.formatAmount()
+            : '$currencySymbol${sellPrice!.formatAmount()}' != unitPrice);
 
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -89,13 +109,79 @@ class QuotationProductCard extends StatelessWidget {
                           height: 1.25,
                         ),
                         4.rhSizedBox(context),
-                        CustomText(
-                          '$unitName  •  $unitPrice',
-                          fontSize: 12.rf(context),
-                          fontWeight: FontWeight.w500,
-                          color: context.textSecondary,
-                          maxLines: 1,
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            CustomText(
+                              '$unitName  •  ',
+                              fontSize: 12.rf(context),
+                              fontWeight: FontWeight.w500,
+                              color: context.textSecondary,
+                              maxLines: 1,
+                            ),
+                            if (showStrikePrice) ...[
+                              CustomText(
+                                '$currencySymbol${sellPrice!.formatAmount()}',
+                                fontSize: 11.5.rf(context),
+                                fontWeight: FontWeight.w400,
+                                color: context.textSecondary.withValues(alpha: 0.7),
+                                showLineThrough: true,
+                                maxLines: 1,
+                              ),
+                              4.rwSizedBox(context),
+                            ],
+                            CustomText(
+                              unitPrice,
+                              fontSize: 12.rf(context),
+                              fontWeight: FontWeight.w500,
+                              color: context.textSecondary,
+                              maxLines: 1,
+                            ),
+                          ],
                         ),
+                        if (discount > 0 || taxPercentage.rate > 0) ...[
+                          3.rhSizedBox(context),
+                          Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 6.rw(context),
+                            runSpacing: 2.rh(context),
+                            children: [
+                              if (discount > 0)
+                                CustomText(
+                                  '${AppLabels.appliedDiscount.tr} : ${discount.formatAmount()}%',
+                                  fontSize: 11.5.rf(context),
+                                  fontWeight: FontWeight.w500,
+                                  color: isUnavailable ? context.textSecondary : context.success,
+                                  maxLines: 1,
+                                ),
+                              if (discount > 0 && taxPercentage.rate > 0)
+                                CustomText(
+                                  '•',
+                                  fontSize: 11.rf(context),
+                                  color: context.textSecondary,
+                                  maxLines: 1,
+                                ),
+                              if (taxPercentage.rate > 0)
+                                CustomText(
+                                  '${taxPercentage.name.trim().isNotEmpty ? taxPercentage.name.trim() : AppLabels.tax.tr} : ${taxPercentage.rate.formatAmount()}%',
+                                  fontSize: 11.5.rf(context),
+                                  fontWeight: FontWeight.w500,
+                                  color: isUnavailable ? context.textSecondary : context.primary,
+                                  maxLines: 1,
+                                ),
+                            ],
+                          ),
+                          if (taxPercentage.rate > 0 && taxType == TaxType.excluded && baseAfterDiscount != null && unitPriceWithTax != null) ...[
+                            2.rhSizedBox(context),
+                            CustomText(
+                              '$currencySymbol${baseAfterDiscount!.toStringAsFixed(2)} + $currencySymbol${(unitPriceWithTax! - baseAfterDiscount!).toStringAsFixed(2)} (${AppLabels.tax.tr})',
+                              fontSize: 11.rf(context),
+                              fontWeight: FontWeight.w500,
+                              color: isUnavailable ? context.textSecondary : context.primary,
+                              maxLines: 2,
+                            ),
+                          ],
+                        ],
                       ],
                     ),
                   ),

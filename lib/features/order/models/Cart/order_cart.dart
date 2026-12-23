@@ -1,13 +1,23 @@
 // ───────────── Product ─────────────
+import 'package:voltaca/features/sales/models/tax_charge_model.dart';
+
 class OrderCartProduct {
-  const OrderCartProduct({required this.productId, required this.qty, required this.sellPrice, required this.discount});
+  const OrderCartProduct({
+    required this.productId,
+    required this.qty,
+    required this.sellPrice,
+    required this.discount,
+    this.taxPercentage = const TaxChargeModel(id: 0, name: '', rate: 0),
+  });
 
   factory OrderCartProduct.fromJson(Map<String, dynamic> json) {
+    final rawTax = json['taxPercentage'];
     return OrderCartProduct(
       productId: (json['productId'] as num?)?.toInt() ?? 0,
       qty: json['qty'] as num? ?? 0,
       sellPrice: (json['sellPrice']) as num? ?? 0,
       discount: json['discount'] as num? ?? 0,
+      taxPercentage: rawTax is Map ? TaxChargeModel.fromJson(Map<String, dynamic>.from(rawTax)) : TaxChargeModel.empty(),
     );
   }
 
@@ -15,11 +25,24 @@ class OrderCartProduct {
   final num qty;
   final num sellPrice;
   final num discount;
+  final TaxChargeModel taxPercentage;
 
-  Map<String, dynamic> toJson() => {'productId': productId, 'qty': qty, 'sellPrice': sellPrice, 'discount': discount};
+  Map<String, dynamic> toJson() => {
+    'productId': productId,
+    'qty': qty,
+    'sellPrice': sellPrice,
+    'discount': discount,
+    'taxPercentage': taxPercentage.toJson(),
+  };
 
-  OrderCartProduct copyWith({int? productId, num? qty, num? sellPrice, num? discount}) {
-    return OrderCartProduct(productId: productId ?? this.productId, qty: qty ?? this.qty, sellPrice: sellPrice ?? this.sellPrice, discount: discount ?? this.discount);
+  OrderCartProduct copyWith({int? productId, num? qty, num? sellPrice, num? discount, TaxChargeModel? taxPercentage}) {
+    return OrderCartProduct(
+      productId: productId ?? this.productId,
+      qty: qty ?? this.qty,
+      sellPrice: sellPrice ?? this.sellPrice,
+      discount: discount ?? this.discount,
+      taxPercentage: taxPercentage ?? this.taxPercentage,
+    );
   }
 }
 

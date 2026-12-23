@@ -30,7 +30,6 @@ import 'package:voltaca/features/quotation/cubits/get_quotation_cubit.dart';
 import 'package:voltaca/features/quotation/models/cart/quotation.dart';
 import 'package:voltaca/features/quotation/widgets/quotation_product_card.dart';
 import 'package:voltaca/features/sales/models/tax_charge_model.dart';
-import 'package:voltaca/features/sales/widgets/tax_sheet.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 
 class AddOrderScreen extends StatefulWidget {
@@ -84,10 +83,8 @@ class AddOrderScreen extends StatefulWidget {
 
 class _AddOrderScreenState extends State<AddOrderScreen> {
   int _step = 0; // 0 = Make Sales Order, 1 = Review & Place Order
-  bool _isTaxAllowed = false;
   final ValueNotifier<List<ExtraChargeEntry>> _extraChargesNotifier = ValueNotifier<List<ExtraChargeEntry>>([ExtraChargeEntry()]);
   final ValueNotifier<double> _totalExtraChargesNotifier = ValueNotifier<double>(0);
-  final ValueNotifier<List<TaxChargeModel>> _taxChargesNotifier = ValueNotifier<List<TaxChargeModel>>(const []);
   final TextEditingController _deliveryNoteController = TextEditingController();
   final ScrollController _stepOneScrollController = ScrollController();
 
@@ -131,18 +128,12 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
   @override
   void initState() {
     super.initState();
-    final userState = context.read<UserDetailsCubit>().state;
-    if (userState is UserDetailsSuccess) {
-      _isTaxAllowed = userState.profileData.isTaxAllowed;
-    }
+
     if (widget.isEdit) {
       final order = widget.order!;
       customerModel = order.customer;
       _deliveryNoteController.text = order.deliveryNote;
       _prefillExtraCharges(order.charges);
-      if (order.taxes.isNotEmpty) {
-        _taxChargesNotifier.value = List<TaxChargeModel>.from(order.taxes);
-      }
 
       context.read<AddEditMergeOrderCubit>().getOrderProductById(
         orderId: widget.order!.id,
@@ -156,9 +147,9 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
       }
       if (widget.quotation != null) {
         _prefillExtraCharges(widget.quotation!.charges);
-        if (widget.quotation!.taxes.isNotEmpty) {
-          _taxChargesNotifier.value = List<TaxChargeModel>.from(widget.quotation!.taxes);
-        }
+        // if (widget.quotation!.taxes.isNotEmpty) {
+        //   _taxChargesNotifier.value = List<TaxChargeModel>.from(widget.quotation!.taxes);
+        // }
       }
       final prefilled = widget.initialProducts;
       if (prefilled != null && prefilled.isNotEmpty) {
@@ -171,6 +162,7 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
                   qty: p.quotationCartQty,
                   sellPrice: p.sellPrice,
                   discount: p.discount,
+                  taxPercentage: p.tax,
                 ),
               )
               .toList(),
@@ -198,18 +190,7 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
     }
     _extraChargesNotifier.dispose();
     _totalExtraChargesNotifier.dispose();
-    _taxChargesNotifier.dispose();
     super.dispose();
-  }
-
-  Future<void> _openTaxSheet(BuildContext context) async {
-    final updated = await showTaxBottomSheet(
-      context,
-      initialTaxes: _taxChargesNotifier.value,
-    );
-    if (updated != null && mounted) {
-      _taxChargesNotifier.value = updated;
-    }
   }
 
   void _handleBack() {
@@ -237,7 +218,7 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
               context.read<UserDetailsCubit>().updateTotalOrderCount();
               context.read<GetProductCubit>().updateAvailableStockLocally(order: state.order);
               context.snackbar(state.message);
-              Get.back();
+              Get.back<bool>(result: true);
             }
             if (state is CreateOrderFailure) {
               context.snackbar(state.error.errorMessageKey, type: AppSnackType.error);
@@ -251,7 +232,7 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
               context.read<GetOrderCartCubit>().clearCartLocally(customerId: customerId);
               context.read<GetOrderCubit>().replaceOrder(order: state.order);
               context.snackbar(state.message);
-              Get.back();
+              Get.back<void>();
             }
             if (state is AddOrderItemForEditFailure) {
               context.snackbar(state.error.errorMessageKey, type: AppSnackType.error);
@@ -397,6 +378,11 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
                                             'qty': item.orderCartQty, // tamara product model ma je order qty field hoy te check karjo
                                             'price': item.sellPrice,
                                             'discount_percentage': item.discount,
+
+                                            'tax_percentage': <String, dynamic>{
+                                              'tax_id': item.tax.id,
+                                              'rate': item.tax.rate,
+                                            },
                                           },
                                         )
                                         .toList();
@@ -412,17 +398,7 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
                                         })
                                         .where((e) => (e['title'] as String).isNotEmpty || (e['amount'] as double) > 0)
                                         .toList();
-                                    final taxesPayload = _isTaxAllowed
-                                        ? _taxChargesNotifier.value
-                                              .map(
-                                                (tax) => <String, dynamic>{
-                                                  'id': tax.id,
-                                                  'name': tax.name,
-                                                  'rate': tax.rate,
-                                                },
-                                              )
-                                              .toList()
-                                        : const <Map<String, dynamic>>[];
+
                                     if (widget.isEdit) {
                                       // if (products.length > 1) {
                                       //   context.snackbar(AppLabels.onlyOneProductAllowed.tr);
@@ -435,7 +411,6 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
                                         deliveryNote: _deliveryNoteController.text.trim(),
                                         items: itemsPayload,
                                         extraCharges: extraChargesPayload,
-                                        taxes: _isTaxAllowed ? taxesPayload : null,
                                       );
                                     } else {
                                       context.read<CreateOrderCubit>().createOrder(
@@ -443,7 +418,6 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
                                         deliveryNote: _deliveryNoteController.text.trim(),
                                         items: itemsPayload,
                                         extraCharges: extraChargesPayload,
-                                        taxes: taxesPayload,
                                         quotationId: widget.quotation?.id ?? 0,
                                         // refernceId, adressId, tax, status tamara state variables mujab pass karo
                                       );
@@ -458,23 +432,7 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
               );
             },
           ),
-          //  Padding(
-          //   padding: EdgeInsets.fromLTRB(14.rw(context), 8.rh(context), 14.rw(context), 12.rh(context)),
-          //   child: CustomButton.filled(
-          //     text: _step == 0 ? AppLabels.continueText.tr : AppLabels.generateOrder.tr,
-          //     icon: _step == 0 ? Icon(Icons.arrow_forward_rounded, size: 18.rh(context), color: Colors.white) : null,
-          //     iconPosition: AppButtonIconPosition.trailing,
-          //     stretch: true,
-          //     height: 48,
-          //     borderRadius: BorderRadius.circular(14),
-          //     onPressed: () {
-          //       HapticFeedback.lightImpact();
-          //       if (_step == 0) {
-          //         setState(() => _step = 1);
-          //       }
-          //     },
-          //   ),
-          // ),
+
           body: Column(
             children: [
               // Stepper Progress Bar (Step 1 of 2 / Step 2 of 2)
@@ -550,7 +508,7 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
       key: const ValueKey('step_1'),
       child: SingleChildScrollView(
         controller: _stepOneScrollController,
-        physics: const BouncingScrollPhysics(),
+        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         padding: EdgeInsets.fromLTRB(14.rw(context), 6.rh(context), 14.rw(context), 20.rh(context)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -771,10 +729,16 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
                               image: product.image,
                               unitName: unitName,
                               unitPrice: product.formattedEffectivePrice,
+                              sellPrice: product.sellPrice,
+                              discount: product.discount,
                               totalQty: product.orderCartQty,
                               totalPrice: product.formattedOrderLineTotal,
                               isSyncWithServer: product.isSyncWithServer,
                               isUnavailable: product.isActiveDeleted,
+                              taxPercentage: product.tax,
+                              taxType: product.taxtype,
+                              baseAfterDiscount: product.finalPrice,
+                              unitPriceWithTax: product.effectivePrice,
                               accentColor: context.primary,
                               isGrouped: true,
                               onRemove: () {
@@ -797,10 +761,10 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
                                       productId: product.id,
                                     );
                                     if (product.isSyncWithServer && widget.order != null) {
-                                      context.read<GetOrderCubit>().removeOrderItemLocally(
-                                        orderId: widget.order!.id,
-                                        productId: product.id,
-                                      );
+                                      // context.read<GetOrderCubit>().removeOrderItemLocally(
+                                      //   orderId: widget.order!.id,
+                                      //   productId: product.id,
+                                      // );
                                     }
                                   },
                                 );
@@ -833,12 +797,12 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
                                   actionOnRemove: (productId) {
                                     if (product.isSyncWithServer) {
                                       context.read<AddEditMergeOrderCubit>().removeProductLocally(productId: productId);
-                                      if (widget.order != null) {
-                                        context.read<GetOrderCubit>().removeOrderItemLocally(
-                                          orderId: widget.order!.id,
-                                          productId: productId,
-                                        );
-                                      }
+                                      // if (widget.order != null) {
+                                      //   context.read<GetOrderCubit>().removeOrderItemLocally(
+                                      //     orderId: widget.order!.id,
+                                      //     productId: productId,
+                                      //   );
+                                      // }
                                     } else {
                                       context.read<AddEditMergeOrderCubit>().removeProductLocally(productId: productId);
 
@@ -881,7 +845,7 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
     return SizedBox.expand(
       key: const ValueKey('step_2'),
       child: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
+        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         padding: EdgeInsets.fromLTRB(
           14.rw(context),
           6.rh(context),
@@ -900,19 +864,6 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
                 onRemove: _removeExtraCharge,
                 onChanged: _recalculateExtraCharges,
               ),
-
-              if (_isTaxAllowed) ...[
-                10.rhSizedBox(context),
-                ValueListenableBuilder<List<TaxChargeModel>>(
-                  valueListenable: _taxChargesNotifier,
-                  builder: (context, taxCharges, _) => _buildTaxCard(
-                    context,
-                    isDark: isDark,
-                    taxes: taxCharges,
-                    isDisabled: isSaving,
-                  ),
-                ),
-              ],
 
               10.rhSizedBox(context),
               CustomTextField(
@@ -937,59 +888,45 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
                 child: ValueListenableBuilder<double>(
                   valueListenable: _totalExtraChargesNotifier,
                   builder: (context, extraChargeValue, _) {
-                    return ValueListenableBuilder<List<TaxChargeModel>>(
-                      valueListenable: _taxChargesNotifier,
-                      builder: (context, taxCharges, _) {
-                        final totalTaxRate = taxCharges.fold<double>(0, (sum, t) => sum + t.rate.toDouble());
+                    final grandTotal = orderState is AddEditMergeOrderSucess ? cubit.getOrderTotal() : extraChargeValue;
 
-                        final grandTotal = orderState is AddEditMergeOrderSucess ? cubit.getOrderTotal() : extraChargeValue;
+                    final finalTotal = grandTotal + extraChargeValue;
+                    return Column(
+                      children: [
+                        _summaryRow(
+                          '${AppLabels.itemsSubtotal.tr} ($itemCount ${AppLabels.items.tr})',
+                          '₹${itemsSubtotal.formatAmount()}',
+                        ),
+                        10.rhSizedBox(context),
+                        _summaryRow(
+                          AppLabels.extraChargesLabel.tr,
+                          '+₹${extraChargeValue.formatAmount()}',
+                        ),
 
-                        final totalTax = grandTotal * (totalTaxRate / 100);
-                        final finalTotal = grandTotal + totalTax + extraChargeValue;
-                        return Column(
+                        10.rhSizedBox(context),
+                        Divider(
+                          height: 1,
+                          color: context.border.withValues(alpha: isDark ? 0.30 : 0.55),
+                        ),
+                        10.rhSizedBox(context),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            _summaryRow(
-                              '${AppLabels.itemsSubtotal.tr} ($itemCount ${AppLabels.items.tr})',
-                              '₹${itemsSubtotal.formatAmount()}',
+                            CustomText(
+                              AppLabels.totalAmount.tr.toUpperCase(),
+                              fontSize: 13.rf(context),
+                              fontWeight: FontWeight.w500,
+                              color: context.textPrimary,
                             ),
-                            10.rhSizedBox(context),
-                            _summaryRow(
-                              AppLabels.extraChargesLabel.tr,
-                              '+₹${extraChargeValue.formatAmount()}',
-                            ),
-                            if (_isTaxAllowed && taxCharges.isNotEmpty) ...[
-                              10.rhSizedBox(context),
-                              _summaryRow(
-                                AppLabels.tax.tr,
-                                '${totalTaxRate.formatAmount()}%',
-                              ),
-                            ],
-                            10.rhSizedBox(context),
-                            Divider(
-                              height: 1,
-                              color: context.border.withValues(alpha: isDark ? 0.30 : 0.55),
-                            ),
-                            10.rhSizedBox(context),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                CustomText(
-                                  AppLabels.totalAmount.tr.toUpperCase(),
-                                  fontSize: 13.rf(context),
-                                  fontWeight: FontWeight.w500,
-                                  color: context.textPrimary,
-                                ),
-                                CustomText(
-                                  '₹${finalTotal.formatAmount()}',
-                                  fontSize: 18.rf(context),
-                                  fontWeight: FontWeight.w500,
-                                  color: context.primary,
-                                ),
-                              ],
+                            CustomText(
+                              '₹${finalTotal.formatAmount()}',
+                              fontSize: 18.rf(context),
+                              fontWeight: FontWeight.w500,
+                              color: context.primary,
                             ),
                           ],
-                        );
-                      },
+                        ),
+                      ],
                     );
                   },
                 ),
@@ -1007,107 +944,103 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
     required List<TaxChargeModel> taxes,
     required bool isDisabled,
   }) {
-    return GestureDetector(
-      onTap: isDisabled ? null : () => _openTaxSheet(context),
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        decoration: BoxDecoration(
-          color: context.card,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: context.border.withValues(alpha: isDark ? 0.30 : 0.60),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.03),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
-            ),
-          ],
+    return Container(
+      decoration: BoxDecoration(
+        color: context.card,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: context.border.withValues(alpha: isDark ? 0.30 : 0.60),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(12.rw(context), 10.rh(context), 10.rw(context), 10.rh(context)),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  CustomText(
-                    AppLabels.tax.tr,
-                    fontSize: 13.5.rf(context),
-                    fontWeight: FontWeight.w500,
-                    color: context.textPrimary,
-                  ),
-                  Opacity(
-                    opacity: isDisabled ? 0.5 : 1.0,
-                    child: Container(
-                      padding: EdgeInsets.symmetric(horizontal: 10.rw(context), vertical: 5.rh(context)),
-                      decoration: BoxDecoration(
-                        color: context.primary.withValues(alpha: isDark ? 0.20 : 0.10),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            taxes.isEmpty ? Icons.add_rounded : Icons.edit_outlined,
-                            size: 14.rh(context),
-                            color: context.primary,
-                          ),
-                          3.rwSizedBox(context),
-                          CustomText(
-                            taxes.isEmpty ? AppLabels.add.tr : AppLabels.edit.tr,
-                            fontSize: 11.5.rf(context),
-                            fontWeight: FontWeight.w600,
-                            color: context.primary,
-                          ),
-                        ],
-                      ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(12.rw(context), 10.rh(context), 10.rw(context), 10.rh(context)),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                CustomText(
+                  AppLabels.tax.tr,
+                  fontSize: 13.5.rf(context),
+                  fontWeight: FontWeight.w500,
+                  color: context.textPrimary,
+                ),
+                Opacity(
+                  opacity: isDisabled ? 0.5 : 1.0,
+                  child: Container(
+                    padding: EdgeInsets.symmetric(horizontal: 10.rw(context), vertical: 5.rh(context)),
+                    decoration: BoxDecoration(
+                      color: context.primary.withValues(alpha: isDark ? 0.20 : 0.10),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          taxes.isEmpty ? Icons.add_rounded : Icons.edit_outlined,
+                          size: 14.rh(context),
+                          color: context.primary,
+                        ),
+                        3.rwSizedBox(context),
+                        CustomText(
+                          taxes.isEmpty ? AppLabels.add.tr : AppLabels.edit.tr,
+                          fontSize: 11.5.rf(context),
+                          fontWeight: FontWeight.w600,
+                          color: context.primary,
+                        ),
+                      ],
                     ),
                   ),
+                ),
+              ],
+            ),
+          ),
+          if (taxes.isNotEmpty) ...[
+            Divider(
+              height: 1,
+              color: context.border.withValues(alpha: isDark ? 0.24 : 0.45),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(12.rw(context), 9.rh(context), 12.rw(context), 10.rh(context)),
+              child: Column(
+                children: [
+                  for (var i = 0; i < taxes.length; i++) ...[
+                    if (i > 0) 6.rhSizedBox(context),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: CustomText(
+                            taxes[i].name.trim().isNotEmpty ? taxes[i].name.trim() : '-',
+                            fontSize: 13.rf(context),
+                            color: context.textSecondary,
+                            maxLines: 1,
+                          ),
+                        ),
+                        12.rwSizedBox(context),
+                        CustomText(
+                          '${taxes[i].rate.formatAmount()}%',
+                          fontSize: 13.5.rf(context),
+                          fontWeight: FontWeight.w600,
+                          color: context.primary,
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
-            if (taxes.isNotEmpty) ...[
-              Divider(
-                height: 1,
-                color: context.border.withValues(alpha: isDark ? 0.24 : 0.45),
-              ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(12.rw(context), 9.rh(context), 12.rw(context), 10.rh(context)),
-                child: Column(
-                  children: [
-                    for (var i = 0; i < taxes.length; i++) ...[
-                      if (i > 0) 6.rhSizedBox(context),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: CustomText(
-                              taxes[i].name.trim().isNotEmpty ? taxes[i].name.trim() : '-',
-                              fontSize: 13.rf(context),
-                              color: context.textSecondary,
-                              maxLines: 1,
-                            ),
-                          ),
-                          12.rwSizedBox(context),
-                          CustomText(
-                            '${taxes[i].rate.formatAmount()}%',
-                            fontSize: 13.5.rf(context),
-                            fontWeight: FontWeight.w600,
-                            color: context.primary,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
           ],
-        ),
+        ],
       ),
     );
   }

@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:voltaca/commons/cubits/fetch_taxes_cubit.dart';
 import 'package:voltaca/commons/cubits/user_detail_cubit.dart';
 import 'package:voltaca/commons/widgets/app_scaffold.dart';
-import 'package:voltaca/commons/widgets/custom_appbar.dart';
 import 'package:voltaca/commons/widgets/custom_error_widget.dart';
-import 'package:voltaca/commons/widgets/custom_text_widget.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/localization/cubit/app_localization_cubit.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
@@ -103,6 +100,7 @@ class _BottomNavigationScreenState extends State<BottomNavigationScreen> {
                 statusBarBrightness: Brightness.dark,
               ),
               body: BlocConsumer<UserDetailsCubit, UserDetailsState>(
+                listenWhen: (previous, current) => previous is! UserDetailsSuccess && current is UserDetailsSuccess,
                 listener: (context, state) {
                   if (state is UserDetailsSuccess) {
                     context.read<GetQuotationCubit>().getQuotations(
@@ -115,9 +113,6 @@ class _BottomNavigationScreenState extends State<BottomNavigationScreen> {
                       companyId: '',
                       orderStatuses: [OrderStatus.pending.key],
                     );
-                    if (state.profileData.isTaxAllowed) {
-                      context.read<FetchTaxessCubit>().getTaxes();
-                    }
                   }
                 },
                 builder: (context, state) {
@@ -165,73 +160,6 @@ class _BottomNavigationScreenState extends State<BottomNavigationScreen> {
           );
         },
       ),
-    );
-  }
-}
-
-/// Clean tab view with theme toggle in the AppBar
-class _TabContent extends StatelessWidget {
-  const _TabContent({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-  });
-
-  final String title;
-  final String subtitle;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        CustomAppBar(
-          title: title,
-          automaticallyImplyLeading: false,
-          // actions: const [
-          //   Center(child: ThemeToggleWidget()),
-          // ],
-        ),
-        Expanded(
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 72,
-                    height: 72,
-                    decoration: BoxDecoration(
-                      color: context.primary.withValues(alpha: 0.12),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      icon,
-                      size: 34,
-                      color: context.primary,
-                    ),
-                  ),
-                  16.rhSizedBox(context),
-                  CustomText(
-                    title.tr,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    color: context.textPrimary,
-                  ),
-                  8.rhSizedBox(context),
-                  CustomText(
-                    subtitle.tr,
-                    fontSize: 14,
-                    color: context.textSecondary,
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

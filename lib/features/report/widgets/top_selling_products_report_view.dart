@@ -110,7 +110,7 @@ class _TopSellingProductsReportViewState extends State<TopSellingProductsReportV
         final isDark = context.isDark;
         final skeletonBase = isDark ? const Color(0xFF2D333B) : const Color(0xFFE2E8F0);
         final skeletonHighlight = isDark ? const Color(0xFF3E4652) : const Color(0xFFF1F5F9);
-        final report = state is TopSellingProductReportSuccess ? state.report : TopSellingProductReport.dummy;
+        final report = state is TopSellingProductReportSuccess ? state.report : const TopSellingProductReport.empty();
         final modelFilter = report.filter.toDateFilter;
         final activeFilter = (state is TopSellingProductReportSuccess && modelFilter.fromDate != null) ? modelFilter : cubit.activeFilter;
         final products = report.products;
@@ -312,7 +312,7 @@ class _ProductsSummaryStrip extends StatelessWidget {
             flex: 2,
             child: _SummaryMetricItem(
               label: AppLabels.totalAmount.tr,
-              value: '$currencySymbol${report.totalAmount.formatAmount()}',
+              value: report.totalAmount.formatIndianCompact(symbol: currencySymbol),
               isLoading: isLoading,
               dotColor: isLoading ? skeletonGrey : const Color(0xFF34D399),
             ),
@@ -485,7 +485,7 @@ class _TopSellingProductCard extends StatelessWidget {
                 ),
               ),
               CustomText(
-                '$currencySymbol${product.totalAmount.formatAmount()}',
+                product.totalAmount.formatIndianCompact(symbol: currencySymbol),
                 fontSize: 14.5.rf(context),
                 fontWeight: FontWeight.w500,
                 color: amountColor,

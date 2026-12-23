@@ -12,6 +12,7 @@ import 'package:voltaca/features/order/cubits/add_edit_merge_order_cubit.dart';
 import 'package:voltaca/features/order/cubits/cart/get_order_cart_cubit.dart';
 import 'package:voltaca/features/order/cubits/cart/remove_order_item_cart_cubit.dart';
 import 'package:voltaca/features/order/cubits/delete_order_item_cubit.dart';
+import 'package:voltaca/features/order/cubits/get_order_cubit.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 
 /// Confirmation dialog for removing a quotation item locally (Hive cart)
@@ -116,6 +117,7 @@ class _OrderCartRemoveDialog extends StatelessWidget {
               //   customerId: customerId,
               //   productId: productId,
               // );
+              dialogContext.read<GetOrderCubit>().replaceOrder(order: state.order);
               dialogContext.read<AddEditMergeOrderCubit>().removeProductLocally(
                 productId: productId,
               );

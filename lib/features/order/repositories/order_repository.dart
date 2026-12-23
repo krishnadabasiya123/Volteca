@@ -6,6 +6,7 @@ import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/features/order/models/enums/order_status.dart';
 import 'package:voltaca/features/order/models/order.dart';
 import 'package:voltaca/features/product/models/product.dart';
+import 'package:voltaca/features/sales/models/tax_charge_model.dart';
 
 class OrderRepository {
   Future<Map<String, dynamic>> getOrders({
@@ -112,6 +113,7 @@ class OrderRepository {
           orderCartQty: (item['qty'] as num?)?.toInt() ?? product.quantity,
           sellPrice: (item['selling_price'] as num?)?.toDouble() ?? product.sellPrice,
           discount: (item['discount_percentage'] as num?)?.toDouble() ?? product.discount,
+          tax: TaxChargeModel.fromJson(item['tax'] as Map<String, dynamic>? ?? {}),
         );
       }).toList();
     } on ApiException catch (_) {
@@ -209,8 +211,26 @@ class OrderRepository {
     }
   }
 
-  Future<Map<String, dynamic>> updateOrderItem({required int orderId, required int productId, required num qty, required num discount, required num sellingPrice}) async {
-    final body = <String, dynamic>{'id': orderId, 'product_id': productId, 'qty': qty, 'discount_percentage': discount, 'selling_price': sellingPrice};
+  Future<Map<String, dynamic>> updateOrderItem({
+    required int orderId,
+    required int productId,
+    required num qty,
+    required num discount,
+    required num sellingPrice,
+    required TaxChargeModel taxes,
+  }) async {
+    final body = <String, dynamic>{
+      'id': orderId,
+      'product_id': productId,
+      'qty': qty,
+      'discount_percentage': discount,
+      'selling_price': sellingPrice,
+      if (taxes.id > 0)
+        'tax_percentage': <String, dynamic>{
+          'tax_id': taxes.id,
+          'rate': taxes.rate,
+        },
+    };
     try {
       final response = await Api.instance.post(
         url: Apis.updateOrderItem,
@@ -288,7 +308,7 @@ class OrderRepository {
       if (response['error'] as bool) {
         throw ApiException(errorMessageKey: response['message']?.toString() ?? 'Error');
       }
-      return {'message': response['message'] as String};
+      return {'message': response['message'] as String, 'order': OrderModel.fromJson(response['data'] as Map<String, dynamic>)};
     } on ApiException catch (_) {
       rethrow;
     } catch (e, st) {

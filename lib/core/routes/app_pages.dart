@@ -1,4 +1,6 @@
 import 'package:get/route_manager.dart';
+import 'package:voltaca/commons/widgets/force_update_screen.dart';
+import 'package:voltaca/commons/widgets/maintainace_mode_screen.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/features/auth/screens/login_screen.dart';
 import 'package:voltaca/features/customer/screens/add_customer_screen.dart';
@@ -116,6 +118,8 @@ class AppPages {
         name: Routes.reportScreen,
         page: ReportScreen.new,
       ),
+      GetPage(name: Routes.forceUpdate, page: ForceUpdateScreen.route),
+      GetPage(name: Routes.maintenanceScreen, page: () => const MaintenanceModeScreen()),
     ];
   }
 }

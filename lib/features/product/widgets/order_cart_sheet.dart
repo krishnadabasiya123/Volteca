@@ -14,6 +14,7 @@ import 'package:voltaca/features/order/cubits/cart/set_order_cart_cubit.dart';
 import 'package:voltaca/features/order/cubits/get_order_cubit.dart';
 import 'package:voltaca/features/order/cubits/update_order_item_cubit.dart';
 import 'package:voltaca/features/order/models/Cart/order_cart.dart';
+import 'package:voltaca/features/product/models/enums/tax_type.dart';
 import 'package:voltaca/features/product/models/product.dart';
 import 'package:voltaca/features/product/widgets/order_remove_dialogue.dart';
 import 'package:voltaca/features/product/widgets/qty_step_button.dart';
@@ -129,21 +130,20 @@ class _OrderQtySheetState extends State<_OrderQtySheet> {
   late final ValueNotifier<num> _qty;
   late final ValueNotifier<num> _sellingPrice;
   late final ValueNotifier<num> _discount;
-  final ValueNotifier<bool> _sameAsOriginal = ValueNotifier<bool>(false);
   final ValueNotifier<String?> _errorText = ValueNotifier<String?>(null);
 
   @override
   void initState() {
     super.initState();
+
     final initial = widget.initialQty;
     _qty = ValueNotifier<num>(initial);
     // _qtyController.text = initial.toString();
     _qtyController.text = initial > 0 ? initial.toString() : '';
 
-    final initialSellingPrice = widget.initialQty > 0 ? (widget.product.sellPrice > 0 ? widget.product.sellPrice : widget.product.actualProductPrice) : widget.product.actualProductPrice;
+    final initialSellingPrice = widget.product.basePrice;
     _sellingPrice = ValueNotifier<num>(initialSellingPrice);
     _sellingPriceController.text = initialSellingPrice.formatAmount();
-    _sameAsOriginal.value = initialSellingPrice > 0 && initialSellingPrice == widget.product.actualProductPrice;
 
     final initialDiscount = widget.initialQty > 0 ? widget.product.discount : 0;
     _discount = ValueNotifier<num>(initialDiscount);
@@ -159,7 +159,6 @@ class _OrderQtySheetState extends State<_OrderQtySheet> {
     _qty.dispose();
     _sellingPrice.dispose();
     _discount.dispose();
-    _sameAsOriginal.dispose();
     _errorText.dispose();
     super.dispose();
   }
@@ -178,34 +177,28 @@ class _OrderQtySheetState extends State<_OrderQtySheet> {
     _qty.value = int.tryParse(value.trim()) ?? 0;
   }
 
-  void _onSameAsOriginalChanged(bool? value) {
-    final checked = value ?? false;
-    HapticFeedback.selectionClick();
-    _sameAsOriginal.value = checked;
-
-    if (checked) {
-      final original = widget.product.actualProductPrice;
-      _sellingPriceController.text = original.formatAmount();
-      _sellingPriceController.selection = TextSelection.collapsed(offset: _sellingPriceController.text.length);
-      _sellingPrice.value = original;
-      _formKey.currentState?.validate();
-    } else {
-      _sellingPriceController.clear();
-      _sellingPrice.value = 0;
-    }
-  }
-
   void _onSellingPriceChanged(String value) {
     final parsed = num.tryParse(value.trim()) ?? 0;
     _sellingPrice.value = parsed;
-    if (_sameAsOriginal.value && parsed != widget.product.actualProductPrice) {
-      _sameAsOriginal.value = false;
-    }
   }
 
   void _onDiscountChanged(String value) {
-    final parsed = num.tryParse(value.trim()) ?? 0;
-    _discount.value = parsed.clamp(0, 100);
+    final text = value.trim();
+    if (text.isEmpty) {
+      _discount.value = 0;
+      return;
+    }
+    final parsed = num.tryParse(text);
+    if (parsed != null && parsed > 100) {
+      _discountController.text = '100';
+      // Cursor ne end ma rakhva mate
+      _discountController.selection = TextSelection.fromPosition(
+        TextPosition(offset: _discountController.text.length),
+      );
+      _discount.value = 100;
+    } else {
+      _discount.value = parsed ?? 0;
+    }
   }
 
   void _syncLoading(BuildContext ctx) {
@@ -223,6 +216,8 @@ class _OrderQtySheetState extends State<_OrderQtySheet> {
     final sellingPrice = _sellingPrice.value;
     final discount = _discount.value;
 
+    final selectedTax = widget.product.tax;
+
     if (widget.product.isSyncWithServer) {
       context.read<UpdateOrderItemCubit>().updateOrderItem(
         orderId: widget.orderId ?? 0,
@@ -230,6 +225,7 @@ class _OrderQtySheetState extends State<_OrderQtySheet> {
         quantity: qty.toInt(),
         discount: discount,
         sellingPrice: sellingPrice,
+        taxes: selectedTax,
       );
     } else {
       context.read<SetOrderCartCubit>().addOrderCartItem(
@@ -238,6 +234,7 @@ class _OrderQtySheetState extends State<_OrderQtySheet> {
           qty: qty,
           sellPrice: sellingPrice,
           discount: discount,
+          taxPercentage: selectedTax,
         ),
         customerId: widget.customerId,
       );
@@ -305,6 +302,7 @@ class _OrderQtySheetState extends State<_OrderQtySheet> {
                   qty: _qty.value,
                   sellPrice: _sellingPrice.value,
                   discount: _discount.value,
+                  taxPercentage: widget.product.tax,
                 ),
               );
               ctx.showSnack(state.message, type: AppSnackType.success);
@@ -537,59 +535,31 @@ class _OrderQtySheetState extends State<_OrderQtySheet> {
                   ),
                 ],
               ),
-              8.rhSizedBox(context),
-              ValueListenableBuilder<bool>(
-                valueListenable: _sameAsOriginal,
-                builder: (_, isSameAsOriginal, _) {
-                  return GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => _onSameAsOriginalChanged(!isSameAsOriginal),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SizedBox(
-                          width: 22.rw(context),
-                          height: 22.rw(context),
-                          child: Checkbox(
-                            value: isSameAsOriginal,
-                            onChanged: _onSameAsOriginalChanged,
-                            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            visualDensity: VisualDensity.compact,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(5),
-                            ),
-                          ),
-                        ),
-                        8.rwSizedBox(context),
-                        Flexible(
-                          child: CustomText(
-                            '${AppLabels.sameAsActualPrice.tr} ($currencySymbol${product.actualProductPrice.formatAmount()})',
-                            fontSize: 12.5.rf(context),
-                            fontWeight: FontWeight.w500,
-                            color: context.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
+
               12.rhSizedBox(context),
 
-              // Live Line Total Strip (calculated via Product.finalPrice & quotationLineTotal)
+              // Live Line Total Strip (calculated via Product.finalPrice, tax & orderLineTotal)
               ListenableBuilder(
                 listenable: Listenable.merge([_qty, _sellingPrice, _discount]),
                 builder: (_, _) {
                   final qty = _qty.value;
                   final sellingPrice = _sellingPrice.value > 0 ? _sellingPrice.value : 0;
                   final discount = _discount.value.clamp(0, 100);
+                  final selectedTax = widget.product.tax;
+                  final hasTax = selectedTax.id > 0 && selectedTax.rate > 0;
+                  final taxName = selectedTax.name.trim().isNotEmpty ? selectedTax.name.trim() : AppLabels.tax.tr;
                   final previewProduct = product.copyWith(
                     orderCartQty: qty,
                     sellPrice: sellingPrice,
                     discount: discount,
+                    tax: selectedTax,
                   );
-                  final finalUnitPrice = previewProduct.finalPrice;
+
+                  final baseAfterDiscount = previewProduct.finalPrice;
+                  final unitPriceWithTax = previewProduct.effectivePrice;
+                  final taxPerUnit = unitPriceWithTax - baseAfterDiscount;
                   final lineTotal = previewProduct.orderLineTotal;
+
                   return Container(
                     padding: EdgeInsets.symmetric(
                       horizontal: 14.rw(context),
@@ -605,16 +575,37 @@ class _OrderQtySheetState extends State<_OrderQtySheet> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        CustomText(
-                          '$qty $unitName × ${finalUnitPrice.toStringAsFixed(2)}',
-                          fontSize: 12.5.rf(context),
-                          fontWeight: FontWeight.w500,
-                          color: context.textSecondary,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              CustomText(
+                                '$qty $unitName × $currencySymbol${unitPriceWithTax.toStringAsFixed(2)}',
+                                fontSize: 12.5.rf(context),
+                                fontWeight: FontWeight.w500,
+                                color: context.textSecondary,
+                              ),
+                              if (hasTax) ...[
+                                2.rhSizedBox(context),
+                                CustomText(
+                                  product.taxtype == TaxType.included
+                                      ? '$taxName ${selectedTax.rate.formatAmount()}% (${product.taxtype.label})'
+                                      : '$currencySymbol${baseAfterDiscount.toStringAsFixed(2)} + $currencySymbol${taxPerUnit.toStringAsFixed(2)} $taxName ${selectedTax.rate.formatAmount()}% (${product.taxtype.label})',
+                                  fontSize: 11.5.rf(context),
+                                  fontWeight: FontWeight.w500,
+                                  color: context.primary,
+                                  maxLines: 2,
+                                ),
+                              ],
+                            ],
+                          ),
                         ),
+                        10.rwSizedBox(context),
                         CustomText(
-                          lineTotal.toStringAsFixed(2),
+                          '$currencySymbol${lineTotal.toStringAsFixed(2)}',
                           fontSize: 15.5.rf(context),
-                          fontWeight: FontWeight.w500,
+                          fontWeight: FontWeight.w600,
                           color: context.primary,
                         ),
                       ],

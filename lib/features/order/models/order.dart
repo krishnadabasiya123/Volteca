@@ -2,7 +2,9 @@ import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/features/customer/models/customer_model.dart';
 import 'package:voltaca/features/order/models/enums/order_status.dart';
 import 'package:voltaca/features/order/models/extra_charge_model.dart';
+import 'package:voltaca/features/product/models/enums/tax_type.dart';
 import 'package:voltaca/features/product/models/product.dart';
+import 'package:voltaca/features/quotation/models/cart/quotation.dart' show Quotation;
 import 'package:voltaca/features/sales/models/tax_charge_model.dart';
 import 'package:voltaca/utils/ui_utils.dart';
 
@@ -27,7 +29,6 @@ class OrderModel extends Equatable {
     this.createdAt,
     this.totalCharges = 0,
     this.charges = const [],
-    this.taxes = const [],
     this.items = const [],
   });
 
@@ -86,7 +87,6 @@ class OrderModel extends Equatable {
       createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),
       totalCharges: json['total_charges'] as num? ?? 0,
       charges: (json['charges'] as List<dynamic>?)?.map((e) => ExtraChargeModel.fromJson(e as Map<String, dynamic>)).toList() ?? const [],
-      taxes: (json['taxes'] as List<dynamic>?)?.map((e) => TaxChargeModel.fromJson(e as Map<String, dynamic>)).toList() ?? const [],
       items: (json['items'] as List<dynamic>?)?.map((e) => OrderItemModel.fromJson(e as Map<String, dynamic>)).toList() ?? const [],
     );
   }
@@ -110,7 +110,6 @@ class OrderModel extends Equatable {
   final DateTime? createdAt;
   final num totalCharges;
   final List<ExtraChargeModel> charges;
-  final List<TaxChargeModel> taxes;
   final List<OrderItemModel> items;
 
   num get totalQty => items.fold<num>(0, (sum, item) => sum + item.qty);
@@ -154,7 +153,6 @@ class OrderModel extends Equatable {
     DateTime? createdAt,
     num? totalCharges,
     List<ExtraChargeModel>? charges,
-    List<TaxChargeModel>? taxes,
     List<OrderItemModel>? items,
   }) {
     return OrderModel(
@@ -177,7 +175,6 @@ class OrderModel extends Equatable {
       createdAt: createdAt ?? this.createdAt,
       totalCharges: totalCharges ?? this.totalCharges,
       charges: charges ?? this.charges,
-      taxes: taxes ?? this.taxes,
       items: items ?? this.items,
     );
   }
@@ -201,13 +198,13 @@ class OrderModel extends Equatable {
     if (createdAt != null) 'created_at': createdAt!.toIso8601String(),
     'total_charges': totalCharges,
     'charges': charges.map((e) => e.toJson()).toList(),
-    'taxes': taxes.map((e) => e.toJson()).toList(),
+
     'items': items.map((e) => e.toJson()).toList(),
   };
 
   @override
   String toString() {
-    return '$id, $uuid, $companyId, $userId, $customerId, $customer, $referenceId, $addressId, $amount, $tax, $grandTotal, $deliveryNote, $status, $orderStatus, $source, $userName, $createdAt, $totalCharges, $charges, $taxes, $items';
+    return '$id, $uuid, $companyId, $userId, $customerId, $customer, $referenceId, $addressId, $amount, $tax, $grandTotal, $deliveryNote, $status, $orderStatus, $source, $userName, $createdAt, $totalCharges, $charges, $items';
   }
 
   @override
@@ -231,13 +228,11 @@ class OrderModel extends Equatable {
     createdAt,
     totalCharges,
     charges,
-    taxes,
     items,
   ];
 }
 
 /// Extra charge entry attached to an [OrderModel] or [Quotation].
-
 
 class OrderItemModel extends Equatable {
   const OrderItemModel({
@@ -262,6 +257,8 @@ class OrderItemModel extends Equatable {
     required this.netAmount,
     required this.status,
     required this.discountPercentage,
+    required this.tax,
+    required this.taxtype,
   });
 
   factory OrderItemModel.empty() {
@@ -287,6 +284,8 @@ class OrderItemModel extends Equatable {
       netAmount: 0,
       status: '',
       discountPercentage: 0,
+      tax: const TaxChargeModel(id: 0, name: '', rate: 0),
+      taxtype: TaxType.included,
     );
   }
 
@@ -314,6 +313,8 @@ class OrderItemModel extends Equatable {
       netAmount: json['net_amount'] as num? ?? 0,
       status: json['status']?.toString() ?? '',
       discountPercentage: json['discount_percentage'] as num? ?? 0,
+      tax: json['tax'] != null ? TaxChargeModel.fromJson(json['tax'] as Map<String, dynamic>) : TaxChargeModel.empty(),
+      taxtype: TaxType.fromKey(json['tax_type'] as String? ?? ''),
     );
   }
 
@@ -338,6 +339,8 @@ class OrderItemModel extends Equatable {
   final num discountPercentage;
   final String status;
   final num netAmount;
+  final TaxChargeModel tax;
+  final TaxType taxtype;
 
   bool get isFullyDelivered => qty > 0 && pendingQty <= 0;
 
@@ -363,6 +366,8 @@ class OrderItemModel extends Equatable {
     num? netAmount,
     String? status,
     num? discountPercentage,
+    TaxType? taxtype,
+    TaxChargeModel? tax,
   }) {
     return OrderItemModel(
       id: id ?? this.id,
@@ -386,6 +391,8 @@ class OrderItemModel extends Equatable {
       netAmount: netAmount ?? this.netAmount,
       status: status ?? this.status,
       discountPercentage: discountPercentage ?? this.discountPercentage,
+      tax: tax ?? this.tax,
+      taxtype: taxtype ?? this.taxtype,
     );
   }
 
@@ -411,11 +418,13 @@ class OrderItemModel extends Equatable {
     'netAmount': netAmount,
     'status': status,
     'discount_percentage': discountPercentage,
+    'tax': tax.toJson(),
+    'taxtype': taxtype.name,
   };
 
   @override
   String toString() {
-    return '$id, $uuid, $employeeOrderId, $productId, $productName, $product, $productStockId, $unitId, $unit, $baseUnit, $conversionRate, $qty, $deliveredQty, $pendingQty, $returnedQty, $mainPrice, $sellingPrice, $netAmount, $status , $discountPercentage , $image ';
+    return '$id, $uuid, $employeeOrderId, $productId, $productName, $product, $productStockId, $unitId, $unit, $baseUnit, $conversionRate, $qty, $deliveredQty, $pendingQty, $returnedQty, $mainPrice, $sellingPrice, $netAmount, $status , $discountPercentage , $image , $tax , $taxtype ';
   }
 
   @override
@@ -441,13 +450,24 @@ class OrderItemModel extends Equatable {
     netAmount,
     status,
     discountPercentage,
+    tax,
+    taxtype,
   ];
 
-  num get finalPrice => sellingPrice - (sellingPrice * discountPercentage / 100);
+  num get basePrice => sellingPrice > 0 ? sellingPrice : mainPrice;
 
-  num get effectivePrice => finalPrice;
+  num get calculateSellPrice {
+    if (taxtype == TaxType.included && tax.rate > 0) {
+      return basePrice / (1 + tax.rate / 100);
+    }
+    return basePrice;
+  }
 
-  num get orderLineTotal => finalPrice * qty;
+  num get finalPrice => calculateSellPrice - (calculateSellPrice * discountPercentage / 100);
+
+  num get effectivePrice => finalPrice + (finalPrice * tax.rate / 100);
+
+  num get orderLineTotal => effectivePrice * qty;
 
   String get formattedEffectivePrice => '₹${effectivePrice.formatAmount()}';
 

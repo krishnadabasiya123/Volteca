@@ -157,7 +157,8 @@ class _HeroTargetSummaryCard extends StatelessWidget {
         final remaining = (target - achieved).clamp(0, double.infinity);
         final rawRatio = target > 0 ? achieved / target : 0.0;
         final clampedRatio = rawRatio.clamp(0.0, 1.0);
-        final percentText = isYearly ? '${(rawRatio * 100).toStringAsFixed(1)}%' : '${(rawRatio * 100).round()}%';
+        final percentValue = rawRatio * 100;
+        final percentText = '${percentValue.formatIndianCompact()}%';
 
         return Container(
           padding: EdgeInsets.all(14.rw(context)),
@@ -243,25 +244,29 @@ class _HeroTargetSummaryCard extends StatelessWidget {
                         progressColor: isLoading ? skeletonGrey : (rawRatio >= 1 ? const Color(0xFF34D399) : Colors.white),
                       ),
                       child: Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: CustomText(
-                                percentText,
-                                fontSize: 16.rf(context),
-                                fontWeight: FontWeight.w700,
-                                color: isLoading ? context.textSecondary : Colors.white,
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 10.rw(context)),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: CustomText(
+                                  percentText,
+                                  fontSize: 16.rf(context),
+                                  fontWeight: FontWeight.w700,
+                                  color: isLoading ? context.textSecondary : Colors.white,
+                                  maxLines: 1,
+                                ),
                               ),
-                            ),
-                            CustomText(
-                              AppLabels.achieved.tr,
-                              fontSize: 9.5.rf(context),
-                              color: isLoading ? context.textSecondary : Colors.white.withValues(alpha: 0.78),
-                              maxLines: 1,
-                            ),
-                          ],
+                              CustomText(
+                                AppLabels.achieved.tr,
+                                fontSize: 9.5.rf(context),
+                                color: isLoading ? context.textSecondary : Colors.white.withValues(alpha: 0.78),
+                                maxLines: 1,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -278,7 +283,7 @@ class _HeroTargetSummaryCard extends StatelessWidget {
                             Expanded(
                               child: _HeroMetricTile(
                                 label: AppLabels.achieved.tr,
-                                value: '$currencySymbol${achieved.formatAmount()}',
+                                value: achieved.formatIndianCompact(symbol: currencySymbol),
                                 dotColor: isLoading ? skeletonGrey : const Color(0xFF34D399),
                                 isLoading: isLoading,
                               ),
@@ -287,7 +292,7 @@ class _HeroTargetSummaryCard extends StatelessWidget {
                             Expanded(
                               child: _HeroMetricTile(
                                 label: AppLabels.target.tr,
-                                value: '$currencySymbol${target.formatAmount()}',
+                                value: target.formatIndianCompact(symbol: currencySymbol),
                                 dotColor: isLoading ? skeletonGrey : Colors.white,
                                 isLoading: isLoading,
                               ),
@@ -297,7 +302,7 @@ class _HeroTargetSummaryCard extends StatelessWidget {
                         8.rhSizedBox(context),
                         _HeroMetricTile(
                           label: AppLabels.remaining.tr,
-                          value: '$currencySymbol${remaining.formatAmount()}',
+                          value: remaining.formatIndianCompact(symbol: currencySymbol),
                           dotColor: isLoading ? skeletonGrey : const Color(0xFFFBBF24),
                           isFullWidth: true,
                           isLoading: isLoading,
@@ -561,18 +566,6 @@ class _MonthlyComparisonChartCard extends StatelessWidget {
     }
     return 1000;
   }
-
-  static String _formatCompact(num value) {
-    if (value >= 100000) {
-      final l = value / 100000;
-      return '${l == l.roundToDouble() ? l.toInt() : l.toStringAsFixed(1)}L';
-    }
-    if (value >= 1000) {
-      final k = value / 1000;
-      return '${k == k.roundToDouble() ? k.toInt() : k.toStringAsFixed(1)}K';
-    }
-    return value.toInt().toString();
-  }
 }
 
 class _ChartRenderConfig {
@@ -831,11 +824,11 @@ class _SelectedMonthInspector extends StatelessWidget {
 
   String _resolveProgressBadgeText(Month selected, bool isYearly) {
     if (isYearly) {
-      final share = salesTarget.totalTarget > 0 ? ((selected.achievement / salesTarget.totalTarget) * 100).toStringAsFixed(1) : '0.0';
-      return '$share%';
+      final shareVal = salesTarget.totalTarget > 0 ? (selected.achievement / salesTarget.totalTarget) * 100 : 0.0;
+      return shareVal > 999 ? '999%+' : '${shareVal.toStringAsFixed(1)}%';
     }
     final pct = selected.target > 0 ? ((selected.achievement / selected.target) * 100).round() : 0;
-    return '$pct%';
+    return pct > 999 ? '999%+' : '$pct%';
   }
 
   Color _resolveBadgeColor(
@@ -862,7 +855,7 @@ class _SelectedMonthInspector extends StatelessWidget {
           Expanded(
             child: _MiniStat(
               label: AppLabels.achieved.tr,
-              value: '$currencySymbol${selected.achievement.formatAmount()}',
+              value: selected.achievement.formatIndianCompact(symbol: currencySymbol),
               valueColor: isLoading ? context.textSecondary : context.success,
               dotColor: isLoading ? context.textSecondary : context.success,
             ),
@@ -890,7 +883,7 @@ class _SelectedMonthInspector extends StatelessWidget {
         Expanded(
           child: _MiniStat(
             label: AppLabels.target.tr,
-            value: '$currencySymbol${selected.target.formatAmount()}',
+            value: selected.target.formatIndianCompact(symbol: currencySymbol),
             valueColor: isLoading ? context.textSecondary : context.primary,
             dotColor: isLoading ? context.textSecondary : context.primary,
           ),
@@ -899,7 +892,7 @@ class _SelectedMonthInspector extends StatelessWidget {
         Expanded(
           child: _MiniStat(
             label: AppLabels.achieved.tr,
-            value: '$currencySymbol${selected.achievement.formatAmount()}',
+            value: selected.achievement.formatIndianCompact(symbol: currencySymbol),
             valueColor: isLoading ? context.textSecondary : context.success,
             dotColor: isLoading ? context.textSecondary : context.success,
           ),
@@ -908,7 +901,7 @@ class _SelectedMonthInspector extends StatelessWidget {
         Expanded(
           child: _MiniStat(
             label: AppLabels.difference.tr,
-            value: '$prefix$currencySymbol${diff.abs().formatAmount()}',
+            value: '$prefix${diff.abs().formatIndianCompact(symbol: currencySymbol)}',
             valueColor: isLoading ? context.textSecondary : diffColor,
             dotColor: isLoading ? context.textSecondary : diffColor,
           ),
@@ -1065,13 +1058,9 @@ class _InteractiveTargetChart extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              _AxisLabel(_MonthlyComparisonChartCard._formatCompact(axisMax)),
-              _AxisLabel(
-                _MonthlyComparisonChartCard._formatCompact(axisMax * 0.66),
-              ),
-              _AxisLabel(
-                _MonthlyComparisonChartCard._formatCompact(axisMax * 0.33),
-              ),
+              _AxisLabel(axisMax.formatIndianCompact()),
+              _AxisLabel((axisMax * 0.66).formatIndianCompact()),
+              _AxisLabel((axisMax * 0.33).formatIndianCompact()),
               const _AxisLabel('0'),
             ],
           ),

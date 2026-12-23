@@ -1,7 +1,6 @@
 import 'package:voltaca/core/api/api_config.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/features/auth/models/user.dart';
-import 'package:voltaca/features/sales/models/tax_charge_model.dart';
 
 class UserRepository {
   Future<UserDetails> getUserProfile() async {
@@ -99,21 +98,6 @@ class UserRepository {
         throw ApiException(errorMessageKey: response['message'] as String);
       }
       return response['message'] as String;
-    } on ApiException catch (_) {
-      rethrow;
-    } catch (e) {
-      throw ApiException(errorMessageKey: e.toString());
-    }
-  }
-
-  Future<List<TaxChargeModel>> getTaxes() async {
-    try {
-      final response = await Api.instance.get(url: Apis.getTaxes, useAuthToken: true);
-      if (response['error'] as bool) {
-        throw ApiException(errorMessageKey: response['message'] as String);
-      }
-      final data = response['data'] as List;
-      return data.map((e) => TaxChargeModel.fromJson(e as Map<String, dynamic>)).toList();
     } on ApiException catch (_) {
       rethrow;
     } catch (e) {

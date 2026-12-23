@@ -12,6 +12,7 @@ import 'package:voltaca/core/theme/theme_context.dart';
 import 'package:voltaca/features/order/cubits/get_order_cubit.dart';
 import 'package:voltaca/features/order/cubits/update_order_item_cubit.dart';
 import 'package:voltaca/features/order/models/order.dart';
+import 'package:voltaca/features/product/models/enums/tax_type.dart';
 import 'package:voltaca/features/product/widgets/qty_step_button.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 
@@ -78,6 +79,7 @@ class _OrderItemEditSheetState extends State<_OrderItemEditSheet> {
   @override
   void initState() {
     super.initState();
+
     final initialQty = widget.item.qty.toInt();
     final initialPrice = widget.item.sellingPrice > 0 ? widget.item.sellingPrice : widget.item.product.actualProductPrice;
     final initialDiscount = widget.item.discountPercentage;
@@ -138,6 +140,8 @@ class _OrderItemEditSheetState extends State<_OrderItemEditSheet> {
       return;
     }
 
+    final selectedTax = widget.item.tax;
+
     _errorText.value = null;
     HapticFeedback.lightImpact();
     ctx.read<UpdateOrderItemCubit>().updateOrderItem(
@@ -146,6 +150,7 @@ class _OrderItemEditSheetState extends State<_OrderItemEditSheet> {
       quantity: qty,
       discount: discount,
       sellingPrice: sellPrice,
+      taxes: selectedTax,
     );
   }
 
@@ -161,7 +166,7 @@ class _OrderItemEditSheetState extends State<_OrderItemEditSheet> {
         if (state is UpdateOrderItemSucess) {
           ctx.read<GetOrderCubit>().replaceOrder(order: state.order);
           ctx.showSnack(state.message, type: AppSnackType.success);
-          
+
           Get.back<OrderModel>(result: state.order);
         } else if (state is UpdateOrderItemFailure) {
           ctx.showSnack(state.error.errorMessageKey, type: AppSnackType.error);
@@ -343,6 +348,18 @@ class _OrderItemEditSheetState extends State<_OrderItemEditSheet> {
                     borderRadius: 12,
                     onChanged: (val) {
                       _discount.value = num.tryParse(val.trim()) ?? 0;
+                      final text = _discount.value.toString();
+                      if (text.isNotEmpty) {
+                        final parsed = num.tryParse(text);
+                        if (parsed != null && parsed > 100) {
+                          _discountController.text = '100';
+                          // Cursor ne end ma rakhva mate
+                          _discountController.selection = TextSelection.fromPosition(
+                            TextPosition(offset: _discountController.text.length),
+                          );
+                          _discount.value = 100;
+                        }
+                      }
                       if (_errorText.value != null) _errorText.value = null;
                     },
                   ),
@@ -374,8 +391,18 @@ class _OrderItemEditSheetState extends State<_OrderItemEditSheet> {
                 final qty = _qty.value;
                 final price = _sellingPrice.value;
                 final discount = _discount.value.clamp(0, 100);
-                final effectivePrice = price - (price * discount / 100);
-                final lineTotal = effectivePrice * qty;
+                final selectedTax = item.tax;
+                final hasTax = selectedTax.id > 0 && selectedTax.rate > 0;
+                final taxName = selectedTax.name.trim().isNotEmpty ? selectedTax.name.trim() : AppLabels.tax.tr;
+                final previewItem = item.copyWith(
+                  qty: qty,
+                  sellingPrice: price,
+                  discountPercentage: discount,
+                );
+                final baseAfterDiscount = previewItem.finalPrice;
+                final unitPriceWithTax = previewItem.effectivePrice;
+                final taxPerUnit = unitPriceWithTax - baseAfterDiscount;
+                final lineTotal = previewItem.orderLineTotal;
 
                 return Container(
                   padding: EdgeInsets.symmetric(
@@ -392,16 +419,37 @@ class _OrderItemEditSheetState extends State<_OrderItemEditSheet> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      CustomText(
-                        '$qty${unitName.isNotEmpty ? ' $unitName' : ''} × $currencySymbol${effectivePrice.formatAmount()}',
-                        fontSize: 12.5.rf(context),
-                        fontWeight: FontWeight.w500,
-                        color: context.textSecondary,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            CustomText(
+                              '$qty${unitName.isNotEmpty ? ' $unitName' : ''} × $currencySymbol${unitPriceWithTax.toStringAsFixed(2)}',
+                              fontSize: 12.5.rf(context),
+                              fontWeight: FontWeight.w500,
+                              color: context.textSecondary,
+                            ),
+                            if (hasTax) ...[
+                              2.rhSizedBox(context),
+                              CustomText(
+                                item.taxtype == TaxType.included
+                                    ? '$taxName ${selectedTax.rate.formatAmount()}% (${item.taxtype.label})'
+                                    : '$currencySymbol${baseAfterDiscount.toStringAsFixed(2)} + $currencySymbol${taxPerUnit.toStringAsFixed(2)} $taxName ${selectedTax.rate.formatAmount()}% (${item.taxtype.label})',
+                                fontSize: 11.5.rf(context),
+                                fontWeight: FontWeight.w500,
+                                color: context.primary,
+                                maxLines: 2,
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
+                      10.rwSizedBox(context),
                       CustomText(
-                        '$currencySymbol${lineTotal.formatAmount()}',
+                        '$currencySymbol${lineTotal.toStringAsFixed(2)}',
                         fontSize: 15.5.rf(context),
-                        fontWeight: FontWeight.w500,
+                        fontWeight: FontWeight.w600,
                         color: context.primary,
                       ),
                     ],

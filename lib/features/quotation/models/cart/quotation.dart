@@ -23,7 +23,6 @@ class Quotation extends Equatable {
     this.totalCharges = 0,
     this.charges = const [],
     this.totalTax = 0,
-    this.taxes = const [],
     this.createdAt,
   });
 
@@ -61,7 +60,7 @@ class Quotation extends Equatable {
       totalCharges: json['total_charges'] as num? ?? 0,
       charges: (json['charges'] as List<dynamic>?)?.map((e) => ExtraChargeModel.fromJson(e as Map<String, dynamic>)).toList() ?? const [],
       totalTax: json['total_tax'] as num? ?? json['tax'] as num? ?? 0,
-      taxes: (json['taxes'] as List<dynamic>?)?.map((e) => TaxChargeModel.fromJson(e as Map<String, dynamic>)).toList() ?? const [],
+     
       items: (json['items'] as List<dynamic>? ?? []).map((x) => Product.fromJson(x as Map<String, dynamic>)).toList(),
       createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),
     );
@@ -81,7 +80,6 @@ class Quotation extends Equatable {
   final num totalCharges;
   final List<ExtraChargeModel> charges;
   final num totalTax;
-  final List<TaxChargeModel> taxes;
   final List<Product> items;
   final DateTime? createdAt;
 
@@ -118,7 +116,6 @@ class Quotation extends Equatable {
       totalCharges: totalCharges ?? this.totalCharges,
       charges: charges ?? this.charges,
       totalTax: totalTax ?? this.totalTax,
-      taxes: taxes ?? this.taxes,
       items: items ?? this.items,
       customerModel: customerModel ?? this.customerModel,
       createdAt: createdAt ?? this.createdAt,
@@ -139,7 +136,6 @@ class Quotation extends Equatable {
     'total_charges': totalCharges,
     'charges': charges.map((e) => e.toJson()).toList(),
     'total_tax': totalTax,
-    'taxes': taxes.map((e) => e.toJson()).toList(),
     'items': items.map((x) => x.toJson()).toList(),
     'customer_model': customerModel.toJson(),
     'created_at': createdAt?.toIso8601String(),
@@ -147,7 +143,7 @@ class Quotation extends Equatable {
 
   @override
   String toString() {
-    return '$id, $uuid, $companyId, $customerId, $customer, $referenceId, $quotationName, $quotationStatus, $totalQuantity, $grandTotal, $totalCharges, $charges, $totalTax, $taxes, $items, $customerModel, $createdAt';
+    return '$id, $uuid, $companyId, $customerId, $customer, $referenceId, $quotationName, $quotationStatus, $totalQuantity, $grandTotal, $totalCharges, $charges, $totalTax, $items, $customerModel, $createdAt';
   }
 
   @override
@@ -165,7 +161,6 @@ class Quotation extends Equatable {
     totalCharges,
     charges,
     totalTax,
-    taxes,
     items,
     customerModel,
     createdAt,

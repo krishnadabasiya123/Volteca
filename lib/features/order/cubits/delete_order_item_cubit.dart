@@ -1,5 +1,6 @@
 import 'package:voltaca/core/api/api_config.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
+import 'package:voltaca/features/order/models/order.dart';
 import 'package:voltaca/features/order/repositories/order_repository.dart';
 
 sealed class DeleteOrderItemState extends Equatable {
@@ -15,11 +16,12 @@ class DeleteOrderItemLoading extends DeleteOrderItemState {
 }
 
 class DeleteOrderItemSucess extends DeleteOrderItemState {
-  const DeleteOrderItemSucess({required this.message});
+  const DeleteOrderItemSucess({required this.message, required this.order});
   final String message;
+  final OrderModel order;
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [message, order];
 }
 
 class DeleteOrderItemFailure extends DeleteOrderItemState {
@@ -41,7 +43,7 @@ class DeleteOrderItemCubit extends Cubit<DeleteOrderItemState> {
     emit(DeleteOrderItemLoading());
     try {
       final result = await _orderRepository.deleteOrderItem(orderId: orderId, productId: productId);
-      emit(DeleteOrderItemSucess(message: result['message'] as String));
+      emit(DeleteOrderItemSucess(message: result['message'] as String, order: result['order'] as OrderModel));
     } on ApiException catch (e) {
       emit(DeleteOrderItemFailure(error: e));
     } catch (e) {

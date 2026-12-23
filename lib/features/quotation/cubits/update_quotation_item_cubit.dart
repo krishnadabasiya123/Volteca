@@ -2,6 +2,7 @@ import 'package:voltaca/core/api/api_config.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/features/quotation/models/cart/quotation.dart';
 import 'package:voltaca/features/quotation/repositories/quotation_repository.dart';
+import 'package:voltaca/features/sales/models/tax_charge_model.dart';
 
 sealed class UpdateQuotationState extends Equatable {
   const UpdateQuotationState();
@@ -37,10 +38,17 @@ class UpdateQuotationCubit extends Cubit<UpdateQuotationState> {
 
   final _quotationRepository = QuotationRepository();
 
-  Future<void> updateQuotation({required int quotationId, required int productId, required int quantity, required num discount, required num sellingPrice}) async {
+  Future<void> updateQuotation({required int quotationId, required int productId, required int quantity, required num discount, required num sellingPrice, required TaxChargeModel taxes}) async {
     emit(UpdateQuotationLoading());
     try {
-      final response = await _quotationRepository.updateQuotation(productId: productId, qty: quantity, quotationId: quotationId, discount: discount, sellingPrice: sellingPrice);
+      final response = await _quotationRepository.updateQuotation(
+        productId: productId,
+        qty: quantity,
+        quotationId: quotationId,
+        discount: discount,
+        sellingPrice: sellingPrice,
+        taxPercentage: taxes,
+      );
       if (isClosed) return;
       emit(
         UpdateQuotationSucess(

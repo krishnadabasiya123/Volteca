@@ -31,11 +31,6 @@ class TopSellingProductReport extends Equatable {
 
   num get totalAmount => products.fold<num>(0, (sum, p) => sum + p.totalAmount);
 
-  static const TopSellingProductReport dummy = TopSellingProductReport(
-    products: TopSellingProduct.dummyList,
-    filter: SalesDateFilter(fromDate: '2026-12-01', toDate: '2026-12-31'),
-  );
-
   @override
   List<Object?> get props => [products, filter];
 }
@@ -61,34 +56,6 @@ class TopSellingProduct extends Equatable {
   final String name;
   final num totalQty;
   final num totalAmount;
-
-  static const TopSellingProduct dummy = TopSellingProduct(
-    id: 2,
-    name: '04 Way TPN IP42 DD DB',
-    totalQty: 119.00,
-    totalAmount: 208739.09,
-  );
-
-  static const List<TopSellingProduct> dummyList = [
-    TopSellingProduct(
-      id: 2,
-      name: '04 Way TPN IP42 DD DB',
-      totalQty: 119.00,
-      totalAmount: 208739.09,
-    ),
-    TopSellingProduct(
-      id: 5,
-      name: '06 Way SPN Double Door DB',
-      totalQty: 84.50,
-      totalAmount: 142500.00,
-    ),
-    TopSellingProduct(
-      id: 8,
-      name: '63A 4P MCB Isolator',
-      totalQty: 62.00,
-      totalAmount: 96420.50,
-    ),
-  ];
 
   static int _parseInt(dynamic value) {
     if (value is int) return value;

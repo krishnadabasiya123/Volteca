@@ -41,12 +41,10 @@ class TaxChargeModel extends Equatable {
   }
 
   Map<String, dynamic> toJson() => {
-    'id': id,
-    'name': name,
+    'tax_id': id,
+    'title': name,
     'rate': rate,
   };
-
-  
 
   @override
   List<Object?> get props => [id, name, rate];

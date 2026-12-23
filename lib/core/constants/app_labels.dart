@@ -445,6 +445,15 @@ class AppLabels {
   static const String oct = 'octLbl';
   static const String nov = 'novLbl';
   static const String dec = 'decLbl';
+  static const String exclusive = 'exclusiveLbl';
+  static const String inclusive = 'inclusiveLbl';
+  static const String pleaseTryAgainLater = 'pleaseTryAgainLaterLbl';
+  static const String forceUpdateTitle = 'forceUpdateTitleLbl';
+  static const String forceUpdateMsg = 'forceUpdateMsgLbl';
+  static const String updateNow = 'updateNowBtn';
+  static const String underMaintenance = 'underMaintenanceLbl';
+  static const String underMaintenanceMsg = 'underMaintenanceMsgLbl';
+  static const String retry = 'retry';
 
   static const List<String> fullMonths = [
     january,

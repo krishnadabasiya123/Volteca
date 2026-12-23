@@ -17,13 +17,8 @@ class SalesTargetModel extends Equatable {
       financialYear: json['financial_year']?.toString() ?? '',
       targetType: TargetType.fromKey(json['target_type']?.toString() ?? ''),
       totalTarget: num.tryParse(json['total_target']?.toString() ?? '0') ?? 0,
-      totalAchievement:
-          num.tryParse(json['total_achievement']?.toString() ?? '0') ?? 0,
-      months:
-          (json['months'] as List<dynamic>?)
-              ?.map((e) => Month.fromJson(e as Map<String, dynamic>))
-              .toList() ??
-          [],
+      totalAchievement: num.tryParse(json['total_achievement']?.toString() ?? '0') ?? 0,
+      months: (json['months'] as List<dynamic>?)?.map((e) => Month.fromJson(e as Map<String, dynamic>)).toList() ?? [],
     );
   }
 
@@ -41,27 +36,6 @@ class SalesTargetModel extends Equatable {
       ],
     );
   }
-
-  static const SalesTargetModel dummy = SalesTargetModel(
-    financialYear: '2026-2027',
-    targetType: TargetType.monthly,
-    totalTarget: 120000,
-    totalAchievement: 86500,
-    months: [
-      Month(month: 'january', target: 10000, achievement: 8500),
-      Month(month: 'february', target: 10000, achievement: 9200),
-      Month(month: 'march', target: 10000, achievement: 11000),
-      Month(month: 'april', target: 10000, achievement: 7500),
-      Month(month: 'may', target: 10000, achievement: 6800),
-      Month(month: 'june', target: 10000, achievement: 9000),
-      Month(month: 'july', target: 10000, achievement: 8000),
-      Month(month: 'august', target: 10000, achievement: 7500),
-      Month(month: 'september', target: 10000, achievement: 9500),
-      Month(month: 'october', target: 10000, achievement: 4500),
-      Month(month: 'november', target: 10000, achievement: 3000),
-      Month(month: 'december', target: 10000, achievement: 2000),
-    ],
-  );
 
   final String financialYear;
   final TargetType targetType;
@@ -170,8 +144,7 @@ class Month extends Equatable {
     if (numIdx != null) return UiUtils.shortMonth(numIdx);
     final trimmed = month.trim();
     if (trimmed.isEmpty) return '';
-    final cap =
-        '${trimmed[0].toUpperCase()}${trimmed.substring(1).toLowerCase()}';
+    final cap = '${trimmed[0].toUpperCase()}${trimmed.substring(1).toLowerCase()}';
     return cap.length > 3 ? cap.substring(0, 3) : cap;
   }
 
