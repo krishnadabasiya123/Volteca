@@ -30,6 +30,7 @@ class BottomNavigationScreen extends StatefulWidget {
 class _BottomNavigationScreenState extends State<BottomNavigationScreen> {
   int _currentIndex = 0;
   int _salesTabIndex = 0;
+  int _pendingQuotationTrigger = 0;
   final ValueNotifier<double> _salesSwipeProgress = ValueNotifier<double>(0);
 
   @override
@@ -62,6 +63,14 @@ class _BottomNavigationScreenState extends State<BottomNavigationScreen> {
     setState(() {
       _currentIndex = 1;
       _salesTabIndex = salesSubTab;
+    });
+  }
+
+  void _openPendingQuotations() {
+    setState(() {
+      _currentIndex = 1;
+      _salesTabIndex = 0;
+      _pendingQuotationTrigger++;
     });
   }
 
@@ -130,14 +139,16 @@ class _BottomNavigationScreenState extends State<BottomNavigationScreen> {
                   return IndexedStack(
                     index: _currentIndex,
                     children: [
-                      HomeScreen(
+                      HomeScreen( 
                         onTabChange: _onTabSelected,
                         onOpenSalesTab: _openSalesTab,
+                        onOpenPendingQuotations: _openPendingQuotations,
                       ),
                       SalesScreen(
                         selectedTabIndex: _salesTabIndex,
                         onTabChanged: _onSalesTabChanged,
                         onTabProgress: (t) => _salesSwipeProgress.value = t,
+                        pendingQuotationTrigger: _pendingQuotationTrigger,
                       ),
                       const CustomerScreen(),
                       const ProfileScreen(),

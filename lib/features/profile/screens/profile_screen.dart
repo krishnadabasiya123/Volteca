@@ -243,6 +243,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       child: CustomImage(
                                         AppImage.edit,
                                         color: context.primary,
+                                        width: 15.rh(context),
+                                        height: 15.rw(context),
                                       ),
                                     ),
                                   ),

@@ -152,6 +152,7 @@ import 'package:voltaca/commons/widgets/custom_appbar.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
 import 'package:voltaca/features/order/screens/order_screen.dart';
+import 'package:voltaca/features/quotation/cubits/get_quotation_cubit.dart';
 import 'package:voltaca/features/quotation/screens/quotation_screen.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 
@@ -161,11 +162,37 @@ class SalesScreen extends StatefulWidget {
     this.selectedTabIndex,
     this.onTabChanged,
     this.onTabProgress,
+    this.automaticallyImplyLeading = false,
+    this.isPendingQuotation = false,
+    this.initialQuotationDateRange,
+    this.pendingQuotationTrigger = 0,
   });
 
   final int? selectedTabIndex;
   final ValueChanged<int>? onTabChanged;
   final ValueChanged<double>? onTabProgress;
+  final bool automaticallyImplyLeading;
+  final bool isPendingQuotation;
+  final DateTimeRange? initialQuotationDateRange;
+  final int pendingQuotationTrigger;
+
+  static Widget route() {
+    final args = Get.arguments is Map ? Get.arguments as Map : const <dynamic, dynamic>{};
+    final isPending = args['isPending'] == true;
+    final startDate = args['startDate'] is DateTime ? args['startDate'] as DateTime : null;
+    final endDate = args['endDate'] is DateTime ? args['endDate'] as DateTime : null;
+    final initialDateRange = (startDate != null && endDate != null) ? DateTimeRange(start: startDate, end: endDate) : null;
+
+    return BlocProvider<GetQuotationCubit>(
+      create: (_) => GetQuotationCubit(),
+      child: SalesScreen(
+        selectedTabIndex: 0,
+        automaticallyImplyLeading: true,
+        isPendingQuotation: isPending,
+        initialQuotationDateRange: initialDateRange,
+      ),
+    );
+  }
 
   @override
   State<SalesScreen> createState() => _SalesScreenState();
@@ -227,7 +254,7 @@ class _SalesScreenState extends State<SalesScreen> with SingleTickerProviderStat
     return AppScaffold(
       appBar: CustomAppBar(
         title: AppLabels.sale.tr,
-        automaticallyImplyLeading: false,
+        automaticallyImplyLeading: widget.automaticallyImplyLeading,
         // actions: const [
         //   Center(child: ThemeToggleWidget()),
         // ],
@@ -297,6 +324,9 @@ class _SalesScreenState extends State<SalesScreen> with SingleTickerProviderStat
               controller: _tabController,
               children: [
                 QuotationScreen(
+                  isPendingMode: widget.isPendingQuotation,
+                  initialDateRange: widget.initialQuotationDateRange,
+                  pendingTrigger: widget.pendingQuotationTrigger,
                   onConvertToOrderSuccess: () {
                     if (_tabController.index != 1) {
                       _tabController.animateTo(1);

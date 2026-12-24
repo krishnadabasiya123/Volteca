@@ -88,8 +88,8 @@ class CustomerCard extends StatelessWidget {
                     bgColor: isDark ? Colors.white.withValues(alpha: 0.06) : context.primary.withValues(alpha: 0.08),
                     child: CustomImage(
                       AppImage.edit,
-                      width: 20.rw(context),
-                      height: 20.rw(context),
+                      width: 15.rw(context),
+                      height: 15.rw(context),
                       color: isDark ? const Color(0xFFA5B4FC) : context.primary,
                     ),
                   ),

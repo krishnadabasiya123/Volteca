@@ -19,6 +19,8 @@ class AppImage {
   static const String quotation = '$_image/quotation.svg';
   static const String order = '$_image/order.svg';
 
-  static const String edit = '$_image/edit.svg';
+  static const String edit = '$_image/edit_1.svg';
   static const String delete = '$_image/delete.svg';
+  static const String watsup = '$_image/watsup.svg';
+  static const String calendar = '$_image/calendar.png';
 }

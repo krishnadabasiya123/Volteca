@@ -207,14 +207,17 @@ class _ItemActionIcon extends StatelessWidget {
       },
       behavior: HitTestBehavior.opaque,
       child: Container(
-        width: 32.rw(context),
-        height: 32.rw(context),
+        width: 30.rw(context),
+        height: 30.rw(context),
         padding: EdgeInsets.all(7.rw(context)),
         decoration: BoxDecoration(
           color: color.withValues(alpha: isDark ? 0.18 : 0.10),
           borderRadius: BorderRadius.circular(8),
         ),
-        child: CustomImage(iconPath, color: color),
+        child: CustomImage(
+          iconPath,
+          color: color,
+        ),
       ),
     );
   }

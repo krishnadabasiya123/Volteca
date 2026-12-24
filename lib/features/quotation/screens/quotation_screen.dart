@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:voltaca/commons/cubits/user_detail_cubit.dart';
+import 'package:voltaca/commons/widgets/app_scaffold.dart';
 import 'package:voltaca/commons/widgets/app_snackbar.dart';
+import 'package:voltaca/commons/widgets/custom_appbar.dart';
 import 'package:voltaca/commons/widgets/custom_error_widget.dart';
 import 'package:voltaca/core/api/api_config.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
@@ -23,28 +25,70 @@ import 'package:voltaca/utils/extensions/search_extensions.dart';
 class QuotationScreen extends StatefulWidget {
   const QuotationScreen({
     this.onConvertToOrderSuccess,
+    this.isPendingMode = false,
+    this.initialDateRange,
+    this.pendingTrigger = 0,
     super.key,
   });
 
   final VoidCallback? onConvertToOrderSuccess;
+  final bool isPendingMode;
+  final DateTimeRange? initialDateRange;
+  final int pendingTrigger;
+
+  static Widget route() {
+    final args = Get.arguments is Map ? Get.arguments as Map : const <dynamic, dynamic>{};
+    final isPending = args['isPending'] == true;
+    final title = args['title']?.toString() ?? (isPending ? AppLabels.pendingQutoation.tr : AppLabels.quotations.tr);
+    final startDate = args['startDate'] is DateTime ? args['startDate'] as DateTime : null;
+    final endDate = args['endDate'] is DateTime ? args['endDate'] as DateTime : null;
+    final initialDateRange = (startDate != null && endDate != null) ? DateTimeRange(start: startDate, end: endDate) : null;
+
+    return BlocProvider<GetQuotationCubit>(
+      create: (_) => GetQuotationCubit(),
+      child: AppScaffold(
+        appBar: CustomAppBar(title: title),
+        body: QuotationScreen(
+          isPendingMode: isPending,
+          initialDateRange: initialDateRange,
+        ),
+      ),
+    );
+  }
 
   @override
   State<QuotationScreen> createState() => _QuotationScreenState();
 }
 
-class _QuotationScreenState extends State<QuotationScreen> {
+class _QuotationScreenState extends State<QuotationScreen> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final FocusNode _seachFocusNode = FocusNode();
   late final ValueNotifier<Set<String>> _selectedStatuses;
+  late final ValueNotifier<DateTimeRange?> _selectedDateRange;
 
-  Set<String> _defaultStatuses() => {
-    QuotationStatus.inprogress.label,
-  };
+  Set<String> _defaultStatuses() => widget.isPendingMode
+      ? {
+          QuotationStatus.hold.label,
+          QuotationStatus.inprogress.label,
+        }
+      : {
+          QuotationStatus.inprogress.label,
+        };
+
+  String _formatApiDate(DateTime date) {
+    final year = date.year.toString().padLeft(4, '0');
+    final month = date.month.toString().padLeft(2, '0');
+    final day = date.day.toString().padLeft(2, '0');
+    return '$year-$month-$day';
+  }
 
   @override
   void initState() {
     _selectedStatuses = ValueNotifier<Set<String>>(_defaultStatuses());
+    _selectedDateRange = ValueNotifier<DateTimeRange?>(widget.initialDateRange);
     _scrollController.addEndListener(
       () {
         final cubit = context.read<GetQuotationCubit>();
@@ -58,7 +102,29 @@ class _QuotationScreenState extends State<QuotationScreen> {
       fetchQuotations(searchText: text);
     });
 
+    if (widget.isPendingMode) {
+      fetchQuotations();
+    }
+
     super.initState();
+  }
+
+  @override
+  void didUpdateWidget(covariant QuotationScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.pendingTrigger != oldWidget.pendingTrigger && widget.pendingTrigger > 0) {
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final tenDaysAgo = today.subtract(const Duration(days: 10));
+      _seachFocusNode.unfocus();
+      _searchController.clear();
+      _selectedStatuses.value = {
+        QuotationStatus.hold.label,
+        QuotationStatus.inprogress.label,
+      };
+      _selectedDateRange.value = DateTimeRange(start: tenDaysAgo, end: today);
+      fetchQuotations();
+    }
   }
 
   List<String> _selectedStatusKeys() {
@@ -67,10 +133,13 @@ class _QuotationScreenState extends State<QuotationScreen> {
   }
 
   Future<void> fetchQuotations({String? searchText}) async {
+    final range = _selectedDateRange.value;
     context.read<GetQuotationCubit>().getQuotations(
       search: searchText ?? _searchController.text,
       companyId: '',
       quotationStatuses: _selectedStatusKeys(),
+      startDate: range != null ? _formatApiDate(range.start) : null,
+      endDate: range != null ? _formatApiDate(range.end) : null,
     );
   }
 
@@ -78,6 +147,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
     _seachFocusNode.unfocus();
     _searchController.clear();
     _selectedStatuses.value = _defaultStatuses();
+    _selectedDateRange.value = null;
     await fetchQuotations();
   }
 
@@ -89,11 +159,13 @@ class _QuotationScreenState extends State<QuotationScreen> {
       ..dispose();
     _seachFocusNode.dispose();
     _selectedStatuses.dispose();
+    _selectedDateRange.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return BlocBuilder<UserDetailsCubit, UserDetailsState>(
       builder: (context, userState) {
         final isLoading = userState is UserDetailsInProgress;
@@ -104,21 +176,32 @@ class _QuotationScreenState extends State<QuotationScreen> {
               ValueListenableBuilder<Set<String>>(
                 valueListenable: _selectedStatuses,
                 builder: (context, selectedStatuses, _) {
-                  return SalesFilterBar(
-                    searchController: _searchController,
-                    focusNode: _seachFocusNode,
-                    searchHint: AppLabels.searchQuotationHint.tr,
-                    statuses: QuotationStatus.values.map((e) => e.label).toList(),
-                    selectedStatuses: selectedStatuses,
-                    defaultStatuses: _defaultStatuses(),
-                    activeColor: context.primary,
-                    onSearchChanged: (_) {},
-                    onStatusesChanged: (statuses) {
-                      final isUnchanged = statuses.length == selectedStatuses.length && statuses.containsAll(selectedStatuses);
-                      if (isUnchanged) return;
+                  return ValueListenableBuilder<DateTimeRange?>(
+                    valueListenable: _selectedDateRange,
+                    builder: (context, selectedDateRange, _) {
+                      return SalesFilterBar(
+                        searchController: _searchController,
+                        focusNode: _seachFocusNode,
+                        searchHint: AppLabels.searchQuotationHint.tr,
+                        statuses: QuotationStatus.values.map((e) => e.label).toList(),
+                        selectedStatuses: selectedStatuses,
+                        defaultStatuses: _defaultStatuses(),
+                        activeColor: context.primary,
+                        showDateFilter: true,
+                        selectedDateRange: selectedDateRange,
+                        onDateRangeChanged: (range) {
+                          _selectedDateRange.value = range;
+                          fetchQuotations();
+                        },
+                        onSearchChanged: (_) {},
+                        onStatusesChanged: (statuses) {
+                          final isUnchanged = statuses.length == selectedStatuses.length && statuses.containsAll(selectedStatuses);
+                          if (isUnchanged) return;
 
-                      _selectedStatuses.value = statuses;
-                      fetchQuotations();
+                          _selectedStatuses.value = statuses;
+                          fetchQuotations();
+                        },
+                      );
                     },
                   );
                 },
@@ -233,9 +316,16 @@ class _QuotationScreenState extends State<QuotationScreen> {
                                 onViewPdf: () async {
                                   final pdfType = await showQuotationPdfOptionDialogue(context);
                                   if (pdfType == null) return;
+                                  debugPrint('customerModel ${item.customerModel.toJson()}');
                                   Get.toNamed<void>(
                                     Routes.viewQuotationPdfScreen,
-                                    arguments: {'pdfType': pdfType, 'quotationId': item.id},
+                                    arguments: {
+                                      'pdfType': pdfType,
+                                      'quotationId': item.id,
+                                      'customerName': item.customerModel.name,
+                                      'customerPhone': item.customerModel.phone,
+                                      'countryCode': item.customerModel.countryCode,
+                                    },
                                   );
                                 },
                                 onView: () {

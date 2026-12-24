@@ -17,6 +17,8 @@ class QuotationRepository {
     int? offset = 0,
     String search = '',
     List<String> quotationStatuses = const [],
+    String? startDate,
+    String? endDate,
   }) async {
     try {
       final body = <String, dynamic>{
@@ -24,6 +26,8 @@ class QuotationRepository {
         'offset': offset,
         if (search.isNotEmpty) 'search': search,
         if (quotationStatuses.isNotEmpty) 'quotation_status': quotationStatuses,
+        if (startDate != null && startDate.isNotEmpty) 'start_date': startDate,
+        if (endDate != null && endDate.isNotEmpty) 'end_date': endDate,
         'company_id': companyId,
       };
 

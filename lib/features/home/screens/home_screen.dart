@@ -19,10 +19,12 @@ class HomeScreen extends StatefulWidget {
     super.key,
     this.onTabChange,
     this.onOpenSalesTab,
+    this.onOpenPendingQuotations,
   });
 
   final ValueChanged<int>? onTabChange;
   final ValueChanged<int>? onOpenSalesTab;
+  final VoidCallback? onOpenPendingQuotations;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -163,7 +165,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
                     15.rhSizedBox(context),
                     // Setup Menu Row
-                    SetupMenuRow(onTabChange: widget.onTabChange),
+                    SetupMenuRow(
+                      onTabChange: widget.onTabChange,
+                      onOpenPendingQuotations: widget.onOpenPendingQuotations,
+                    ),
 
                     15.rhSizedBox(context),
                     // Reports Container Card

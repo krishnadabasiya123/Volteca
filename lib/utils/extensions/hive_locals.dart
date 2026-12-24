@@ -16,6 +16,9 @@ class HiveUtils {
   late final Box<dynamic> _authBox;
   late final Box<dynamic> _quotationCartBox;
   late final Box<dynamic> _orderCartBox;
+  late final Box<dynamic> _waKnownBox;
+  late final Box<dynamic> _waSettingsBox;
+  late final Box<dynamic> _waPendingBox;
 
   bool _initialised = false;
 
@@ -32,6 +35,9 @@ class HiveUtils {
       Hive.openBox<dynamic>(HiveKeys.authBox),
       Hive.openBox<dynamic>(HiveKeys.quotationCartBox),
       Hive.openBox<dynamic>(HiveKeys.orderCartBox),
+      Hive.openBox<dynamic>(HiveKeys.waKnownNumbersBox),
+      Hive.openBox<dynamic>(HiveKeys.waSettingsBox),
+      Hive.openBox<dynamic>(HiveKeys.waPendingShareBox),
     ]);
 
     _themeBox = boxes[0];
@@ -40,6 +46,9 @@ class HiveUtils {
     _authBox = boxes[3];
     _quotationCartBox = boxes[4];
     _orderCartBox = boxes[5];
+    _waKnownBox = boxes[6];
+    _waSettingsBox = boxes[7];
+    _waPendingBox = boxes[8];
 
     _initialised = true;
     log('HiveUtils: all boxes opened and cached.');
@@ -220,6 +229,22 @@ class HiveUtils {
     final updatedProducts = cart.products.where((p) => p.productId != productId).toList();
     await setOrderCart(customerId: customerId, products: updatedProducts);
   }
+
+  // WhatsApp direct share
+
+  bool isWaNumberKnown(String key) => _waKnownBox.get(key) == true;
+
+  Future<void> addWaKnownNumber(String key) => _waKnownBox.put(key, true);
+
+  String? getWaSelectedApp() => _waSettingsBox.get(HiveKeys.waSelectedAppKey)?.toString();
+
+  Future<void> saveWaSelectedApp(String appName) => _waSettingsBox.put(HiveKeys.waSelectedAppKey, appName);
+
+  Object? getWaPendingShare() => _waPendingBox.get(HiveKeys.waPendingActiveKey);
+
+  Future<void> saveWaPendingShare(Map<String, dynamic> data) => _waPendingBox.put(HiveKeys.waPendingActiveKey, data);
+
+  Future<void> clearWaPendingShare() => _waPendingBox.delete(HiveKeys.waPendingActiveKey);
 
   Future<void> clearAuth() => Future.wait([_authBox.clear(), _quotationCartBox.clear(), _orderCartBox.clear()]);
 }

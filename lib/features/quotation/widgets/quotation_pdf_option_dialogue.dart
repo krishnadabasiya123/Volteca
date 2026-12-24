@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:voltaca/commons/widgets/custom_button.dart';
 import 'package:voltaca/commons/widgets/custom_dialog.dart';
 import 'package:voltaca/commons/widgets/custom_text_widget.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
@@ -21,136 +20,138 @@ Future<QuotationPdfType?> showQuotationPdfOptionDialogue(
   );
 }
 
-class _QuotationPdfOptionDialog extends StatefulWidget {
+class _QuotationPdfOptionDialog extends StatelessWidget {
   const _QuotationPdfOptionDialog({this.onDone});
 
   final ValueChanged<QuotationPdfType>? onDone;
 
   @override
-  State<_QuotationPdfOptionDialog> createState() => _QuotationPdfOptionDialogState();
+  Widget build(BuildContext context) {
+    final isDark = context.isDark;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: 52.rw(context),
+              height: 52.rw(context),
+              decoration: BoxDecoration(
+                color: context.primary.withValues(alpha: isDark ? 0.20 : 0.10),
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: Icon(
+                Icons.picture_as_pdf_rounded,
+                size: 24.rh(context),
+                color: context.primary,
+              ),
+            ),
+            Positioned(
+              top: 0,
+              right: 0,
+              child: GestureDetector(
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  Navigator.of(context).pop();
+                },
+                behavior: HitTestBehavior.opaque,
+                child: Container(
+                  width: 32.rw(context),
+                  height: 32.rw(context),
+                  decoration: BoxDecoration(
+                    color: isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFF1F5F9),
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(
+                    Icons.close_rounded,
+                    size: 18.rh(context),
+                    color: context.textSecondary,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        12.rhSizedBox(context),
+        CustomText(
+          AppLabels.selectOption.tr,
+          fontSize: 17.rf(context),
+          fontWeight: FontWeight.w600,
+          color: context.textPrimary,
+          textAlign: TextAlign.center,
+        ),
+        16.rhSizedBox(context),
+        for (var i = 0; i < QuotationPdfType.values.length; i++) ...[
+          _PdfOptionTile(
+            label: QuotationPdfType.values[i].label,
+            onTap: () {
+              HapticFeedback.selectionClick();
+              final selected = QuotationPdfType.values[i];
+              Navigator.of(context).pop(selected);
+              onDone?.call(selected);
+            },
+          ),
+          if (i < QuotationPdfType.values.length - 1) 10.rhSizedBox(context),
+        ],
+      ],
+    );
+  }
 }
 
-class _QuotationPdfOptionDialogState extends State<_QuotationPdfOptionDialog> {
-  final ValueNotifier<QuotationPdfType?> _selected = ValueNotifier<QuotationPdfType?>(null);
+class _PdfOptionTile extends StatelessWidget {
+  const _PdfOptionTile({
+    required this.label,
+    required this.onTap,
+  });
 
-  @override
-  void dispose() {
-    _selected.dispose();
-    super.dispose();
-  }
+  final String label;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDark;
 
-    return ValueListenableBuilder<QuotationPdfType?>(
-      valueListenable: _selected,
-      builder: (ctx, selected, _) {
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 52.rw(ctx),
-                height: 52.rw(ctx),
-                decoration: BoxDecoration(
-                  color: ctx.primary.withValues(alpha: isDark ? 0.20 : 0.10),
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: Icon(
-                  Icons.picture_as_pdf_rounded,
-                  size: 24.rh(ctx),
-                  color: ctx.primary,
+    return Material(
+      color: isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC),
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: 14.rw(context),
+            vertical: 14.rh(context),
+          ),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: context.border.withValues(alpha: isDark ? 0.25 : 0.50),
+            ),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: CustomText(
+                  label,
+                  fontSize: 14.rf(context),
+                  fontWeight: FontWeight.w500,
+                  color: context.textPrimary,
                 ),
               ),
-            ),
-            12.rhSizedBox(ctx),
-            CustomText(
-              AppLabels.selectOption.tr,
-              fontSize: 17.rf(ctx),
-              fontWeight: FontWeight.w600,
-              color: ctx.textPrimary,
-              textAlign: TextAlign.center,
-            ),
-            16.rhSizedBox(ctx),
-            ...QuotationPdfType.values.map((type) {
-              final isSelected = selected == type;
-
-              return Padding(
-                padding: EdgeInsets.only(bottom: 10.rh(ctx)),
-                child: GestureDetector(
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    _selected.value = type;
-                  },
-                  behavior: HitTestBehavior.opaque,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 14.rw(ctx),
-                      vertical: 12.rh(ctx),
-                    ),
-                    decoration: BoxDecoration(
-                      color: isSelected ? ctx.primary.withValues(alpha: isDark ? 0.18 : 0.10) : (isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC)),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: isSelected ? ctx.primary : ctx.border.withValues(alpha: isDark ? 0.25 : 0.50),
-                        width: isSelected ? 1.4 : 1.0,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: CustomText(
-                            type.label,
-                            fontSize: 14.rf(ctx),
-                            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                            color: isSelected ? ctx.primary : ctx.textPrimary,
-                          ),
-                        ),
-                        Icon(
-                          isSelected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
-                          size: 20.rh(ctx),
-                          color: isSelected ? ctx.primary : ctx.textHint,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            }),
-            10.rhSizedBox(ctx),
-            Row(
-              children: [
-                Expanded(
-                  child: CustomButton.tonal(
-                    text: AppLabels.cancel.tr,
-                    height: 44,
-                    borderRadius: BorderRadius.circular(12),
-                    onPressed: () => Navigator.of(ctx).pop(),
-                  ),
-                ),
-                12.rwSizedBox(ctx),
-                Expanded(
-                  child: CustomButton.filled(
-                    text: AppLabels.done.tr,
-                    height: 44,
-                    borderRadius: BorderRadius.circular(12),
-                    onPressed: selected == null
-                        ? null
-                        : () {
-                            Navigator.of(ctx).pop(selected);
-                            widget.onDone?.call(selected);
-                          },
-                  ),
-                ),
-              ],
-            ),
-          ],
-        );
-      },
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 20.rh(context),
+                color: context.textSecondary,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

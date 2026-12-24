@@ -50,7 +50,19 @@ class SetupMenuModel {
       iconBgColor: const Color(0xFFFEF3C7),
       iconColor: const Color(0xFFD97706),
       iconSize: 30,
-      onTap: () => Get.toNamed<void>(Routes.pendingQuotationScreen),
+      onTap: () {
+        final now = DateTime.now();
+        final today = DateTime(now.year, now.month, now.day);
+        final tenDaysAgo = today.subtract(const Duration(days: 10));
+        Get.toNamed<void>(
+          Routes.salesScreen,
+          arguments: {
+            'isPending': true,
+            'startDate': tenDaysAgo,
+            'endDate': today,
+          },
+        );
+      },
     ),
   ];
 }

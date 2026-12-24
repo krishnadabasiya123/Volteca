@@ -114,11 +114,13 @@ class SetupMenuRow extends StatelessWidget {
     this.items,
     this.spacing = 8,
     this.onTabChange,
+    this.onOpenPendingQuotations,
   });
 
   final List<SetupMenuModel>? items;
   final double spacing;
   final ValueChanged<int>? onTabChange;
+  final VoidCallback? onOpenPendingQuotations;
 
   @override
   Widget build(BuildContext context) {
@@ -127,7 +129,14 @@ class SetupMenuRow extends StatelessWidget {
     return Row(
       children: List.generate(list.length, (index) {
         final item = list[index];
-        final onTap = (item.title == AppLabels.customers && onTabChange != null) ? () => onTabChange!(2) : item.onTap;
+        final VoidCallback? onTap;
+        if (item.title == AppLabels.customers && onTabChange != null) {
+          onTap = () => onTabChange!(2);
+        } else if (item.title == AppLabels.pendingQutoation.tr && onOpenPendingQuotations != null) {
+          onTap = onOpenPendingQuotations;
+        } else {
+          onTap = item.onTap;
+        }
 
         return Expanded(
           child: Padding(

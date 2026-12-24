@@ -153,7 +153,7 @@ class _QuotationCardState extends State<QuotationCard> {
                                 duration: const Duration(milliseconds: 240),
                                 curve: Curves.easeOutCubic,
                                 child: Icon(
-                                  Icons.more_horiz,
+                                  Icons.keyboard_arrow_down_rounded,
                                   size: 20.rh(context),
                                   color: context.textSecondary,
                                 ),
@@ -237,6 +237,7 @@ class _QuotationCardState extends State<QuotationCard> {
                                       iconPath: AppImage.edit,
                                       color: accent,
                                       onTap: widget.onEdit,
+                                      iconSize: 15.rh(context),
                                     ),
                                     8.rwSizedBox(context),
                                   ],

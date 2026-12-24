@@ -454,6 +454,30 @@ class AppLabels {
   static const String underMaintenance = 'underMaintenanceLbl';
   static const String underMaintenanceMsg = 'underMaintenanceMsgLbl';
   static const String retry = 'retry';
+  static const String whatsup = 'whatsupLbl';
+  static const String download = 'downloadLbl';
+  static const String waTitle = 'wa_title';
+  static const String waBusiness = 'whatsapp_business';
+  static const String waChooseApp = 'wa_choose_app';
+  static const String waChangeApp = 'wa_change_app';
+  static const String waNotOnPhone = 'wa_not_on_phone';
+  static const String waHelloText = 'wa_hello_text';
+  static const String waHelloSentTitle = 'wa_hello_sent_title';
+  static const String waHelloSentBody = 'wa_hello_sent_body';
+  static const String waHelloSentBodyIos = 'wa_hello_sent_body_ios';
+  static const String waPendingBannerTitle = 'wa_pending_banner_title';
+  static const String waYesSendPdf = 'wa_yes_send_pdf';
+  static const String waSendAgain = 'wa_send_again';
+  static const String waStatusDone = 'status_done';
+  static const String waStatusDoneIos = 'status_done_ios';
+  static const String waShareCancelled = 'wa_share_cancelled';
+  static const String waPdfFailed = 'wa_pdf_failed';
+  static const String waNotInstalled = 'wa_not_installed';
+  static const String waInvalidPhone = 'wa_invalid_phone';
+  static const String waFileMissing = 'wa_file_missing';
+  static const String waBusy = 'wa_busy';
+  static const String waPendingExists = 'wa_pending_exists';
+  static const String waLaunchFailed = 'wa_launch_failed';
 
   static const List<String> fullMonths = [
     january,

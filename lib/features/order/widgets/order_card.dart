@@ -208,7 +208,7 @@ class _OrderCardState extends State<OrderCard> {
                                     iconPath: AppImage.edit,
                                     color: context.primary,
                                     onTap: widget.onEdit,
-                                    iconSize: 20.rh(context),
+                                    iconSize: 15.rh(context),
                                   ),
                                   8.rwSizedBox(context),
                                 ],

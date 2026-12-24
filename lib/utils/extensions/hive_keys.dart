@@ -35,4 +35,11 @@ class HiveKeys {
   static const int orderCartVersion = 1;
 
   static String get orderCartBox => 'order_cart_box_v$orderCartVersion';
+
+  // WhatsApp direct share
+  static const String waKnownNumbersBox = 'wa_known_numbers';
+  static const String waSettingsBox = 'wa_settings';
+  static const String waPendingShareBox = 'wa_pending_share';
+  static const String waSelectedAppKey = 'app';
+  static const String waPendingActiveKey = 'active';
 }

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:voltaca/commons/widgets/custom_bottom_sheet.dart';
 import 'package:voltaca/commons/widgets/custom_button.dart';
+import 'package:voltaca/commons/widgets/custom_images_widget.dart';
 import 'package:voltaca/commons/widgets/custom_text_widget.dart';
 import 'package:voltaca/commons/widgets/custom_textformfiled_widget.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
@@ -21,6 +22,9 @@ class SalesFilterBar extends StatelessWidget {
     required this.onStatusesChanged,
     this.defaultStatuses = const <String>{},
     this.focusNode,
+    this.showDateFilter = false,
+    this.selectedDateRange,
+    this.onDateRangeChanged,
     super.key,
   });
 
@@ -35,6 +39,49 @@ class SalesFilterBar extends StatelessWidget {
   final ValueChanged<Set<String>> onStatusesChanged;
   final Set<String> defaultStatuses;
   final FocusNode? focusNode;
+  final bool showDateFilter;
+  final DateTimeRange? selectedDateRange;
+  final ValueChanged<DateTimeRange?>? onDateRangeChanged;
+
+  Future<void> _openDatePicker(BuildContext context) async {
+    HapticFeedback.lightImpact();
+    final now = DateTime.now();
+    final firstAllowed = DateTime(2020);
+    final lastAllowed = DateTime(now.year + 2, 12, 31);
+    final initialRange =
+        selectedDateRange ??
+        DateTimeRange(
+          start: DateTime(now.year, now.month, now.day).subtract(const Duration(days: 10)),
+          end: DateTime(now.year, now.month, now.day),
+        );
+
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: firstAllowed,
+      lastDate: lastAllowed,
+      initialDateRange: DateTimeRange(
+        start: initialRange.start.isBefore(firstAllowed) ? firstAllowed : initialRange.start,
+        end: initialRange.end.isAfter(lastAllowed) ? lastAllowed : initialRange.end,
+      ),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: Theme.of(context).colorScheme.copyWith(
+              primary: context.primary,
+              onPrimary: Colors.white,
+              surface: context.card,
+              onSurface: context.textPrimary,
+            ),
+          ),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
+    );
+
+    if (picked != null) {
+      onDateRangeChanged?.call(picked);
+    }
+  }
 
   Future<void> _openFilterSheet(BuildContext context, String tappedStatus) async {
     HapticFeedback.lightImpact();
@@ -68,18 +115,32 @@ class SalesFilterBar extends StatelessWidget {
       children: [
         Padding(
           padding: EdgeInsets.symmetric(horizontal: outerPad),
-          child: CustomTextField(
-            controller: searchController,
-            focusNode: focusNode,
-            height: 48,
-            hintText: searchHint,
-            onChanged: onSearchChanged,
-            prefixIcon: Icon(
-              Icons.search_rounded,
-              size: 20.rh(context),
-              color: context.textSecondary,
-            ),
-            borderRadius: 14,
+          child: Row(
+            children: [
+              Expanded(
+                child: CustomTextField(
+                  controller: searchController,
+                  focusNode: focusNode,
+                  height: 48,
+                  hintText: searchHint,
+                  onChanged: onSearchChanged,
+                  prefixIcon: Icon(
+                    Icons.search_rounded,
+                    size: 20.rh(context),
+                    color: context.textSecondary,
+                  ),
+                  borderRadius: 14,
+                ),
+              ),
+              if (showDateFilter) ...[
+                8.rwSizedBox(context),
+                _DateFilterButton(
+                  hasSelection: selectedDateRange != null,
+                  activeColor: activeColor,
+                  onTap: () => _openDatePicker(context),
+                ),
+              ],
+            ],
           ),
         ),
         5.rhSizedBox(context),
@@ -141,6 +202,46 @@ class SalesFilterBar extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _DateFilterButton extends StatelessWidget {
+  const _DateFilterButton({
+    required this.hasSelection,
+    required this.activeColor,
+    required this.onTap,
+  });
+
+  final bool hasSelection;
+  final Color activeColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    final bgColor = hasSelection ? activeColor.withValues(alpha: isDark ? 0.22 : 0.12) : context.card;
+    final borderColor = context.border.withValues(alpha: isDark ? 0.35 : 0.65);
+
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        width: 48.rh(context),
+        height: 48.rh(context),
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: borderColor),
+        ),
+        alignment: Alignment.center,
+        child: CustomImage(
+          AppImage.calendar,
+          width: 22.rw(context),
+          height: 22.rw(context),
+          color: hasSelection ? activeColor : context.textSecondary.withValues(alpha: 0.8),
+        ),
+      ),
     );
   }
 }

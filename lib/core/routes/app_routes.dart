@@ -11,7 +11,6 @@ class Routes {
   static const addCustomerScreen = '/addCustomerScreen';
   static const productScreen = '/productScreen';
   static const quotationScreen = '/quotationScreen';
-  static const pendingQuotationScreen = '/pendingQuotationScreen';
   static const addQuotationScreen = '/addQuotationScreen';
   static const salesScreen = '/salesScreen';
   static const orderScreen = '/orderScreen';

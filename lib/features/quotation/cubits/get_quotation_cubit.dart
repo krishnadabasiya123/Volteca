@@ -28,6 +28,8 @@ final class GetQuotationSuccess extends GetQuotationState {
     required this.searchQuery,
     required this.companyId,
     this.quotationStatuses = const [],
+    this.startDate,
+    this.endDate,
     this.isError = false,
     this.isLoading = false,
     this.exception,
@@ -38,6 +40,8 @@ final class GetQuotationSuccess extends GetQuotationState {
   final String searchQuery;
   final String companyId;
   final List<String> quotationStatuses;
+  final String? startDate;
+  final String? endDate;
 
   final bool isLoading;
   final bool isError;
@@ -48,6 +52,8 @@ final class GetQuotationSuccess extends GetQuotationState {
     int? total,
     String? searchQuery,
     List<String>? quotationStatuses,
+    String? startDate,
+    String? endDate,
     bool? isLoading,
     bool? isError,
     ApiException? exception,
@@ -58,6 +64,8 @@ final class GetQuotationSuccess extends GetQuotationState {
       total: total ?? this.total,
       searchQuery: searchQuery ?? this.searchQuery,
       quotationStatuses: quotationStatuses ?? this.quotationStatuses,
+      startDate: startDate ?? this.startDate,
+      endDate: endDate ?? this.endDate,
       isLoading: isLoading ?? this.isLoading,
       isError: isError ?? this.isError,
       exception: exception ?? this.exception,
@@ -66,7 +74,7 @@ final class GetQuotationSuccess extends GetQuotationState {
   }
 
   @override
-  List<Object?> get props => [quotations, searchQuery, total, isLoading, isError, exception, companyId, quotationStatuses];
+  List<Object?> get props => [quotations, searchQuery, total, isLoading, isError, exception, companyId, quotationStatuses, startDate, endDate];
 }
 
 final class GetQuotationError extends GetQuotationState {
@@ -86,6 +94,8 @@ class GetQuotationCubit extends Cubit<GetQuotationState> {
     required String companyId,
     String search = '',
     List<String> quotationStatuses = const [],
+    String? startDate,
+    String? endDate,
   }) async {
     emit(GetQuotationLoading());
     try {
@@ -94,6 +104,8 @@ class GetQuotationCubit extends Cubit<GetQuotationState> {
         search: search,
         companyId: companyId,
         quotationStatuses: quotationStatuses,
+        startDate: startDate,
+        endDate: endDate,
       );
 
       emit(
@@ -103,6 +115,8 @@ class GetQuotationCubit extends Cubit<GetQuotationState> {
           searchQuery: search,
           companyId: companyId,
           quotationStatuses: quotationStatuses,
+          startDate: startDate,
+          endDate: endDate,
         ),
       );
     } catch (e) {
@@ -141,6 +155,8 @@ class GetQuotationCubit extends Cubit<GetQuotationState> {
           search: currentState.searchQuery,
           companyId: currentState.companyId,
           quotationStatuses: currentState.quotationStatuses,
+          startDate: currentState.startDate,
+          endDate: currentState.endDate,
         );
         final newQuotations = value['quotations'] as List<Quotation>;
         emit(
@@ -190,14 +206,27 @@ class GetQuotationCubit extends Cubit<GetQuotationState> {
   }
 
   Future<void> replaceQuotation({required Quotation quotation}) async {
-    if (state is GetQuotationSuccess) {
+    if (state is GetQuotationSuccess && !isClosed) {
       final currentState = state as GetQuotationSuccess;
       final index = currentState.quotations.indexWhere((element) => element.id == quotation.id);
-      if (index != -1) {
-        final updatedList = [...currentState.quotations];
-        updatedList[index] = quotation;
-        emit(currentState.copyWith(quotations: updatedList));
+      if (index == -1) return;
+
+      final matchesFilter = currentState.quotationStatuses.isEmpty || currentState.quotationStatuses.contains(quotation.quotationStatus.key);
+
+      if (!matchesFilter) {
+        final updatedList = [...currentState.quotations]..removeAt(index);
+        emit(
+          currentState.copyWith(
+            quotations: updatedList,
+            total: (currentState.total - 1).clamp(0, currentState.total),
+          ),
+        );
+        return;
       }
+
+      final updatedList = [...currentState.quotations];
+      updatedList[index] = quotation;
+      emit(currentState.copyWith(quotations: updatedList));
     }
   }
 
