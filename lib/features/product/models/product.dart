@@ -66,9 +66,9 @@ class Product extends Equatable {
       availableStock: num.tryParse(json['available_stock']?.toString() ?? '0') ?? 0,
       brand: Brand.fromJson(json['brand'] as Map<String, dynamic>? ?? {}),
       unit: json['unit']?.toString() ?? '',
-      image:
-          //json['image']?.toString() ?? '',
-          'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTYxtvl9RHnEm4HvcYH-LQwNtDf_jSo49CldywbLb1vzA&s=10',
+      image: json['main_image']?.toString() ?? '',
+      // image: (json['images'] is List && (json['images'] as List).isNotEmpty) ? (json['images'] as List).first?.toString() ?? '' : '',
+      // 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTYxtvl9RHnEm4HvcYH-LQwNtDf_jSo49CldywbLb1vzA&s=10',
       lastSyncedAt: json['last_synced_at']?.toString() ?? '',
       quantity: num.tryParse(json['quantity']?.toString() ?? '0') ?? 0,
       sellPrice: num.tryParse(json['selling_price']?.toString() ?? '0') ?? 0,

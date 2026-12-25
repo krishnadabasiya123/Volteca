@@ -21,13 +21,7 @@ class SetupMenuModel {
 
   /// Default setup menu items matching the design.
   static List<SetupMenuModel> get defaultList => [
-    SetupMenuModel(
-      title: AppLabels.customers.tr,
-      iconPath: AppImage.customer,
-      iconBgColor: const Color(0xFFE8F8F0),
-      iconColor: const Color(0xFF10B981),
-      onTap: () => Get.toNamed<void>(Routes.customerScreen),
-    ),
+    SetupMenuModel(title: AppLabels.customers.tr, iconPath: AppImage.customer, iconBgColor: const Color(0xFFE8F8F0), iconColor: const Color(0xFF10B981), onTap: () {}),
     SetupMenuModel(
       title: AppLabels.products.tr,
       iconPath: AppImage.product,
@@ -49,7 +43,7 @@ class SetupMenuModel {
       iconPath: AppImage.pendingQutoation, // Placeholder SVG: easily replaceable
       iconBgColor: const Color(0xFFFEF3C7),
       iconColor: const Color(0xFFD97706),
-      iconSize: 30,
+      iconSize: 20,
       onTap: () {
         final now = DateTime.now();
         final today = DateTime(now.year, now.month, now.day);

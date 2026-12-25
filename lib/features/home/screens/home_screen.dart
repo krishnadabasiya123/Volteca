@@ -10,21 +10,15 @@ import 'package:voltaca/commons/widgets/custom_text_widget.dart';
 import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
 import 'package:voltaca/features/company/models/company.dart';
+import 'package:voltaca/features/home/models/setup_menu_model.dart';
+import 'package:voltaca/features/home/screens/bottom_navigation_screen.dart';
 import 'package:voltaca/features/home/widgets/active_workspace_card.dart';
 import 'package:voltaca/features/home/widgets/setup_menu_card.dart';
+import 'package:voltaca/features/sales/screens/sales_screen.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({
-    super.key,
-    this.onTabChange,
-    this.onOpenSalesTab,
-    this.onOpenPendingQuotations,
-  });
-
-  final ValueChanged<int>? onTabChange;
-  final ValueChanged<int>? onOpenSalesTab;
-  final VoidCallback? onOpenPendingQuotations;
+  const HomeScreen({super.key});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -69,54 +63,6 @@ class _HomeScreenState extends State<HomeScreen> {
                         maxLines: 1,
                       ),
                       6.rhSizedBox(context),
-                      // GestureDetector(
-                      //   onTap: () async {
-                      //     final result = await showCompanyBottomSheet(
-                      //       context,
-                      //       selectedCompany: _selectedCompany,
-                      //     );
-                      //     if (result != null && mounted) {
-                      //       setState(() {
-                      //         _selectedCompany = result;
-                      //       });
-                      //     }
-                      //   },
-                      //   behavior: HitTestBehavior.opaque,
-                      //   child: Container(
-                      //     padding: EdgeInsets.symmetric(
-                      //       horizontal: 12.rw(context),
-                      //       vertical: 6.rh(context),
-                      //     ),
-                      //     decoration: BoxDecoration(
-                      //       color: Colors.white.withValues(alpha: 0.15),
-                      //       borderRadius: BorderRadius.circular(12),
-                      //       border: Border.all(
-                      //         color: Colors.white.withValues(alpha: 0.26),
-                      //       ),
-                      //     ),
-                      //     child: Row(
-                      //       mainAxisSize: MainAxisSize.min,
-                      //       children: [
-                      //         ConstrainedBox(
-                      //           constraints: BoxConstraints(maxWidth: 180.rw(context)),
-                      //           child: CustomText(
-                      //             _selectedCompany.name,
-                      //             fontSize: 12.rf(context),
-                      //             fontWeight: FontWeight.w500,
-                      //             maxLines: 1,
-                      //             color: Colors.white,
-                      //           ),
-                      //         ),
-                      //         4.rwSizedBox(context),
-                      //         Icon(
-                      //           Icons.keyboard_arrow_down_rounded,
-                      //           size: 20.rh(context),
-                      //           color: Colors.white,
-                      //         ),
-                      //       ],
-                      //     ),
-                      //   ),
-                      // ),
                     ],
                   ),
                 );
@@ -164,12 +110,47 @@ class _HomeScreenState extends State<HomeScreen> {
                     _buildQuotationAndOrderShortcut(),
 
                     15.rhSizedBox(context),
+
                     // Setup Menu Row
                     SetupMenuRow(
-                      onTabChange: widget.onTabChange,
-                      onOpenPendingQuotations: widget.onOpenPendingQuotations,
-                    ),
+                      items: [
+                        SetupMenuModel(
+                          title: AppLabels.customers.tr,
+                          iconPath: AppImage.customer,
+                          iconSize: 22.rh(context),
+                          iconBgColor: const Color(0xFFE8F8F0),
+                          iconColor: const Color(0xFF10B981),
+                          onTap: () {
+                            bottomNavKey.currentState!.onTabSelected(2);
+                          },
+                        ),
+                        SetupMenuModel(
+                          title: AppLabels.products.tr,
+                          iconPath: AppImage.product,
+                          iconSize: 18.rh(context),
+                          iconBgColor: const Color(0xFFF3E8FF),
+                          iconColor: const Color(0xFF8B5CF6),
+                          onTap: () => Get.toNamed<void>(
+                            Routes.productScreen,
+                            arguments: const {'showAddButton': false},
+                          ),
+                        ),
 
+                        SetupMenuModel(
+                          title: AppLabels.pendingQutoation.tr,
+                          iconPath: AppImage.pendingQutoation, // Placeholder SVG: easily replaceable
+                          iconBgColor: const Color(0xFFFEF3C7),
+                          iconColor: const Color(0xFFD97706),
+                          iconSize: 30,
+                          onTap: () {
+                            if (salesScreenKey.currentState != null) {
+                              bottomNavKey.currentState?.onTabSelected(1);
+                              salesScreenKey.currentState?.goToQuotation();
+                            }
+                          },
+                        ),
+                      ],
+                    ),
                     15.rhSizedBox(context),
                     // Reports Container Card
                     _buildReportsCard(context),
@@ -266,8 +247,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: _ReportShortcutTile(
                   title: AppLabels.quotations.tr,
                   subtitle: AppLabels.quotationOverview.tr,
-                  iconPath: AppImage.quotation,
+                  iconPath: AppImage.orderQuotation,
                   accentColor: Colors.orange,
+
                   onTap: () => _openReportTab(1),
                 ),
               ),
@@ -308,11 +290,12 @@ class _HomeScreenState extends State<HomeScreen> {
         Expanded(
           child: SetupMenuCard(
             title: AppLabels.makeQuotation,
-            iconPath: AppImage.quotation,
+            iconPath: AppImage.orderQuotation,
             iconBgColor: Colors.orange.withValues(alpha: 0.15),
             iconColor: Colors.orange,
+            iconSize: 22.rh(context),
             onTap: () {
-              widget.onOpenSalesTab?.call(0);
+              salesScreenKey.currentState?.goToTab(0);
             },
           ),
         ),
@@ -324,7 +307,7 @@ class _HomeScreenState extends State<HomeScreen> {
             iconBgColor: context.successBg,
             iconColor: context.success,
             onTap: () {
-              widget.onOpenSalesTab?.call(1);
+              salesScreenKey.currentState?.goToTab(1);
             },
           ),
         ),

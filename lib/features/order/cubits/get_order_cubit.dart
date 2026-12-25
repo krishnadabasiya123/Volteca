@@ -193,9 +193,29 @@ class GetOrderCubit extends Cubit<GetOrderState> {
   }
 
   Future<void> replaceOrder({required OrderModel order}) async {
-    if (state is GetOrderSuccess) {
+    if (state is GetOrderSuccess && !isClosed) {
       final currentState = state as GetOrderSuccess;
-      emit(currentState.copyWith(orders: currentState.orders.map((e) => e.id == order.id ? order : e).toList()));
+      final index = currentState.orders.indexWhere((e) => e.id == order.id);
+      if (index == -1) return;
+
+      final matchesFilter =
+          currentState.orderStatuses.isEmpty ||
+          currentState.orderStatuses.contains(order.orderStatus.key);
+
+      if (!matchesFilter) {
+        final updatedList = [...currentState.orders]..removeAt(index);
+        emit(
+          currentState.copyWith(
+            orders: updatedList,
+            total: (currentState.total - 1).clamp(0, currentState.total),
+          ),
+        );
+        return;
+      }
+
+      final updatedList = [...currentState.orders];
+      updatedList[index] = order;
+      emit(currentState.copyWith(orders: updatedList));
     }
   }
 

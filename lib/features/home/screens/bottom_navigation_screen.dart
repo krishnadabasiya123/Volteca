@@ -13,24 +13,22 @@ import 'package:voltaca/features/customer/screens/customer_screen.dart';
 import 'package:voltaca/features/home/screens/home_screen.dart';
 import 'package:voltaca/features/home/widgets/floating_bottom_bar.dart';
 import 'package:voltaca/features/order/cubits/get_order_cubit.dart';
-import 'package:voltaca/features/order/models/enums/order_status.dart';
 import 'package:voltaca/features/profile/screens/profile_screen.dart';
 import 'package:voltaca/features/quotation/cubits/get_quotation_cubit.dart';
-import 'package:voltaca/features/quotation/models/enums/quotation_status.dart';
 import 'package:voltaca/features/sales/screens/sales_screen.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
+
+final GlobalKey<BottomNavigationScreenState> bottomNavKey = GlobalKey<BottomNavigationScreenState>();
 
 class BottomNavigationScreen extends StatefulWidget {
   const BottomNavigationScreen({super.key});
 
   @override
-  State<BottomNavigationScreen> createState() => _BottomNavigationScreenState();
+  State<BottomNavigationScreen> createState() => BottomNavigationScreenState();
 }
 
-class _BottomNavigationScreenState extends State<BottomNavigationScreen> {
+class BottomNavigationScreenState extends State<BottomNavigationScreen> {
   int _currentIndex = 0;
-  int _salesTabIndex = 0;
-  int _pendingQuotationTrigger = 0;
   final ValueNotifier<double> _salesSwipeProgress = ValueNotifier<double>(0);
 
   @override
@@ -45,38 +43,17 @@ class _BottomNavigationScreenState extends State<BottomNavigationScreen> {
     super.dispose();
   }
 
-  void _onTabSelected(int index) {
+  void onTabSelected(int index) {
     if (_currentIndex == index) return;
     setState(() {
       _currentIndex = index;
     });
   }
 
-  void _onSalesTabChanged(int index) {
-    if (_salesTabIndex == index) return;
-    setState(() {
-      _salesTabIndex = index;
-    });
-  }
-
-  void _openSalesTab(int salesSubTab) {
-    setState(() {
-      _currentIndex = 1;
-      _salesTabIndex = salesSubTab;
-    });
-  }
-
-  void _openPendingQuotations() {
-    setState(() {
-      _currentIndex = 1;
-      _salesTabIndex = 0;
-      _pendingQuotationTrigger++;
-    });
-  }
-
   void _onFabPressed() {
+    final tab = salesScreenKey.currentState?.currentTabIndex ?? 0;
     Get.toNamed<void>(
-      _salesTabIndex == 0 ? Routes.addQuotationScreen : Routes.addOrderScreen,
+      tab == 0 ? Routes.addQuotationScreen : Routes.addOrderScreen,
     );
   }
 
@@ -95,7 +72,7 @@ class _BottomNavigationScreenState extends State<BottomNavigationScreen> {
               if (isSigningOut || isSwitchingLanguage) return;
 
               if (_currentIndex != 0) {
-                _onTabSelected(0);
+                onTabSelected(0);
               } else {
                 SystemNavigator.pop();
               }
@@ -114,13 +91,9 @@ class _BottomNavigationScreenState extends State<BottomNavigationScreen> {
                   if (state is UserDetailsSuccess) {
                     context.read<GetQuotationCubit>().getQuotations(
                       companyId: '',
-                      quotationStatuses: [
-                        QuotationStatus.inprogress.key,
-                      ],
                     );
                     context.read<GetOrderCubit>().getOrder(
                       companyId: '',
-                      orderStatuses: [OrderStatus.pending.key],
                     );
                   }
                 },
@@ -139,16 +112,10 @@ class _BottomNavigationScreenState extends State<BottomNavigationScreen> {
                   return IndexedStack(
                     index: _currentIndex,
                     children: [
-                      HomeScreen( 
-                        onTabChange: _onTabSelected,
-                        onOpenSalesTab: _openSalesTab,
-                        onOpenPendingQuotations: _openPendingQuotations,
-                      ),
+                      const HomeScreen(),
                       SalesScreen(
-                        selectedTabIndex: _salesTabIndex,
-                        onTabChanged: _onSalesTabChanged,
+                        key: salesScreenKey,
                         onTabProgress: (t) => _salesSwipeProgress.value = t,
-                        pendingQuotationTrigger: _pendingQuotationTrigger,
                       ),
                       const CustomerScreen(),
                       const ProfileScreen(),
@@ -161,7 +128,7 @@ class _BottomNavigationScreenState extends State<BottomNavigationScreen> {
                 builder: (context, progress, _) {
                   return FloatingBottomBar(
                     currentIndex: _currentIndex,
-                    onTap: _onTabSelected,
+                    onTap: onTabSelected,
                     onFabTap: _onFabPressed,
                     fabColor: Color.lerp(Colors.orange, context.success, progress),
                   );

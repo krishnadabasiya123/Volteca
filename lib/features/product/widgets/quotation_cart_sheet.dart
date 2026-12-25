@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:voltaca/commons/widgets/app_snackbar.dart';
+import 'package:voltaca/commons/widgets/apply_tax_toggle.dart';
 import 'package:voltaca/commons/widgets/custom_bottom_sheet.dart';
 import 'package:voltaca/commons/widgets/custom_button.dart';
 import 'package:voltaca/commons/widgets/custom_images_widget.dart';
@@ -114,6 +115,7 @@ class _QuotationQtySheetState extends State<_QuotationQtySheet> {
   late final ValueNotifier<num> _qty;
   late final ValueNotifier<num> _sellingPrice;
   late final ValueNotifier<num> _discount;
+  final ValueNotifier<bool> _applyTax = ValueNotifier<bool>(true);
   final ValueNotifier<String?> _errorText = ValueNotifier<String?>(null);
 
   @override
@@ -143,6 +145,7 @@ class _QuotationQtySheetState extends State<_QuotationQtySheet> {
     _qty.dispose();
     _sellingPrice.dispose();
     _discount.dispose();
+    _applyTax.dispose();
     _errorText.dispose();
     super.dispose();
   }
@@ -492,6 +495,16 @@ class _QuotationQtySheetState extends State<_QuotationQtySheet> {
                     ),
                   ),
                 ],
+              ),
+
+              12.rhSizedBox(context),
+
+              ValueListenableBuilder<bool>(
+                valueListenable: _applyTax,
+                builder: (_, applyTax, _) => ApplyTaxToggle(
+                  value: applyTax,
+                  onChanged: (val) => _applyTax.value = val,
+                ),
               ),
 
               12.rhSizedBox(context),

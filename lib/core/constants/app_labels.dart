@@ -478,6 +478,10 @@ class AppLabels {
   static const String waBusy = 'wa_busy';
   static const String waPendingExists = 'wa_pending_exists';
   static const String waLaunchFailed = 'wa_launch_failed';
+  static const String dateRange = 'dateRangeLbl';
+  static const String startDate = 'startDateLbl';
+  static const String endDate = 'endDateLbl';
+  static const String applyTax = 'applyTaxLbl';
 
   static const List<String> fullMonths = [
     january,

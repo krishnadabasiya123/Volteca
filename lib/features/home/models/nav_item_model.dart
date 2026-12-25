@@ -34,14 +34,14 @@ class NavItemModel {
     ),
     NavItemModel(
       title: AppLabels.sale,
-      svgPath: AppImage.sale,
+      svgPath: AppImage.orderQuotation,
     ),
     NavItemModel(
       title: AppLabels.customers,
       svgPath: AppImage.customer,
     ),
     NavItemModel(
-      title: AppLabels.setting,
+      title: AppLabels.settings,
       svgPath: AppImage.settings,
     ),
   ];

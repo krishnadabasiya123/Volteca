@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:voltaca/commons/widgets/app_snackbar.dart';
+import 'package:voltaca/commons/widgets/apply_tax_toggle.dart';
 import 'package:voltaca/commons/widgets/custom_bottom_sheet.dart';
 import 'package:voltaca/commons/widgets/custom_button.dart';
 import 'package:voltaca/commons/widgets/custom_images_widget.dart';
@@ -131,6 +132,7 @@ class _OrderQtySheetState extends State<_OrderQtySheet> {
   late final ValueNotifier<num> _sellingPrice;
   late final ValueNotifier<num> _discount;
   final ValueNotifier<String?> _errorText = ValueNotifier<String?>(null);
+  final ValueNotifier<bool> _applyTax = ValueNotifier<bool>(true);
 
   @override
   void initState() {
@@ -159,6 +161,7 @@ class _OrderQtySheetState extends State<_OrderQtySheet> {
     _qty.dispose();
     _sellingPrice.dispose();
     _discount.dispose();
+    _applyTax.dispose();
     _errorText.dispose();
     super.dispose();
   }
@@ -538,6 +541,15 @@ class _OrderQtySheetState extends State<_OrderQtySheet> {
 
               12.rhSizedBox(context),
 
+              ValueListenableBuilder<bool>(
+                valueListenable: _applyTax,
+                builder: (_, applyTax, _) => ApplyTaxToggle(
+                  value: applyTax,
+                  onChanged: (val) => _applyTax.value = val,
+                ),
+              ),
+
+              12.rhSizedBox(context),
               // Live Line Total Strip (calculated via Product.finalPrice, tax & orderLineTotal)
               ListenableBuilder(
                 listenable: Listenable.merge([_qty, _sellingPrice, _discount]),

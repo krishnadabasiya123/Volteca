@@ -21,7 +21,7 @@ class OrderRepository {
         'limit': apiCallLimit,
         'offset': offset,
         if (search.isNotEmpty) 'search': search,
-        if (orderStatuses.isNotEmpty) 'order_status': orderStatuses,
+        'order_status': orderStatuses,
         'company_id': companyId,
       };
 

@@ -103,12 +103,38 @@ class _OrderCardState extends State<OrderCard> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              CustomText(
-                                order.customer.name.trim().isNotEmpty ? order.customer.name : '-',
-                                fontSize: 15.rf(context),
-                                fontWeight: FontWeight.w500,
-                                color: context.textPrimary,
-                                maxLines: 1,
+                              Row(
+                                children: [
+                                  if (order.id > 0) ...[
+                                    Container(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 7.rw(context),
+                                        vertical: 2.rh(context),
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: context.primary.withValues(alpha: isDark ? 0.22 : 0.10),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: CustomText(
+                                        '#${order.id}',
+                                        fontSize: 11.5.rf(context),
+                                        fontWeight: FontWeight.w600,
+                                        color: context.primary,
+                                        maxLines: 1,
+                                      ),
+                                    ),
+                                    8.rwSizedBox(context),
+                                  ],
+                                  Expanded(
+                                    child: CustomText(
+                                      order.customer.name.trim().isNotEmpty ? order.customer.name : '-',
+                                      fontSize: 15.rf(context),
+                                      fontWeight: FontWeight.w500,
+                                      color: context.textPrimary,
+                                      maxLines: 1,
+                                    ),
+                                  ),
+                                ],
                               ),
                               4.rhSizedBox(context),
                               CustomText(

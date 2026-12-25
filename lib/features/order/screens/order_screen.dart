@@ -27,13 +27,16 @@ class OrderScreen extends StatefulWidget {
   State<OrderScreen> createState() => _OrderScreenState();
 }
 
-class _OrderScreenState extends State<OrderScreen> {
+class _OrderScreenState extends State<OrderScreen> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final FocusNode _seachFocusNode = FocusNode();
   late final ValueNotifier<Set<String>> _selectedStatuses;
 
-  Set<String> _defaultStatuses() => {OrderStatus.pending.label};
+  Set<String> _defaultStatuses() => {};
 
   @override
   void initState() {
@@ -88,6 +91,7 @@ class _OrderScreenState extends State<OrderScreen> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return BlocBuilder<UserDetailsCubit, UserDetailsState>(
       builder: (context, userState) {
         final isLoading = userState is UserDetailsInProgress;

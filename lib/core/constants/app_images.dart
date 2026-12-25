@@ -23,4 +23,5 @@ class AppImage {
   static const String delete = '$_image/delete.svg';
   static const String watsup = '$_image/watsup.svg';
   static const String calendar = '$_image/calendar.png';
+  static const String orderQuotation = '$_image/orders_quotations.svg';
 }

@@ -51,7 +51,7 @@ class AppPages {
       ),
       GetPage<dynamic>(
         name: Routes.bottomNavigationScreen,
-        page: BottomNavigationScreen.new,
+        page: () => BottomNavigationScreen(key: bottomNavKey),
       ),
       GetPage<dynamic>(
         name: Routes.customerScreen,

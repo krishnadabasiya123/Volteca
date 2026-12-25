@@ -564,14 +564,17 @@ class _AddOrderScreenState extends State<AddOrderScreen> {
                               color: context.textPrimary,
                               maxLines: 1,
                             ),
-                            3.rhSizedBox(context),
-                            CustomText(
-                              '${customerModel!.countryCode} ${customerModel!.phone}',
-                              fontSize: 12.rf(context),
-                              fontWeight: FontWeight.w400,
-                              color: context.textSecondary,
-                              maxLines: 1,
-                            ),
+                            if (customerModel!.phone.isNotEmpty) ...[
+                              3.rhSizedBox(context),
+
+                              CustomText(
+                                '${customerModel!.countryCode} ${customerModel!.phone}',
+                                fontSize: 12.rf(context),
+                                fontWeight: FontWeight.w400,
+                                color: context.textSecondary,
+                                maxLines: 1,
+                              ),
+                            ],
                           ],
                         ],
                       ),

@@ -20,19 +20,6 @@ class SetupMenuCard extends StatelessWidget {
     this.onTap,
   });
 
-  /// Factory constructor to create directly from [SetupMenuModel].
-  factory SetupMenuCard.fromModel(SetupMenuModel item, {Key? key}) {
-    return SetupMenuCard(
-      key: key,
-      title: item.title,
-      iconPath: item.iconPath,
-      iconBgColor: item.iconBgColor,
-      iconColor: item.iconColor,
-      iconSize: item.iconSize,
-      onTap: item.onTap,
-    );
-  }
-
   final String title;
   final String iconPath;
   final Color iconBgColor;
@@ -110,33 +97,21 @@ class SetupMenuCard extends StatelessWidget {
 /// Non-scrollable row displaying setup menu cards side by side.
 class SetupMenuRow extends StatelessWidget {
   const SetupMenuRow({
+    required this.items,
     super.key,
-    this.items,
     this.spacing = 8,
-    this.onTabChange,
-    this.onOpenPendingQuotations,
   });
 
-  final List<SetupMenuModel>? items;
+  final List<SetupMenuModel> items;
   final double spacing;
-  final ValueChanged<int>? onTabChange;
-  final VoidCallback? onOpenPendingQuotations;
 
   @override
   Widget build(BuildContext context) {
-    final list = items ?? SetupMenuModel.defaultList;
+    final list = items;
 
     return Row(
       children: List.generate(list.length, (index) {
         final item = list[index];
-        final VoidCallback? onTap;
-        if (item.title == AppLabels.customers && onTabChange != null) {
-          onTap = () => onTabChange!(2);
-        } else if (item.title == AppLabels.pendingQutoation.tr && onOpenPendingQuotations != null) {
-          onTap = onOpenPendingQuotations;
-        } else {
-          onTap = item.onTap;
-        }
 
         return Expanded(
           child: Padding(
@@ -149,7 +124,7 @@ class SetupMenuRow extends StatelessWidget {
               iconBgColor: item.iconBgColor,
               iconColor: item.iconColor,
               iconSize: item.iconSize,
-              onTap: onTap,
+              onTap: item.onTap,
             ),
           ),
         );

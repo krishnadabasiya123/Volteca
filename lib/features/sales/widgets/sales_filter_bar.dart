@@ -10,6 +10,8 @@ import 'package:voltaca/core/app/all_import_files.dart';
 import 'package:voltaca/core/theme/theme_context.dart';
 import 'package:voltaca/utils/extensions/responsive_size.dart';
 
+typedef SalesFilterResult = ({Set<String> statuses, DateTimeRange? dateRange});
+
 /// Reusable Search + Horizontal Multi-Status Filter bar for Quotations and Orders.
 class SalesFilterBar extends StatelessWidget {
   const SalesFilterBar({
@@ -25,6 +27,7 @@ class SalesFilterBar extends StatelessWidget {
     this.showDateFilter = false,
     this.selectedDateRange,
     this.onDateRangeChanged,
+    this.onFilterApplied,
     super.key,
   });
 
@@ -42,58 +45,28 @@ class SalesFilterBar extends StatelessWidget {
   final bool showDateFilter;
   final DateTimeRange? selectedDateRange;
   final ValueChanged<DateTimeRange?>? onDateRangeChanged;
+  final void Function(Set<String> statuses, DateTimeRange? dateRange)? onFilterApplied;
 
-  Future<void> _openDatePicker(BuildContext context) async {
-    HapticFeedback.lightImpact();
-    final now = DateTime.now();
-    final firstAllowed = DateTime(2020);
-    final lastAllowed = DateTime(now.year + 2, 12, 31);
-    final initialRange =
-        selectedDateRange ??
-        DateTimeRange(
-          start: DateTime(now.year, now.month, now.day).subtract(const Duration(days: 10)),
-          end: DateTime(now.year, now.month, now.day),
-        );
-
-    final picked = await showDateRangePicker(
-      context: context,
-      firstDate: firstAllowed,
-      lastDate: lastAllowed,
-      initialDateRange: DateTimeRange(
-        start: initialRange.start.isBefore(firstAllowed) ? firstAllowed : initialRange.start,
-        end: initialRange.end.isAfter(lastAllowed) ? lastAllowed : initialRange.end,
-      ),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: Theme.of(context).colorScheme.copyWith(
-              primary: context.primary,
-              onPrimary: Colors.white,
-              surface: context.card,
-              onSurface: context.textPrimary,
-            ),
-          ),
-          child: child ?? const SizedBox.shrink(),
-        );
-      },
-    );
-
-    if (picked != null) {
-      onDateRangeChanged?.call(picked);
-    }
-  }
-
-  Future<void> _openFilterSheet(BuildContext context, String tappedStatus) async {
+  Future<void> _openFilterSheet(BuildContext context) async {
     HapticFeedback.lightImpact();
     final result = await showStatusFilterBottomSheet(
       context: context,
       statuses: statuses,
-      selectedStatuses: {...selectedStatuses, tappedStatus},
+      selectedStatuses: selectedStatuses,
       defaultStatuses: defaultStatuses,
       activeColor: activeColor,
+      showDateFilter: showDateFilter,
+      selectedDateRange: selectedDateRange,
     );
-    if (result != null) {
-      onStatusesChanged(result);
+    if (result == null) return;
+
+    if (onFilterApplied != null) {
+      onFilterApplied!(result.statuses, result.dateRange);
+    } else {
+      onStatusesChanged(result.statuses);
+      if (showDateFilter) {
+        onDateRangeChanged?.call(result.dateRange);
+      }
     }
   }
 
@@ -102,13 +75,14 @@ class SalesFilterBar extends StatelessWidget {
       label: status.tr,
       isSelected: selectedStatuses.contains(status),
       activeColor: _selectedChipColor,
-      onTap: () => _openFilterSheet(context, status),
+      onTap: () => _openFilterSheet(context),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final outerPad = 12.rw(context);
+    final hasDateFilter = showDateFilter && selectedDateRange != null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -132,14 +106,12 @@ class SalesFilterBar extends StatelessWidget {
                   borderRadius: 14,
                 ),
               ),
-              if (showDateFilter) ...[
-                8.rwSizedBox(context),
-                _DateFilterButton(
-                  hasSelection: selectedDateRange != null,
-                  activeColor: activeColor,
-                  onTap: () => _openDatePicker(context),
-                ),
-              ],
+              8.rwSizedBox(context),
+              _DateFilterButton(
+                hasSelection: hasDateFilter || selectedStatuses.isNotEmpty,
+                activeColor: activeColor,
+                onTap: () => _openFilterSheet(context),
+              ),
             ],
           ),
         ),
@@ -159,6 +131,7 @@ class SalesFilterBar extends StatelessWidget {
                 final fontFamily = DefaultTextStyle.of(context).style.fontFamily;
 
                 final chipWidths = List<double>.generate(statuses.length, (i) {
+                  final isSelected = selectedStatuses.contains(statuses[i]);
                   final painter = TextPainter(
                     text: TextSpan(
                       text: statuses[i].tr,
@@ -171,7 +144,8 @@ class SalesFilterBar extends StatelessWidget {
                     maxLines: 1,
                     textDirection: textDirection,
                   )..layout();
-                  return painter.width + chipPad * 2 + 4;
+                  final closeSpace = isSelected ? 18.rw(context) : 0.0;
+                  return painter.width + chipPad * 2 + closeSpace + 4;
                 });
 
                 final totalNaturalWidth = chipWidths.fold<double>(0, (sum, w) => sum + w) + gap * (statuses.length - 1);
@@ -235,11 +209,38 @@ class _DateFilterButton extends StatelessWidget {
           border: Border.all(color: borderColor),
         ),
         alignment: Alignment.center,
-        child: CustomImage(
-          AppImage.calendar,
-          width: 22.rw(context),
-          height: 22.rw(context),
-          color: hasSelection ? activeColor : context.textSecondary.withValues(alpha: 0.8),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            // CustomImage(
+            //   AppImage.calendar,
+            //   width: 22.rw(context),
+            //   height: 22.rw(context),
+            //   color: hasSelection ? activeColor : context.textSecondary,
+            // ),
+            Icon(
+              Icons.tune_rounded,
+              size: 22.rh(context),
+              color: hasSelection ? activeColor : context.textSecondary,
+            ),
+            if (hasSelection)
+              Positioned(
+                top: -3,
+                right: -3,
+                child: Container(
+                  width: 9.rw(context),
+                  height: 9.rw(context),
+                  decoration: BoxDecoration(
+                    color: context.error,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: context.card,
+                      width: 1.3,
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -272,7 +273,7 @@ class _StatusFilterChip extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: EdgeInsets.symmetric(
-          horizontal: 14.rw(context),
+          horizontal: 12.rw(context),
           vertical: 6.rh(context),
         ),
         alignment: Alignment.center,
@@ -284,29 +285,94 @@ class _StatusFilterChip extends StatelessWidget {
             width: isSelected ? 1.1 : 1.0,
           ),
         ),
-        child: CustomText(
-          label,
-          fontSize: 12.5.rf(context),
-          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-          color: isSelected ? activeColor : context.textSecondary,
-          maxLines: 1,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CustomText(
+              label,
+              fontSize: 12.5.rf(context),
+              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+              color: isSelected ? activeColor : context.textSecondary,
+              maxLines: 1,
+            ),
+            if (isSelected) ...[
+              4.rwSizedBox(context),
+              Icon(
+                Icons.close_rounded,
+                size: 14.rh(context),
+                color: activeColor,
+              ),
+            ],
+          ],
         ),
       ),
     );
   }
 }
 
-/// Multi-select status filter bottom sheet shared by Quotations and Orders.
-Future<Set<String>?> showStatusFilterBottomSheet({
+String _formatDisplayDate(DateTime date) {
+  final day = date.day.toString().padLeft(2, '0');
+  final month = date.month.toString().padLeft(2, '0');
+  return '$day/$month/${date.year}';
+}
+
+Future<DateTime?> _pickSingleDate(
+  BuildContext context, {
+  required DateTime initialDate,
+  required DateTime firstDate,
+  required DateTime lastDate,
+}) {
+  final safeInitial = initialDate.isBefore(firstDate) ? firstDate : (initialDate.isAfter(lastDate) ? lastDate : initialDate);
+
+  return showDatePicker(
+    context: context,
+    initialDate: safeInitial,
+    firstDate: firstDate,
+    lastDate: lastDate,
+    builder: (context, child) {
+      return Theme(
+        data: Theme.of(context).copyWith(
+          colorScheme: Theme.of(context).colorScheme.copyWith(
+            primary: context.primary,
+            onPrimary: Colors.white,
+            surface: context.card,
+            onSurface: context.textPrimary,
+          ),
+        ),
+        child: child ?? const SizedBox.shrink(),
+      );
+    },
+  );
+}
+
+/// Multi-select status (+ optional start/end date) filter bottom sheet shared by Quotations and Orders.
+Future<SalesFilterResult?> showStatusFilterBottomSheet({
   required BuildContext context,
   required List<String> statuses,
   required Set<String> selectedStatuses,
   required Color activeColor,
   Set<String> defaultStatuses = const <String>{},
+  bool showDateFilter = false,
+  DateTimeRange? selectedDateRange,
 }) {
   final tempSelected = Set<String>.from(selectedStatuses);
+  var tempStart = selectedDateRange?.start;
+  var tempEnd = selectedDateRange?.end;
+  final startCtrl = TextEditingController(text: tempStart != null ? _formatDisplayDate(tempStart) : '');
+  final endCtrl = TextEditingController(text: tempEnd != null ? _formatDisplayDate(tempEnd) : '');
 
-  return showCustomBottomSheet<Set<String>>(
+  DateTimeRange? buildDateRange() {
+    if (tempStart == null && tempEnd == null) return null;
+    final start = tempStart ?? tempEnd!;
+    final end = tempEnd ?? tempStart!;
+    return start.isAfter(end) ? DateTimeRange(start: end, end: start) : DateTimeRange(start: start, end: end);
+  }
+
+  final now = DateTime.now();
+  final firstAllowed = DateTime(2020);
+  final lastAllowed = DateTime(now.year + 2, 12, 31);
+
+  return showCustomBottomSheet<SalesFilterResult>(
     context: context,
     title: AppLabels.filters.tr,
     showCloseButton: false,
@@ -318,6 +384,133 @@ Future<Set<String>?> showStatusFilterBottomSheet({
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (showDateFilter) ...[
+            CustomText(
+              AppLabels.dateRange.tr,
+              fontSize: 13.5.rf(sheetContext),
+              fontWeight: FontWeight.w500,
+              color: sheetContext.textSecondary,
+            ),
+            8.rhSizedBox(sheetContext),
+            Row(
+              children: [
+                Expanded(
+                  child: CustomTextField(
+                    controller: startCtrl,
+                    readOnly: true,
+                    height: 46,
+                    borderRadius: 12,
+                    hintText: AppLabels.startDate.tr,
+                    onTap: () async {
+                      HapticFeedback.lightImpact();
+                      final picked = await _pickSingleDate(
+                        sheetContext,
+                        initialDate: tempStart ?? tempEnd ?? now,
+                        firstDate: firstAllowed,
+                        lastDate: tempEnd ?? lastAllowed,
+                      );
+                      if (picked != null) {
+                        setSheetState(() {
+                          tempStart = picked;
+                          startCtrl.text = _formatDisplayDate(picked);
+                        });
+                      }
+                    },
+                    suffixIcon: tempStart != null
+                        ? GestureDetector(
+                            onTap: () => setSheetState(() {
+                              tempStart = null;
+                              startCtrl.clear();
+                            }),
+                            behavior: HitTestBehavior.opaque,
+                            child: Center(
+                              widthFactor: 1,
+                              child: Padding(
+                                padding: EdgeInsets.only(right: 12.rw(sheetContext)),
+                                child: Icon(
+                                  Icons.close_rounded,
+                                  size: 18.rh(sheetContext),
+                                  color: sheetContext.textSecondary,
+                                ),
+                              ),
+                            ),
+                          )
+                        : Center(
+                            widthFactor: 1,
+                            child: Padding(
+                              padding: EdgeInsets.only(right: 12.rw(sheetContext)),
+                              child: CustomImage(
+                                AppImage.calendar,
+                                width: 18.rw(sheetContext),
+                                height: 18.rw(sheetContext),
+                                color: sheetContext.textSecondary,
+                              ),
+                            ),
+                          ),
+                  ),
+                ),
+                10.rwSizedBox(sheetContext),
+                Expanded(
+                  child: CustomTextField(
+                    controller: endCtrl,
+                    readOnly: true,
+                    height: 46,
+                    borderRadius: 12,
+                    hintText: AppLabels.endDate.tr,
+                    onTap: () async {
+                      HapticFeedback.lightImpact();
+                      final picked = await _pickSingleDate(
+                        sheetContext,
+                        initialDate: tempEnd ?? tempStart ?? now,
+                        firstDate: tempStart ?? firstAllowed,
+                        lastDate: lastAllowed,
+                      );
+                      if (picked != null) {
+                        setSheetState(() {
+                          tempEnd = picked;
+                          endCtrl.text = _formatDisplayDate(picked);
+                        });
+                      }
+                    },
+                    suffixIcon: tempEnd != null
+                        ? GestureDetector(
+                            onTap: () => setSheetState(() {
+                              tempEnd = null;
+                              endCtrl.clear();
+                            }),
+                            behavior: HitTestBehavior.opaque,
+                            child: Center(
+                              widthFactor: 1,
+                              child: Padding(
+                                padding: EdgeInsets.only(right: 12.rw(sheetContext)),
+                                child: Icon(
+                                  Icons.close_rounded,
+                                  size: 18.rh(sheetContext),
+                                  color: sheetContext.textSecondary,
+                                ),
+                              ),
+                            ),
+                          )
+                        : Center(
+                            widthFactor: 1,
+                            child: Padding(
+                              padding: EdgeInsets.only(right: 12.rw(sheetContext)),
+                              child:
+                                  // child:
+                                  CustomImage(
+                                    AppImage.calendar,
+                                    width: 18.rw(sheetContext),
+                                    height: 18.rw(sheetContext),
+                                    color: sheetContext.textSecondary,
+                                  ),
+                            ),
+                          ),
+                  ),
+                ),
+              ],
+            ),
+            16.rhSizedBox(sheetContext),
+          ],
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -472,7 +665,9 @@ Future<Set<String>?> showStatusFilterBottomSheet({
             stretch: true,
             fontWeight: FontWeight.w500,
             borderRadius: BorderRadius.circular(12),
-            onPressed: () => Navigator.of(context).pop(Set<String>.from(defaultStatuses)),
+            onPressed: () => Navigator.of(context).pop(
+              (statuses: Set<String>.from(defaultStatuses), dateRange: null),
+            ),
           ),
         ),
         10.rwSizedBox(context),
@@ -484,10 +679,15 @@ Future<Set<String>?> showStatusFilterBottomSheet({
             fontWeight: FontWeight.w500,
             backgroundColor: activeColor,
             borderRadius: BorderRadius.circular(12),
-            onPressed: () => Navigator.of(context).pop(tempSelected),
+            onPressed: () => Navigator.of(context).pop(
+              (statuses: tempSelected, dateRange: buildDateRange()),
+            ),
           ),
         ),
       ],
     ),
-  );
+  ).whenComplete(() {
+    startCtrl.dispose();
+    endCtrl.dispose();
+  });
 }

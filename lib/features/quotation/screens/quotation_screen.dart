@@ -25,58 +25,53 @@ import 'package:voltaca/utils/extensions/search_extensions.dart';
 class QuotationScreen extends StatefulWidget {
   const QuotationScreen({
     this.onConvertToOrderSuccess,
-    this.isPendingMode = false,
-    this.initialDateRange,
-    this.pendingTrigger = 0,
+    this.selectedDate,
     super.key,
   });
 
+  final Function(String)? selectedDate;
+
   final VoidCallback? onConvertToOrderSuccess;
-  final bool isPendingMode;
-  final DateTimeRange? initialDateRange;
-  final int pendingTrigger;
 
   static Widget route() {
     final args = Get.arguments is Map ? Get.arguments as Map : const <dynamic, dynamic>{};
-    final isPending = args['isPending'] == true;
-    final title = args['title']?.toString() ?? (isPending ? AppLabels.pendingQutoation.tr : AppLabels.quotations.tr);
-    final startDate = args['startDate'] is DateTime ? args['startDate'] as DateTime : null;
-    final endDate = args['endDate'] is DateTime ? args['endDate'] as DateTime : null;
-    final initialDateRange = (startDate != null && endDate != null) ? DateTimeRange(start: startDate, end: endDate) : null;
+    final title = args['title']?.toString();
 
     return BlocProvider<GetQuotationCubit>(
       create: (_) => GetQuotationCubit(),
       child: AppScaffold(
         appBar: CustomAppBar(title: title),
-        body: QuotationScreen(
-          isPendingMode: isPending,
-          initialDateRange: initialDateRange,
-        ),
+        body: const QuotationScreen(),
       ),
     );
   }
 
   @override
-  State<QuotationScreen> createState() => _QuotationScreenState();
+  State<QuotationScreen> createState() => QuotationScreenState();
 }
 
-class _QuotationScreenState extends State<QuotationScreen> with AutomaticKeepAliveClientMixin {
+class QuotationScreenState extends State<QuotationScreen> with AutomaticKeepAliveClientMixin {
   @override
   bool get wantKeepAlive => true;
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final FocusNode _seachFocusNode = FocusNode();
   late final ValueNotifier<Set<String>> _selectedStatuses;
-  late final ValueNotifier<DateTimeRange?> _selectedDateRange;
+  final ValueNotifier<DateTimeRange?> _selectedDateRange = ValueNotifier<DateTimeRange?>(null);
 
-  Set<String> _defaultStatuses() => widget.isPendingMode
-      ? {
-          QuotationStatus.hold.label,
-          QuotationStatus.inprogress.label,
-        }
-      : {
-          QuotationStatus.inprogress.label,
-        };
+  Set<String> _defaultStatuses() => {};
+
+  void applyPendingFilter() {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final tenDaysAgo = today.subtract(const Duration(days: 10));
+    _selectedStatuses.value = {
+      QuotationStatus.hold.label,
+      QuotationStatus.inprogress.label,
+    };
+    _selectedDateRange.value = DateTimeRange(start: tenDaysAgo, end: today);
+    fetchQuotations();
+  }
 
   String _formatApiDate(DateTime date) {
     final year = date.year.toString().padLeft(4, '0');
@@ -88,7 +83,6 @@ class _QuotationScreenState extends State<QuotationScreen> with AutomaticKeepAli
   @override
   void initState() {
     _selectedStatuses = ValueNotifier<Set<String>>(_defaultStatuses());
-    _selectedDateRange = ValueNotifier<DateTimeRange?>(widget.initialDateRange);
     _scrollController.addEndListener(
       () {
         final cubit = context.read<GetQuotationCubit>();
@@ -102,29 +96,12 @@ class _QuotationScreenState extends State<QuotationScreen> with AutomaticKeepAli
       fetchQuotations(searchText: text);
     });
 
-    if (widget.isPendingMode) {
-      fetchQuotations();
-    }
-
     super.initState();
   }
 
   @override
-  void didUpdateWidget(covariant QuotationScreen oldWidget) {
+  void didUpdateWidget(QuotationScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.pendingTrigger != oldWidget.pendingTrigger && widget.pendingTrigger > 0) {
-      final now = DateTime.now();
-      final today = DateTime(now.year, now.month, now.day);
-      final tenDaysAgo = today.subtract(const Duration(days: 10));
-      _seachFocusNode.unfocus();
-      _searchController.clear();
-      _selectedStatuses.value = {
-        QuotationStatus.hold.label,
-        QuotationStatus.inprogress.label,
-      };
-      _selectedDateRange.value = DateTimeRange(start: tenDaysAgo, end: today);
-      fetchQuotations();
-    }
   }
 
   List<String> _selectedStatusKeys() {
@@ -191,6 +168,15 @@ class _QuotationScreenState extends State<QuotationScreen> with AutomaticKeepAli
                         selectedDateRange: selectedDateRange,
                         onDateRangeChanged: (range) {
                           _selectedDateRange.value = range;
+                          fetchQuotations();
+                        },
+                        onFilterApplied: (statuses, dateRange) {
+                          final statusUnchanged = statuses.length == selectedStatuses.length && statuses.containsAll(selectedStatuses);
+                          final dateUnchanged = dateRange == selectedDateRange;
+                          if (statusUnchanged && dateUnchanged) return;
+
+                          _selectedStatuses.value = statuses;
+                          _selectedDateRange.value = dateRange;
                           fetchQuotations();
                         },
                         onSearchChanged: (_) {},

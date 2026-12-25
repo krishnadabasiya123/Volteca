@@ -416,5 +416,9 @@
   "wa_file_missing": "The PDF file is missing or empty. Please share again.",
   "wa_busy": "Please wait, sharing is in progress.",
   "wa_pending_exists": "Finish or cancel the WhatsApp share at the top first.",
-  "wa_launch_failed": "Could not open WhatsApp. Please try again."
+  "wa_launch_failed": "Could not open WhatsApp. Please try again.",
+  "dateRangeLbl": "Date Range",
+  "startDateLbl": "Start Date",
+  "endDateLbl": "End Date",
+  "applyTaxLbl": "Apply Tax?"
 }
